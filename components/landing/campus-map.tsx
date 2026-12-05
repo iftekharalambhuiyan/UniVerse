@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { ChevronLeft, ChevronRight, Info, X } from "lucide-react";
@@ -487,8 +487,8 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
     };
   }, []);
 
-  // Restyle existing map layers in place on light/dark toggle without reloading the map
-  useEffect(() => {
+  // Restyle existing map layers in place on light/dark toggle without reloading or 300ms WebGL fade lag
+  useLayoutEffect(() => {
     const m = map.current;
     if (!m || !m.getLayer("outside-bangladesh")) return;
     const theme = isDark ? STYLE.dark : STYLE.light;
@@ -504,60 +504,46 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       "campus-real",
       "campus-real-label",
     ]);
-    const apply = () => {
-      for (const l of m.getStyle().layers) {
-        if (customIds.has(l.id)) continue;
-        if (l.type === "background") {
-          m.setPaintProperty(l.id, "background-color", theme.land);
-        } else if (l.id.startsWith("water") && l.type === "fill") {
-          m.setPaintProperty(l.id, "fill-color", theme.water);
-        } else if (l.id.startsWith("water") && l.type === "line") {
-          m.setPaintProperty(l.id, "line-color", theme.water);
-        } else if (l.type === "fill") {
-          m.setPaintProperty(
-            l.id,
-            "fill-color",
-            isDark ? "#2c2c30" : "#e5e7eb",
-          );
-        } else if (l.type === "line") {
-          m.setPaintProperty(
-            l.id,
-            "line-color",
-            isDark ? "#434348" : "#d1d5db",
-          );
-        } else if (l.type === "symbol") {
-          m.setPaintProperty(l.id, "text-color", theme.label);
-          m.setPaintProperty(l.id, "text-halo-color", theme.land);
-        }
-      }
-      if (box.current) {
-        m.setPaintProperty(
-          "outside-bangladesh",
-          "fill-color",
-          pageColour(box.current),
-        );
-      }
-      m.setPaintProperty("bangladesh-border", "line-color", theme.accent);
-      m.setPaintProperty("city-label", "text-color", theme.label);
-      m.setPaintProperty("city-label", "text-halo-color", theme.land);
-      m.setPaintProperty("network", "line-color", theme.accent);
-      m.setPaintProperty("leaders", "line-color", theme.label);
-      m.setPaintProperty("campus-selected", "circle-stroke-color", theme.accent);
-      m.setPaintProperty("campus", "circle-color", theme.accent);
-      m.setPaintProperty("campus-focus", "circle-color", theme.accent);
-      m.setPaintProperty("campus-focus", "circle-stroke-color", theme.accent);
-      m.setPaintProperty("campus-real", "circle-color", theme.accent);
-      m.setPaintProperty("campus-real-label", "text-color", theme.text);
-      m.setPaintProperty("campus-real-label", "text-halo-color", theme.halo);
+    const snap = (id: string, prop: string, value: string) => {
+      try {
+        m.setPaintProperty(id, `${prop}-transition` as never, { duration: 0 } as never);
+      } catch {}
+      m.setPaintProperty(id, prop as never, value as never);
     };
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(apply);
-    });
-    return () => {
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
-    };
+
+    for (const l of m.getStyle().layers) {
+      if (customIds.has(l.id)) continue;
+      if (l.type === "background") {
+        snap(l.id, "background-color", theme.land);
+      } else if (l.id.startsWith("water") && l.type === "fill") {
+        snap(l.id, "fill-color", theme.water);
+      } else if (l.id.startsWith("water") && l.type === "line") {
+        snap(l.id, "line-color", theme.water);
+      } else if (l.type === "fill") {
+        snap(l.id, "fill-color", isDark ? "#2c2c30" : "#e5e7eb");
+      } else if (l.type === "line") {
+        snap(l.id, "line-color", isDark ? "#434348" : "#d1d5db");
+      } else if (l.type === "symbol") {
+        snap(l.id, "text-color", theme.label);
+        snap(l.id, "text-halo-color", theme.land);
+      }
+    }
+    if (box.current) {
+      snap("outside-bangladesh", "fill-color", pageColour(box.current));
+    }
+    snap("bangladesh-border", "line-color", theme.accent);
+    snap("city-label", "text-color", theme.label);
+    snap("city-label", "text-halo-color", theme.land);
+    snap("network", "line-color", theme.accent);
+    snap("leaders", "line-color", theme.label);
+    snap("campus-selected", "circle-stroke-color", theme.accent);
+    snap("campus", "circle-color", theme.accent);
+    snap("campus-focus", "circle-color", theme.accent);
+    snap("campus-focus", "circle-stroke-color", theme.accent);
+    snap("campus-real", "circle-color", theme.accent);
+    snap("campus-real-label", "text-color", theme.text);
+    snap("campus-real-label", "text-halo-color", theme.halo);
+    m.triggerRepaint();
   }, [isDark]);
 
   return (
