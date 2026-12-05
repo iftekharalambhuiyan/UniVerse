@@ -307,8 +307,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </ol>
         </div>
 
-        <div className="relative flex items-center gap-3">
-          <span className="flex -space-x-2">
+        <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="flex shrink-0 -space-x-2">
             {logos.map((u) => (
               // eslint-disable-next-line @next/next/no-img-element -- 160px webp logos, next/image adds nothing here
               <img
@@ -317,11 +317,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 alt=""
                 width={160}
                 height={160}
-                className="size-9 rounded-full bg-logo-plate object-contain p-1 ring-2 ring-accent-bg"
+                className="size-9 shrink-0 rounded-full bg-logo-plate object-contain p-1 ring-2 ring-accent-bg"
               />
             ))}
           </span>
-          <p className="text-[14px] leading-snug text-white/80">
+          <p className="min-w-0 flex-1 text-[14px] leading-snug text-white/80">
             Open to students at every university in Bangladesh.
           </p>
         </div>
