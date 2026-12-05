@@ -11,6 +11,7 @@ import {
 import {
   BadgeCheck,
   BedDouble,
+  Bell,
   CalendarClock,
   Car,
   Users,
@@ -28,7 +29,6 @@ import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Link } from "@astryxdesign/core/Link";
-import { useToast } from "@astryxdesign/core/Toast";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import { universities } from "@/components/landing/universities";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -146,13 +146,36 @@ function Stat({
   );
 }
 
+const NOTIFICATIONS = [
+  {
+    id: "n1",
+    title: "CSE 205 class test moved to Thursday, 10:00 in Room 302",
+    time: "35 min ago",
+    href: "/spaces",
+  },
+  {
+    id: "n2",
+    title: "2 teammate requests waiting in Find Peers",
+    time: "2 h ago",
+    href: "/peers",
+  },
+  {
+    id: "n3",
+    title: "Course registration closes in 4 days",
+    time: "Yesterday",
+    href: "/deadlines",
+  },
+];
+
 export function Dashboard() {
   const profile = useProfile();
-  const showToast = useToast();
   const uni = universities.find((u) => u.short === profile.university);
   const [current, setCurrent] = useState("home");
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [readIds, setReadIds] = useState<string[]>([]);
+  const unread = NOTIFICATIONS.filter((n) => !readIds.includes(n.id)).length;
   const firstName = profile.name.split(/\s+/)[0];
   const [hello, today] = useToday();
 
@@ -190,10 +213,68 @@ export function Dashboard() {
               </Text>
             </HStack>
           </VStack>
-          <HStack gap={2}>
-            <Button label="Ask Dishari" href="/dishari" variant="secondary" />
-            <Button label="Find a ride" href="/commute" variant="primary" />
-          </HStack>
+          <div className="relative">
+            <button
+              type="button"
+              aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
+              aria-expanded={notifOpen}
+              onClick={() => setNotifOpen((o) => !o)}
+              className="relative grid size-10 place-items-center rounded-full border border-border bg-surface text-primary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Bell className="size-5" aria-hidden />
+              {unread > 0 && (
+                <span className="absolute right-2 top-2 size-2 rounded-full bg-accent-bg ring-2 ring-surface" />
+              )}
+            </button>
+            {notifOpen && (
+              <div className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-border bg-surface p-4 shadow-lg">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-semibold text-primary">
+                    Notifications
+                  </span>
+                  {unread > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReadIds(NOTIFICATIONS.map((n) => n.id))
+                      }
+                      className="text-[12px] font-medium text-accent hover:underline"
+                    >
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+                <ul className="flex flex-col divide-y divide-border">
+                  {NOTIFICATIONS.map((n) => {
+                    const isRead = readIds.includes(n.id);
+                    return (
+                      <li key={n.id} className="py-2.5 first:pt-0 last:pb-0">
+                        <a
+                          href={n.href}
+                          onClick={() => {
+                            setReadIds((ids) =>
+                              ids.includes(n.id) ? ids : [...ids, n.id],
+                            );
+                            setNotifOpen(false);
+                          }}
+                          className="flex flex-col gap-0.5 rounded-lg p-1 -m-1 transition-colors hover:bg-wash"
+                        >
+                          <span
+                            className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                          >
+                            {n.title}
+                          </span>
+                          <span className="text-[12px] text-secondary">
+                            {n.time}
+                          </span>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </div>
         </header>
 
         {/* Headline numbers */}
