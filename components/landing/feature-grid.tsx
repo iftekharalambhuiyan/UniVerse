@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  BookOpen,
+  Briefcase,
   Bus,
   Home,
   MessagesSquare,
@@ -49,10 +49,10 @@ const features: Feature[] = [
     does: "Buy and sell books, calculators and lab gear with verified students. Deals happen in person.",
   },
   {
-    icon: BookOpen,
-    name: "Dishari AI",
-    audience: "Your campus",
-    does: "Ask about rules, fees and deadlines. Answers come from your university's documents, page cited.",
+    icon: Briefcase,
+    name: "Job Board",
+    audience: "Every campus",
+    does: "Browse full-time, part-time and remote roles from verified employers, and apply with your student profile.",
   },
 ];
 
