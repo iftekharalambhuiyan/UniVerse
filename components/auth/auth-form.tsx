@@ -259,9 +259,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const Icon = step === "done" ? Check : step === "code" ? MailCheck : null;
 
   return (
-    <main className="auth-form grid min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+    <main className="auth-form grid min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
       {/* Brand side: Campus Blue with the network motif. Hidden on small screens, where the form is the page */}
-      <aside className="relative my-6 ml-8 mr-3 hidden w-full max-w-[360px] flex-col justify-between gap-8 justify-self-end self-center overflow-hidden rounded-[1.75rem] bg-accent-bg p-8 text-on-accent lg:flex xl:ml-14">
+      <aside className="relative my-6 ml-8 mr-3 hidden w-full max-w-[440px] flex-col justify-between gap-8 justify-self-end self-center overflow-hidden rounded-[1.75rem] bg-accent-bg p-8 text-on-accent lg:flex xl:ml-14">
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.18)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:linear-gradient(200deg,black,transparent_65%)]"
