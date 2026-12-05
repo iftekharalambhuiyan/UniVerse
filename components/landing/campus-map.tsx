@@ -490,49 +490,74 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
   // Restyle existing map layers in place on light/dark toggle without reloading the map
   useEffect(() => {
     const m = map.current;
-    if (!m || !m.isStyleLoaded()) return;
+    if (!m || !m.getLayer("outside-bangladesh")) return;
     const theme = isDark ? STYLE.dark : STYLE.light;
-    const id = requestAnimationFrame(() => {
+    const customIds = new Set([
+      "outside-bangladesh",
+      "bangladesh-border",
+      "city-label",
+      "network",
+      "leaders",
+      "campus-selected",
+      "campus",
+      "campus-focus",
+      "campus-real",
+      "campus-real-label",
+    ]);
+    const apply = () => {
       for (const l of m.getStyle().layers) {
-        if (l.type === "background")
+        if (customIds.has(l.id)) continue;
+        if (l.type === "background") {
           m.setPaintProperty(l.id, "background-color", theme.land);
-        else if (l.id.startsWith("water") && l.type === "fill")
+        } else if (l.id.startsWith("water") && l.type === "fill") {
           m.setPaintProperty(l.id, "fill-color", theme.water);
-        else if (l.id.startsWith("water") && l.type === "line")
+        } else if (l.id.startsWith("water") && l.type === "line") {
           m.setPaintProperty(l.id, "line-color", theme.water);
+        } else if (l.type === "fill") {
+          m.setPaintProperty(
+            l.id,
+            "fill-color",
+            isDark ? "#2c2c30" : "#e5e7eb",
+          );
+        } else if (l.type === "line") {
+          m.setPaintProperty(
+            l.id,
+            "line-color",
+            isDark ? "#434348" : "#d1d5db",
+          );
+        } else if (l.type === "symbol") {
+          m.setPaintProperty(l.id, "text-color", theme.label);
+          m.setPaintProperty(l.id, "text-halo-color", theme.land);
+        }
       }
-      if (m.getLayer("outside-bangladesh") && box.current)
+      if (box.current) {
         m.setPaintProperty(
           "outside-bangladesh",
           "fill-color",
           pageColour(box.current),
         );
-      if (m.getLayer("bangladesh-border"))
-        m.setPaintProperty("bangladesh-border", "line-color", theme.accent);
-      if (m.getLayer("city-label")) {
-        m.setPaintProperty("city-label", "text-color", theme.label);
-        m.setPaintProperty("city-label", "text-halo-color", theme.land);
       }
-      if (m.getLayer("network"))
-        m.setPaintProperty("network", "line-color", theme.accent);
-      if (m.getLayer("leaders"))
-        m.setPaintProperty("leaders", "line-color", theme.label);
-      if (m.getLayer("campus-selected"))
-        m.setPaintProperty("campus-selected", "circle-stroke-color", theme.accent);
-      if (m.getLayer("campus"))
-        m.setPaintProperty("campus", "circle-color", theme.accent);
-      if (m.getLayer("campus-focus")) {
-        m.setPaintProperty("campus-focus", "circle-color", theme.accent);
-        m.setPaintProperty("campus-focus", "circle-stroke-color", theme.accent);
-      }
-      if (m.getLayer("campus-real"))
-        m.setPaintProperty("campus-real", "circle-color", theme.accent);
-      if (m.getLayer("campus-real-label")) {
-        m.setPaintProperty("campus-real-label", "text-color", theme.text);
-        m.setPaintProperty("campus-real-label", "text-halo-color", theme.halo);
-      }
+      m.setPaintProperty("bangladesh-border", "line-color", theme.accent);
+      m.setPaintProperty("city-label", "text-color", theme.label);
+      m.setPaintProperty("city-label", "text-halo-color", theme.land);
+      m.setPaintProperty("network", "line-color", theme.accent);
+      m.setPaintProperty("leaders", "line-color", theme.label);
+      m.setPaintProperty("campus-selected", "circle-stroke-color", theme.accent);
+      m.setPaintProperty("campus", "circle-color", theme.accent);
+      m.setPaintProperty("campus-focus", "circle-color", theme.accent);
+      m.setPaintProperty("campus-focus", "circle-stroke-color", theme.accent);
+      m.setPaintProperty("campus-real", "circle-color", theme.accent);
+      m.setPaintProperty("campus-real-label", "text-color", theme.text);
+      m.setPaintProperty("campus-real-label", "text-halo-color", theme.halo);
+    };
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(apply);
     });
-    return () => cancelAnimationFrame(id);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
   }, [isDark]);
 
   return (
