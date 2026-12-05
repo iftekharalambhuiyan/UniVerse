@@ -236,7 +236,7 @@ export function Dashboard() {
             label="Next deadline"
             value={`In ${deadlines[0].inDays} days`}
             detail={deadlines[0].title}
-            href="#deadlines"
+            href="/deadlines"
           />
         </Grid>
 
@@ -247,15 +247,7 @@ export function Dashboard() {
               id="space"
               eyebrow={`${profile.university} · ${profile.department.replace(/\s*\(.*\)$/, "")} · ${profile.year}`}
               title="Campus Space"
-              action={
-                <Button
-                  label="Post"
-                  size="sm"
-                  onClick={() =>
-                    showToast({ body: "Posting opens with the API." })
-                  }
-                />
-              }
+              action={<Button label="See all" size="sm" href="/spaces" />}
             >
               <List hasDividers edge="flush">
                 {spacePosts.map((p) => (
@@ -460,6 +452,7 @@ export function Dashboard() {
               id="deadlines"
               eyebrow="From your academic calendar"
               title="Deadlines"
+              action={<Button label="See all" size="sm" href="/deadlines" />}
             >
               <List hasDividers edge="flush">
                 {deadlines.map((d) => (

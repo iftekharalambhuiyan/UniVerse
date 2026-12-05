@@ -45,8 +45,20 @@ const nav: {
   page?: string;
 }[] = [
   { id: "home", label: "Home", icon: House, section: "You" },
-  { id: "space", label: "Campus Space", icon: Megaphone, section: "You" },
-  { id: "deadlines", label: "Deadlines", icon: CalendarClock, section: "You" },
+  {
+    id: "space",
+    label: "Campus Space",
+    icon: Megaphone,
+    section: "You",
+    page: "/spaces",
+  },
+  {
+    id: "deadlines",
+    label: "Deadlines",
+    icon: CalendarClock,
+    section: "You",
+    page: "/deadlines",
+  },
   {
     id: "commute",
     label: "Commute",
