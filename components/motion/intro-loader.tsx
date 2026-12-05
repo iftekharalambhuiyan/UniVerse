@@ -51,17 +51,22 @@ export function IntroLoader() {
       className="loader fixed inset-0 z-[200] items-center justify-center bg-[light-dark(#ffffff,var(--color-ink))] text-[light-dark(var(--color-ink),var(--color-on-ink))]"
     >
       {/* Same oversized title as the footer sign-off, written one letter at a time */}
-      <p className="select-none text-[clamp(4rem,15vw,13rem)] font-semibold leading-[0.9] tracking-[-0.06em]">
-        {Array.from("UniVerse").map((ch, i) => (
-          <span
-            key={i}
-            className={`loader-letter inline-block ${i >= 3 ? "text-accent-bg" : ""}`}
-            style={{ "--i": i } as CSSProperties}
-          >
-            {ch}
-          </span>
-        ))}
-      </p>
+      <div className="flex flex-col items-center gap-4 px-6 text-center">
+        <p className="select-none text-[clamp(4rem,15vw,13rem)] font-semibold leading-[0.9] tracking-[-0.06em]">
+          {Array.from("UniVerse").map((ch, i) => (
+            <span
+              key={i}
+              className={`loader-letter inline-block ${i >= 3 ? "text-accent-bg" : ""}`}
+              style={{ "--i": i } as CSSProperties}
+            >
+              {ch}
+            </span>
+          ))}
+        </p>
+        <p className="select-none text-[clamp(0.875rem,1.4vw,1.125rem)] font-medium tracking-[0.04em] opacity-70">
+          One Nation · Every Campus · One Network
+        </p>
+      </div>
     </div>
   );
 }
