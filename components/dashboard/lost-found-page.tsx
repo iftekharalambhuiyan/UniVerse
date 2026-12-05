@@ -167,7 +167,7 @@ export function LostFoundPage() {
                     <VStack gap={3}>
                       <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
                         <img
-                          src={LF_IMAGE[p.category]}
+                          src={p.image || LF_IMAGE[p.category]}
                           alt={p.item}
                           className="h-full w-full object-cover"
                           loading="lazy"

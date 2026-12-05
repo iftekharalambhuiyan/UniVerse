@@ -62,14 +62,24 @@ export const ago = (h: number) =>
         ? "Yesterday"
         : `${Math.floor(h / 24)} days ago`;
 
-function Tile({ category, large }: { category: Category; large?: boolean }) {
+function Tile({
+  category,
+  src,
+  alt,
+  large,
+}: {
+  category: Category;
+  src?: string;
+  alt?: string;
+  large?: boolean;
+}) {
   return (
     <span
       className={`block overflow-hidden rounded-xl bg-black/5 dark:bg-white/5 ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
     >
       <img
-        src={CATEGORY_IMAGE[category]}
-        alt={category}
+        src={src || CATEGORY_IMAGE[category]}
+        alt={alt || category}
         className="h-full w-full object-cover"
         loading="lazy"
       />
@@ -175,7 +185,7 @@ export function MarketplacePage() {
                   onClick={() => setOpen(p)}
                   className="group flex flex-col gap-3 rounded-[var(--radius-card,1rem)] border border-border bg-surface p-3 text-left transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-accent-bg/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  <Tile category={p.category} />
+                  <Tile category={p.category} src={p.image} alt={p.title} />
                   <span className="flex flex-col gap-1 px-1 pb-1">
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="text-[17px] font-semibold text-primary">
@@ -222,7 +232,7 @@ export function MarketplacePage() {
             />
             <VStack gap={4}>
               <div className="pt-4">
-                <Tile category={open.category} large />
+                <Tile category={open.category} src={open.image} alt={open.title} large />
               </div>
               <HStack hAlign="between" vAlign="center">
                 <span className="text-[26px] font-semibold tracking-[-0.01em] text-primary">

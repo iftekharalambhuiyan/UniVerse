@@ -465,6 +465,7 @@ export type Product = {
   posted: number; // hours ago, for sorting
   description: string;
   negotiable: boolean;
+  image?: string;
 };
 
 const p = (
@@ -478,6 +479,7 @@ const p = (
   posted: number,
   description: string,
   negotiable = false,
+  image?: string,
 ): Product => ({
   id,
   title,
@@ -489,6 +491,7 @@ const p = (
   posted,
   description,
   negotiable,
+  image,
 });
 
 export const productsAll: Product[] = [
@@ -502,6 +505,8 @@ export const productsAll: Product[] = [
     "Nabil Karim",
     2,
     "Used for one term. Comes with the cover. Allowed in BUET exams.",
+    false,
+    "/marketplace/calculator.jpg",
   ),
   p(
     "m2",
@@ -514,6 +519,7 @@ export const productsAll: Product[] = [
     5,
     "Some highlighting in the first four chapters.",
     true,
+    "/marketplace/books.jpg",
   ),
   p(
     "m3",
@@ -525,6 +531,8 @@ export const productsAll: Product[] = [
     "Fahim Reza",
     20,
     "Board, breadboard, jumper wires, sensors and a servo. One LED missing.",
+    false,
+    "/marketplace/arduino.jpg",
   ),
   p(
     "m4",
@@ -537,6 +545,7 @@ export const productsAll: Product[] = [
     26,
     "Pick up from Bashundhara Block C. Fits a 15-inch laptop and a monitor.",
     true,
+    "/marketplace/furniture.jpg",
   ),
   p(
     "m5",
@@ -548,6 +557,8 @@ export const productsAll: Product[] = [
     "Tasnim Ara",
     30,
     "Worn twice for the chemistry practical.",
+    false,
+    "/marketplace/panjabi.jpg",
   ),
   p(
     "m6",
@@ -559,6 +570,8 @@ export const productsAll: Product[] = [
     "Sabbir Ahmed",
     3,
     "Battery lasts months. Receiver included.",
+    false,
+    "/marketplace/mouse.jpg",
   ),
   p(
     "m7",
@@ -571,6 +584,7 @@ export const productsAll: Product[] = [
     48,
     "Gear shifter serviced last month. Lock included.",
     true,
+    "/marketplace/sports-cycles.jpg",
   ),
   p(
     "m8",
@@ -582,6 +596,8 @@ export const productsAll: Product[] = [
     "Farhan Kabir",
     8,
     "Local print, clean pages.",
+    false,
+    "/marketplace/books.jpg",
   ),
   p(
     "m9",
@@ -593,6 +609,8 @@ export const productsAll: Product[] = [
     "Imran Hossain",
     50,
     "Runs about four hours on battery during load shedding.",
+    false,
+    "/marketplace/table-fan.jpg",
   ),
   p(
     "m10",
@@ -604,6 +622,8 @@ export const productsAll: Product[] = [
     "Ishrat Jahan",
     72,
     "For the first-year drawing sessional.",
+    false,
+    "/marketplace/stationery.jpg",
   ),
   p(
     "m11",
@@ -615,6 +635,8 @@ export const productsAll: Product[] = [
     "Joy Barua",
     12,
     "Bought extra, still sealed.",
+    false,
+    "/marketplace/stationery.jpg",
   ),
   p(
     "m12",
@@ -626,6 +648,8 @@ export const productsAll: Product[] = [
     "Maliha Chowdhury",
     6,
     "Used for a month before I moved home.",
+    false,
+    "/marketplace/hostel-essentials.jpg",
   ),
   p(
     "m13",
@@ -638,6 +662,7 @@ export const productsAll: Product[] = [
     30,
     "Worn for two presentations.",
     true,
+    "/marketplace/fashion.jpg",
   ),
   p(
     "m14",
@@ -649,6 +674,8 @@ export const productsAll: Product[] = [
     "Rakib Hasan",
     14,
     "With case, fan and a 32 GB card.",
+    false,
+    "/marketplace/raspberry-pi.jpg",
   ),
   p(
     "m15",
@@ -660,6 +687,8 @@ export const productsAll: Product[] = [
     "Shuvo Saha",
     90,
     "Some marks on the face, handle regripped.",
+    false,
+    "/marketplace/cricket-bat.jpg",
   ),
   p(
     "m16",
@@ -671,6 +700,8 @@ export const productsAll: Product[] = [
     "Mahin Chowdhury",
     60,
     "Pick up from Azimpur. Clean, no stains.",
+    false,
+    "/marketplace/mattress.jpg",
   ),
   p(
     "m17",
@@ -682,6 +713,8 @@ export const productsAll: Product[] = [
     "Nadia Islam",
     9,
     "Auto-ranging. Probes included.",
+    false,
+    "/marketplace/multimeter.jpg",
   ),
   p(
     "m18",
@@ -693,6 +726,8 @@ export const productsAll: Product[] = [
     "Ruhul Amin",
     40,
     "Tags still on. Wrong size for me.",
+    false,
+    "/marketplace/panjabi.jpg",
   ),
   p(
     "m19",
@@ -705,6 +740,7 @@ export const productsAll: Product[] = [
     18,
     "BBA first year text. Some notes in pencil.",
     true,
+    "/marketplace/books.jpg",
   ),
   p(
     "m20",
@@ -717,6 +753,7 @@ export const productsAll: Product[] = [
     4,
     "Six months old, box and warranty card included.",
     true,
+    "/marketplace/monitor.jpg",
   ),
 ];
 
@@ -743,6 +780,7 @@ export type LfPost = {
   description: string;
   by: string;
   university: string;
+  image?: string;
 };
 
 export const lostFoundAll: LfPost[] = [
@@ -756,6 +794,7 @@ export const lostFoundAll: LfPost[] = [
     description: "BUET ID in a blue holder with a metro card behind it.",
     by: "Tasnim Ara",
     university: "BUET",
+    image: "/lost-found/id-cards.jpg",
   },
   {
     id: "lf2",
@@ -768,6 +807,7 @@ export const lostFoundAll: LfPost[] = [
       "Left on a chair near the window. With the canteen manager now.",
     by: "Arif Hossain",
     university: "DU",
+    image: "/lost-found/umbrella.jpg",
   },
   {
     id: "lf3",
@@ -780,6 +820,7 @@ export const lostFoundAll: LfPost[] = [
       "Has a small sticker of a cat. Only the case, the buds were in my ears.",
     by: "Maliha Chowdhury",
     university: "NSU",
+    image: "/lost-found/earbuds.jpg",
   },
   {
     id: "lf4",
@@ -792,6 +833,7 @@ export const lostFoundAll: LfPost[] = [
       "Three keys and a red keyring. Tell me the keyring's shape to claim.",
     by: "Nabil Karim",
     university: "BUET",
+    image: "/lost-found/keys.jpg",
   },
   {
     id: "lf5",
@@ -804,6 +846,7 @@ export const lostFoundAll: LfPost[] = [
       "Green spiral notebook, weeks 1 to 8 of lecture notes. Name on the first page.",
     by: "Rakib Hasan",
     university: "IUT",
+    image: "/marketplace/stationery.jpg",
   },
   {
     id: "lf6",
@@ -816,6 +859,7 @@ export const lostFoundAll: LfPost[] = [
       "Handed to the library desk. Describe what's inside to claim it.",
     by: "Priyanka Das",
     university: "SUST",
+    image: "/lost-found/wallet.jpg",
   },
   {
     id: "lf7",
@@ -828,6 +872,7 @@ export const lostFoundAll: LfPost[] = [
       "Grey zip hoodie, size M, BUET Robotics Society logo on the back.",
     by: "Fahim Reza",
     university: "BUET",
+    image: "/lost-found/clothing.jpg",
   },
   {
     id: "lf8",
@@ -840,6 +885,7 @@ export const lostFoundAll: LfPost[] = [
       "Name scratched off. Tell me what's written on the back cover.",
     by: "Lamia Akter",
     university: "AIUB",
+    image: "/marketplace/calculator.jpg",
   },
   {
     id: "lf9",
@@ -851,6 +897,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Two keys and a small bike lock key on a red lanyard.",
     by: "Arif Hossain",
     university: "DU",
+    image: "/lost-found/keys.jpg",
   },
   {
     id: "lf10",
@@ -862,6 +909,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Brown inside, has my NID copy and a library card.",
     by: "Nadia Islam",
     university: "DU",
+    image: "/lost-found/wallet.jpg",
   },
   {
     id: "lf11",
@@ -873,6 +921,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Cengel, 8th edition, lots of pencil notes in chapter 4.",
     by: "Shuvo Saha",
     university: "RUET",
+    image: "/lost-found/books-notes.jpg",
   },
   {
     id: "lf12",
@@ -884,6 +933,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Steel bottle with stickers. With the library front desk.",
     by: "Priyanka Das",
     university: "SUST",
+    image: "/lost-found/water-bottle.jpg",
   },
   {
     id: "lf13",
@@ -895,6 +945,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Tell me the brand and the colour of the buds to claim them.",
     by: "Joy Barua",
     university: "CUET",
+    image: "/lost-found/earbuds.jpg",
   },
   {
     id: "lf14",
@@ -906,6 +957,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Left at the counter. I've kept it, the shop has my number.",
     by: "Imran Hossain",
     university: "IUB",
+    image: "/lost-found/id-cards.jpg",
   },
 ];
 
