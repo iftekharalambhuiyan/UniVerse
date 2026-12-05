@@ -125,20 +125,33 @@ export function AppFrame({
   const profile = useProfile();
   const { isDark, toggle } = useColorMode();
   const [peers] = useStored("peers", initialPeers);
+  const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
 
   const sideNav = (
     <SideNav
+      collapsible={{
+        isCollapsed,
+        onCollapsedChange: setIsCollapsed,
+      }}
       header={
         // The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text
         <NextLink
           href="/"
           aria-label={`UniVerse BD home, ${profile.university}`}
-          className="flex flex-col gap-1 rounded-lg px-2 py-1.5 focus-visible:outline-2 focus-visible:outline-accent"
+          className={`flex flex-col gap-1 rounded-lg py-1.5 focus-visible:outline-2 focus-visible:outline-accent ${isCollapsed ? "items-center px-0" : "px-2"}`}
         >
-          <Wordmark className="text-[20px]" />
-          <span className="pl-[2.1rem] text-[13px] text-secondary">
-            {profile.university}
-          </span>
+          {isCollapsed ? (
+            <span className="grid size-8 place-items-center rounded-lg bg-accent-bg text-[15px] font-bold text-white">
+              U
+            </span>
+          ) : (
+            <>
+              <Wordmark className="text-[20px]" />
+              <span className="pl-[2.1rem] text-[13px] text-secondary">
+                {profile.university}
+              </span>
+            </>
+          )}
         </NextLink>
       }
       footer={
