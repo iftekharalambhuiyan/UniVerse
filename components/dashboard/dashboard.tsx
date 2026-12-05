@@ -151,22 +151,10 @@ export function Dashboard() {
   const showToast = useToast();
   const uni = universities.find((u) => u.short === profile.university);
   const [current, setCurrent] = useState("home");
-  const [requests, setRequests] = useState(peerRequests);
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const firstName = profile.name.split(/\s+/)[0];
   const [hello, today] = useToday();
-
-  const answerRequest = (id: string, accepted: boolean) => {
-    const r = requests.find((x) => x.id === id);
-    setRequests((all) => all.filter((x) => x.id !== id));
-    if (r)
-      showToast({
-        body: accepted
-          ? `You joined ${r.team}. They can now message you.`
-          : `Declined ${r.team}'s request.`,
-      });
-  };
 
   const ask = (e?: FormEvent, text = question) => {
     e?.preventDefault();
@@ -220,9 +208,9 @@ export function Dashboard() {
           <Stat
             icon={Users}
             label="Teammate requests"
-            value={`${requests.length} waiting`}
+            value={`${peerRequests.length} waiting`}
             detail="From Find Peers"
-            href="#peers"
+            href="/peers"
           />
           <Stat
             icon={BedDouble}
@@ -308,55 +296,6 @@ export function Dashboard() {
                   />
                 ))}
               </List>
-            </Panel>
-
-            <Panel id="peers" eyebrow="Find Peers" title="Teammate requests">
-              {requests.length ? (
-                <List hasDividers edge="flush">
-                  {requests.map((r) => (
-                    <ListItem
-                      key={r.id}
-                      align="start"
-                      startContent={
-                        <Avatar name={r.team} size="md" shape="rounded" />
-                      }
-                      label={
-                        <Text type="body">
-                          <strong className="font-semibold">{r.team}</strong> (
-                          {r.from}) · {r.need}
-                        </Text>
-                      }
-                      description={
-                        <HStack gap={1.5} wrap="wrap">
-                          {r.skills.map((s) => (
-                            <Badge key={s} label={s} />
-                          ))}
-                        </HStack>
-                      }
-                      endContent={
-                        <HStack gap={2}>
-                          <Button
-                            label="Decline"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => answerRequest(r.id, false)}
-                          />
-                          <Button
-                            label="Accept"
-                            size="sm"
-                            variant="primary"
-                            onClick={() => answerRequest(r.id, true)}
-                          />
-                        </HStack>
-                      }
-                    />
-                  ))}
-                </List>
-              ) : (
-                <Text type="body" color="secondary">
-                  You&apos;re all caught up. New requests show up here.
-                </Text>
-              )}
             </Panel>
 
             <Grid columns={{ minWidth: 280, max: 2 }} gap={6}>
