@@ -267,10 +267,10 @@ All versions below are the **latest stable releases as of 5 December 2026**. Sec
 | Layer | Choice | Why |
 |---|---|---|
 | Runtime (web) | **Node.js 26 LTS** | Current Active LTS line |
-| Frontend framework | **Next.js 16.4 (App Router, Turbopack) + React 19.3 + TypeScript 6.0** | Astryx requires React 19+. Cache Components, View Transitions for animated page changes |
-| Design system | **Astryx (Meta, StyleX-based, beta)** | 190+ accessible, themeable components, dark mode, templates, CLI/MCP scaffolding |
-| Utility styling | **Tailwind CSS 4.3** | Needed by most of the showcase libraries (Magic UI, Animate UI, Cult UI, etc.) |
-| Motion | **Motion** (latest) + React 19.3 `<ViewTransition>` | Motion for component animations, ViewTransition for route changes |
+| Frontend framework | **Next.js 16.5 (App Router, Turbopack) + React 19.3 + TypeScript 5** | Astryx requires React 19+. Cache Components, View Transitions for animated page changes |
+| Design system | **Astryx (`@astryxdesign/core` 0.7.18, StyleX 0.19.2)** | Accessible, themeable components (`campus-blue` theme), dark mode |
+| Utility styling | **Tailwind CSS 4.3 + Radix UI + Lucide Icons** | Utility styling, accessible primitives, and showcase components (Animate UI) |
+| Motion & Maps | **Motion 15 + GSAP 3.15 + Lenis + MapLibre GL 6.21** | Component animations, scroll choreography, and interactive Bangladesh campus map |
 | Data fetching | **TanStack Query v5** (5.108.x) | Caching, optimistic updates for reactions/requests |
 | Forms + validation | **React Hook Form + Zod 4** | Shared schemas mirror Pydantic models |
 | Client state | **Zustand** (small) | Auth session, selected university, UI toggles |
@@ -296,14 +296,15 @@ All versions below are the **latest stable releases as of 5 December 2026**. Sec
 | Package | Version line | Notes |
 |---|---|---|
 | Node.js | **26.x LTS** | Active LTS since October 2026 |
-| Next.js | **16.4.x** | Install the newest 16.4 patch, since security releases land monthly. Cache Components are the recommended default from 16.4 |
-| React / React DOM | **19.3.x** | `<ViewTransition>` and Fragment Refs are stable |
-| TypeScript | **6.0.x** | Chosen over 7.0 on purpose: 7.0 (native Go compiler) ships without a compiler API, and tools that import the compiler (such as `typescript-eslint`) may not work with it yet. Move to 7.x once 7.1 restores the API. Pin with `"typescript": "~6.0"` so `@latest` does not pull 7 |
-| Tailwind CSS | **4.3.x** | CSS-first config (`@theme`), no `tailwind.config.js` needed |
-| Zod | **4.x** | |
-| TanStack Query | **5.108.x** | |
-| Astryx | latest beta | Pin the exact version after install, since beta APIs can change |
-| Motion, React Hook Form, Zustand | latest | Pin after install |
+| Next.js | **16.5.x** | `16.5.0` installed at repo root with App Router |
+| React / React DOM | **19.3.x** | `19.3.1` installed; `<ViewTransition>` and Fragment Refs are stable |
+| TypeScript | **5.x** | `^5` installed in `package.json` for full ecosystem & ESLint compatibility |
+| Tailwind CSS | **4.3.x** | `4.3.5` installed; CSS-first config (`@theme`), no `tailwind.config.js` needed |
+| Astryx & StyleX | **0.7.18 / 0.19.2** | `@astryxdesign/core`, `@astryxdesign/theme-neutral`, `@astryxdesign/cli`, `@stylexjs/stylex` |
+| MapLibre GL | **6.21.x** | `6.21.0` installed; worker assets copied to `public/maplibre/` via `postinstall` |
+| Motion / GSAP / Lenis | **15.0 / 3.15 / 1.3** | Installed for UI transitions, intro loader, and smooth scrolling |
+| Zod | **4.x** | Planned for shared API validation |
+| TanStack Query | **5.108.x** | Planned for server-state caching when wired to FastAPI |
 | Python | **3.15.0** | Fallback **3.14.9** if a wheel (torch, onnxruntime, PyMuPDF) is not yet published for 3.15 |
 | FastAPI | **0.163.x** | Pin to a minor range, for example `fastapi[standard]>=0.163,<0.164` |
 | SQLAlchemy | **2.1.x** | Now the default `pip install` version |
@@ -1733,62 +1734,52 @@ Each result card links to the full profile (`/u/{handle}`), where the Connect bu
 
 ## 13. Repository Structure
 
-Monorepo with pnpm workspaces (web) + uv (Python).
+The Next.js 16.5 web application lives at the repository root (`app/`, `components/`, `lib/`, `public/`, `src/`). Currently, the frontend runs with local/demo state stores (`components/dashboard/local-store.ts`, `profile-store.ts`, `settings-store.ts`, `demo-data.ts`) while the Python FastAPI + worker services below represent the planned backend integration.
 
-```
-universe-bd/
-├── apps/
-│   ├── web/                          # Next.js 16.4 + React 19.3 + Astryx + Tailwind 4.3
-│   │   ├── app/
-│   │   │   ├── (marketing)/page.tsx  # Landing: Watermelon hero, Magic UI marquee
-│   │   │   ├── (auth)/sign-up/ verify/ id-upload/
-│   │   │   ├── (app)/home/ u/ me/ connections/ spaces/ orbit/ companion/ marketplace/ rooms/ commute/ lost-found/
-│   │   │   │         messages/ profile/ settings/
-│   │   │   ├── (staff)/mod/ admin/
-│   │   │   └── layout.tsx
-│   │   ├── components/
-│   │   │   ├── astryx/               # wrappers around Astryx primitives (Button, Card, TrustBadge)
-│   │   │   ├── showcase/
-│   │   │   │   ├── magicui/ animateui/ uiverse/ watermelon/
-│   │   │   │   ├── cultui/ skiperui/ vengeanceui/ uilora/
-│   │   │   ├── features/             # PostCard, ItemCard, RoomCard, CommuteCard, LostFoundCard,
-│   │   │   │                         # ScopeBanner, CitationChip, PersonCard, ProfileHeader,
-│   │   │   │                         # ProfileSection, LockedField, VisibilitySelect, ConnectButton, OtpForm
-│   │   │   └── illustrations/        # ForgeUI SVGs
-│   │   ├── lib/ api.ts  queries/  schemas/ (zod)  auth.ts
-│   │   ├── styles/ tokens.css (blue theme)  globals.css (Tailwind @theme)
-│   │   ├── proxy.ts                  # Next.js 16 replacement for middleware.ts: auth + verified redirects
-│   │   ├── next.config.ts            # cacheComponents: true
-│   │   └── theme/ astryx-theme.ts
-│   ├── api/                          # FastAPI
-│   │   ├── app/
-│   │   │   ├── main.py
-│   │   │   ├── core/ config.py security.py deps.py ratelimit.py
-│   │   │   ├── db/ session.py base.py
-│   │   │   ├── models/               # SQLAlchemy
-│   │   │   ├── schemas/              # Pydantic, one module per feature
-│   │   │   ├── routers/ auth.py verify.py spaces.py profiles.py connections.py orbit.py companion.py
-│   │   │   │            marketplace.py rooms.py commute.py lost_found.py contact_requests.py
-│   │   │   │            messages.py notifications.py reports.py mod.py admin.py
-│   │   │   ├── services/ otp.py storage.py scope.py photos.py profile_view.py people_search.py flags.py lost_found_match.py
-│   │   │   └── ai/ embeddings.py retrieval.py companion.py prompts.py
-│   │   ├── alembic/
-│   │   └── tests/
-│   └── worker/                       # job runner (shares api package)
-│       ├── run.py
-│       └── jobs/ ingest_document.py embed_item.py flag_content.py expire_items.py match_lost_found.py
-├── packages/
-│   └── shared/                       # OpenAPI generated TS client
-├── data/
-│   ├── seeds/ universities.sql domains.sql spaces.sql demo_users.sql
-│   └── docs/ du/ buet/ bracu/ sust/ nsu/  # source PDFs for ingestion
-├── eval/ companion_du.jsonl  companion_buet.jsonl  companion_bracu.jsonl  companion_sust.jsonl  companion_nsu.jsonl
-├── .github/workflows/ ci.yml
-├── docker-compose.yml                # local postgres+pgvector, api, worker
-└── README.md
+```text
+universe/
+├── app/                              # Next.js 16.5 + React 19.3 + Astryx + Tailwind 4.3
+│   ├── page.tsx                      # Landing: MapLibre campus map, logo wall, Dishari demo, FAQ
+│   ├── auth/
+│   │   ├── sign-in/page.tsx
+│   │   └── sign-up/page.tsx
+│   ├── dashboard/page.tsx            # Unified student dashboard
+│   ├── dishari/page.tsx              # Dishari AI Campus Companion
+│   ├── peers/page.tsx                # Cross-campus peers / Orbit
+│   ├── marketplace/page.tsx          # Student marketplace
+│   ├── accommodation/page.tsx        # Rooms & roommates
+│   ├── commute/page.tsx              # Commute groups
+│   ├── lost-found/page.tsx           # Lost & found
+│   ├── plans/page.tsx                # Plans & tiers
+│   ├── settings/page.tsx             # Profile & appearance settings
+│   ├── globals.css
+│   └── layout.tsx
+├── components/
+│   ├── auth/                         # AuthForm, departments
+│   ├── dashboard/                    # AppFrame, feature pages, local/profile/settings stores, demo data
+│   ├── landing/                      # CampusMap (MapLibre), CompanionDemo, LogoWall, VerifySteps, FAQ
+│   ├── motion/                       # IntroLoader, Masked, MotionRoot, ScrollFx
+│   ├── showcase/animateui/           # Animate UI primitives & Radix accordion
+│   └── theme-mode.tsx
+├── lib/                              # auth.ts, utils.ts
+├── public/                           # campus/*.webp, logos/*.webp, maplibre/, bangladesh-mask.geojson
+├── src/
+│   ├── astryx-themes.ts
+│   └── themes/campus-blue/           # Generated Astryx campus-blue theme tokens
+├── next.config.ts
+├── package.json
+├── tsconfig.json
+├── README.md
+└── UniVerse_BD_System_Design.md
+
+# Planned backend & data directories (next integration phase):
+├── api/                              # FastAPI + SQLAlchemy + Alembic + RAG pipeline
+├── worker/                           # Background job runner (ingestion, flags, matching, expiry)
+├── data/                             # seeds/ and source university PDFs
+└── eval/                             # Companion RAG evaluation sets per university
 ```
 
-Generate the TS client from FastAPI's OpenAPI (`openapi-typescript`) so frontend types never drift.
+Once FastAPI is connected, generate the TypeScript client from FastAPI's OpenAPI schema (`openapi-typescript`) so frontend types never drift.
 
 ---
 
@@ -1837,14 +1828,14 @@ Check Groq's model list before the build (`GET /openai/v1/models`), since Groq r
 ```mermaid
 flowchart LR
     GH[GitHub repo] -->|push main| CI[GitHub Actions<br/>lint, typecheck, pytest, build]
-    CI --> V[Vercel<br/>apps/web]
-    CI --> R[Render / Railway<br/>apps/api + apps/worker]
+    CI --> V[Vercel<br/>Next.js web root]
+    CI --> R[Render / Railway<br/>api + worker]
     R --> SB[(Supabase<br/>Postgres + pgvector + Storage + Realtime)]
     R --> GQ[Groq API]
     R --> RS[Resend]
 ```
 
-- **Local:** `docker compose up` (`pgvector/pgvector:pg17` image to match Supabase, api on :8000, worker), `pnpm dev` for web.
+- **Local:** `npm run dev` at repository root for the Next.js web app; `docker compose up` (`pgvector/pgvector:pg17` image to match Supabase, api on :8000, worker) for the backend stack.
 - **Migrations:** `alembic upgrade head` runs on API deploy.
 - **Seeds:** the 5 demo universities (DU, BUET, BRACU, SUST, NSU), their domains, departments, default spaces, 20 to 25 demo users (4 to 5 per university) with skills, sample items in all four features for every university, plus one room tagged for DU and BUET and one tagged for BRACU and NSU.
 - **Cold start note:** Free API hosts sleep. Ping `/health` before the demo, or use a keep-alive cron.
