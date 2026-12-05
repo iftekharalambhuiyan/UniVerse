@@ -102,15 +102,17 @@ const NEAR = 9; // above this zoom campuses sit at their real spots; below it, s
  * joined by faint lines into one network. Crowded campuses (Dhaka) are nudged apart, each with a thin
  * leader line to its real spot. Hover names a campus and click opens its details; search flies to it.
  */
-/** The map draws its style once, so a light/dark switch builds a fresh one in the new mode */
+/** The map draws its style once and updates paint colors in place on light/dark switches without reloading */
 export function CampusMap() {
   const { isDark } = useColorMode();
-  return <CampusMapIn key={isDark ? "dark" : "light"} isDark={isDark} />;
+  return <CampusMapIn isDark={isDark} />;
 }
 
 function CampusMapIn({ isDark }: { isDark: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap>(null);
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
   const [selected, setSelected] = useState<University>();
   // The searched campus the map has flown to
   const [focus, setFocus] = useState<University>();
@@ -180,7 +182,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       maplibregl.setWorkerUrl(
         new URL("/maplibre/maplibre-gl-worker.mjs", location.origin).href,
       );
-      const theme = isDark ? STYLE.dark : STYLE.light;
+      const theme = isDarkRef.current ? STYLE.dark : STYLE.light;
       const m = new maplibregl.Map({
         container: box.current,
         style: theme.url,
@@ -483,6 +485,54 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       instance?.remove();
       map.current = null;
     };
+  }, []);
+
+  // Restyle existing map layers in place on light/dark toggle without reloading the map
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !m.isStyleLoaded()) return;
+    const theme = isDark ? STYLE.dark : STYLE.light;
+    const id = requestAnimationFrame(() => {
+      for (const l of m.getStyle().layers) {
+        if (l.type === "background")
+          m.setPaintProperty(l.id, "background-color", theme.land);
+        else if (l.id.startsWith("water") && l.type === "fill")
+          m.setPaintProperty(l.id, "fill-color", theme.water);
+        else if (l.id.startsWith("water") && l.type === "line")
+          m.setPaintProperty(l.id, "line-color", theme.water);
+      }
+      if (m.getLayer("outside-bangladesh") && box.current)
+        m.setPaintProperty(
+          "outside-bangladesh",
+          "fill-color",
+          pageColour(box.current),
+        );
+      if (m.getLayer("bangladesh-border"))
+        m.setPaintProperty("bangladesh-border", "line-color", theme.accent);
+      if (m.getLayer("city-label")) {
+        m.setPaintProperty("city-label", "text-color", theme.label);
+        m.setPaintProperty("city-label", "text-halo-color", theme.land);
+      }
+      if (m.getLayer("network"))
+        m.setPaintProperty("network", "line-color", theme.accent);
+      if (m.getLayer("leaders"))
+        m.setPaintProperty("leaders", "line-color", theme.label);
+      if (m.getLayer("campus-selected"))
+        m.setPaintProperty("campus-selected", "circle-stroke-color", theme.accent);
+      if (m.getLayer("campus"))
+        m.setPaintProperty("campus", "circle-color", theme.accent);
+      if (m.getLayer("campus-focus")) {
+        m.setPaintProperty("campus-focus", "circle-color", theme.accent);
+        m.setPaintProperty("campus-focus", "circle-stroke-color", theme.accent);
+      }
+      if (m.getLayer("campus-real"))
+        m.setPaintProperty("campus-real", "circle-color", theme.accent);
+      if (m.getLayer("campus-real-label")) {
+        m.setPaintProperty("campus-real-label", "text-color", theme.text);
+        m.setPaintProperty("campus-real-label", "text-halo-color", theme.halo);
+      }
+    });
+    return () => cancelAnimationFrame(id);
   }, [isDark]);
 
   return (
