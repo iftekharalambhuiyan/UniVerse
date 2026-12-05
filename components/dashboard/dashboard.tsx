@@ -46,23 +46,36 @@ import {
 
 type IconType = LucideIcon;
 
-// Read the clock in the browser only: a prerendered page would freeze the server's time
-const noSubscribe = () => () => {};
+// Read the clock in the browser only and tick every second so the live time stays accurate
+const subscribeClock = (cb: () => void) => {
+  const id = setInterval(cb, 1000);
+  return () => clearInterval(id);
+};
+let lastStamp = "";
+function getNowSnapshot() {
+  const now = new Date();
+  const h = now.getHours();
+  const hello =
+    h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const day = now.toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const time = now.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+  const next = `${hello}|${day} · ${time}`;
+  if (next !== lastStamp) lastStamp = next;
+  return lastStamp;
+}
 function useToday() {
   return useSyncExternalStore(
-    noSubscribe,
-    () => {
-      const now = new Date();
-      const h = now.getHours();
-      const hello =
-        h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-      const day = now.toLocaleDateString("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      });
-      return `${hello}|${day}`;
-    },
+    subscribeClock,
+    getNowSnapshot,
     () => "Hello|",
   ).split("|");
 }
@@ -202,7 +215,7 @@ export function Dashboard() {
         {/* Greeting */}
         <header className="flex flex-wrap items-center justify-between gap-4">
           <VStack gap={2}>
-            <Text type="supporting" color="secondary">
+            <Text type="supporting" color="secondary" className="tabular-nums">
               {today}
             </Text>
             <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
