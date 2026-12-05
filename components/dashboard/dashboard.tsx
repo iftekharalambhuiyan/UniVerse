@@ -33,12 +33,13 @@ import { Link } from "@astryxdesign/core/Link";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import { universities } from "@/components/landing/universities";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { useStored } from "@/components/dashboard/local-store";
+import { initialPeers, students } from "@/components/dashboard/samples";
 import {
   commuteGroups,
   deadlines,
   dishariSuggestions,
   marketItems,
-  peerRequests,
   rooms,
   spacePosts,
 } from "@/components/dashboard/demo-data";
@@ -176,8 +177,12 @@ export function Dashboard() {
   const [asked, setAsked] = useState("");
   const [menu, setMenu] = useState<"requests" | "notifications" | null>(null);
   const [readIds, setReadIds] = useState<string[]>([]);
+  const [peers, setPeers] = useStored("peers", initialPeers);
+  const incomingPeople = peers.incoming
+    .map((id) => students.find((s) => s.id === id))
+    .filter((s): s is (typeof students)[number] => Boolean(s));
   const unread = NOTIFICATIONS.filter((n) => !readIds.includes(n.id)).length;
-  const reqCount = peerRequests.length;
+  const reqCount = incomingPeople.length;
   const firstName = profile.name.split(/\s+/)[0];
   const [hello, today] = useToday();
 
@@ -248,24 +253,61 @@ export function Dashboard() {
                       Open Find Peers
                     </a>
                   </div>
-                  <ul className="flex flex-col divide-y divide-border">
-                    {peerRequests.map((r) => (
-                      <li key={r.id} className="py-2.5 first:pt-0 last:pb-0">
-                        <a
-                          href="/peers"
-                          onClick={() => setMenu(null)}
-                          className="-m-1 flex flex-col gap-0.5 rounded-lg p-1 transition-colors hover:bg-wash"
+                  {incomingPeople.length ? (
+                    <ul className="flex flex-col divide-y divide-border">
+                      {incomingPeople.map((s) => (
+                        <li
+                          key={s.id}
+                          className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                         >
-                          <span className="text-[13px] font-medium leading-snug text-primary">
-                            {r.team} ({r.from})
-                          </span>
-                          <span className="text-[12px] text-secondary">
-                            {r.need}
-                          </span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                          <a
+                            href="/peers"
+                            onClick={() => setMenu(null)}
+                            className="-m-1 flex min-w-0 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-wash"
+                          >
+                            <Avatar name={s.name} src={s.avatar} size="sm" />
+                            <div className="min-w-0">
+                              <div className="truncate text-[13px] font-medium leading-snug text-primary">
+                                {s.name}
+                              </div>
+                              <div className="truncate text-[12px] text-secondary">
+                                {s.university} · {s.department} · {s.year}
+                              </div>
+                            </div>
+                          </a>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <Button
+                              label="Decline"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                setPeers((p) => ({
+                                  ...p,
+                                  incoming: p.incoming.filter((x) => x !== s.id),
+                                }))
+                              }
+                            />
+                            <Button
+                              label="Accept"
+                              size="sm"
+                              variant="primary"
+                              onClick={() =>
+                                setPeers((p) => ({
+                                  ...p,
+                                  incoming: p.incoming.filter((x) => x !== s.id),
+                                  connections: [s.id, ...p.connections],
+                                }))
+                              }
+                            />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <Text type="supporting" color="secondary">
+                      No pending connection requests.
+                    </Text>
+                  )}
                 </div>
               )}
             </div>
@@ -351,13 +393,13 @@ export function Dashboard() {
             detail={commuteGroups[0].route}
             href="/commute"
           />
-          <Stat
-            icon={Users}
-            label="Teammate requests"
-            value={`${peerRequests.length} waiting`}
-            detail="From Find Peers"
-            href="/peers"
-          />
+            <Stat
+              icon={Users}
+              label="Teammate requests"
+              value={`${reqCount} waiting`}
+              detail="From Find Peers"
+              href="/peers"
+            />
           <Stat
             icon={BedDouble}
             label="Accommodation"
