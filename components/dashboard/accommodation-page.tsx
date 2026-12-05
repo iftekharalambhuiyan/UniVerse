@@ -2,7 +2,17 @@
 
 // Accommodation: seats, rooms, flats and hostels on offer, and students looking for a place by type and area.
 import { useState } from "react";
-import { BedDouble, MapPin, Plus, Search } from "lucide-react";
+import {
+  BedDouble,
+  Building2,
+  CalendarClock,
+  DoorOpen,
+  Home,
+  Hotel,
+  MapPin,
+  Plus,
+  Search,
+} from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -55,6 +65,66 @@ const BUDGETS = [
 const matches = (q: string, ...fields: string[]) =>
   !q.trim() ||
   fields.some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
+
+const PLACE_LOOK: Record<
+  PlaceType,
+  { icon: typeof BedDouble; tint: string }
+> = {
+  Seat: {
+    icon: BedDouble,
+    tint: "bg-sky-500/10 text-sky-600 dark:bg-sky-400/10 dark:text-sky-300",
+  },
+  Room: {
+    icon: DoorOpen,
+    tint: "bg-indigo-500/10 text-indigo-600 dark:bg-indigo-400/10 dark:text-indigo-300",
+  },
+  Flat: {
+    icon: Home,
+    tint: "bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/10 dark:text-emerald-300",
+  },
+  Hostel: {
+    icon: Hotel,
+    tint: "bg-amber-500/10 text-amber-600 dark:bg-amber-400/10 dark:text-amber-300",
+  },
+  Sublet: {
+    icon: CalendarClock,
+    tint: "bg-violet-500/10 text-violet-600 dark:bg-violet-400/10 dark:text-violet-300",
+  },
+};
+
+function PlacePhoto({ listing }: { listing: Listing }) {
+  if (listing.image) {
+    return (
+      <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+        <img
+          src={listing.image}
+          alt={listing.title}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
+  const { icon: Icon, tint } = PLACE_LOOK[listing.type];
+  return (
+    <div
+      className={`relative grid aspect-[16/10] w-full place-items-center overflow-hidden rounded-xl border border-black/5 dark:border-white/10 ${tint}`}
+      role="img"
+      aria-label={`${listing.type} placeholder image for ${listing.title}`}
+    >
+      <div className="flex flex-col items-center gap-1.5">
+        <Icon className="size-9 opacity-85" strokeWidth={1.5} aria-hidden />
+        <span className="text-[11px] font-medium tracking-wide uppercase opacity-75">
+          {listing.type} · Photo pending
+        </span>
+      </div>
+      <Building2
+        className="pointer-events-none absolute -right-3 -bottom-3 size-20 opacity-[0.06]"
+        strokeWidth={1.25}
+        aria-hidden
+      />
+    </div>
+  );
+}
 
 function AskButton({
   id,
@@ -187,6 +257,7 @@ export function AccommodationPage() {
                 {offerPages.page.map((l) => (
                   <Card key={l.id} padding={5} width="100%">
                     <VStack gap={3}>
+                      <PlacePhoto listing={l} />
                       <HStack gap={1.5} wrap="wrap">
                         <Badge label={l.type} variant="blue" />
                         {l.for !== "Anyone" && (

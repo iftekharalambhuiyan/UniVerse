@@ -243,6 +243,7 @@ export type Listing = {
   by: string;
   time: string;
   details: string;
+  image?: string;
 };
 
 export type Wanted = {
