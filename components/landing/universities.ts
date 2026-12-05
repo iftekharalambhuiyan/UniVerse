@@ -148,6 +148,61 @@ export const universities: {
     name: "Bangladesh University of Business and Technology",
     at: [23.81192, 90.35715],
   },
+  {
+    short: "BU",
+    name: "University of Barishal",
+    at: [22.6589, 90.3612],
+  },
+  {
+    short: "BUTEX",
+    name: "Bangladesh University of Textiles",
+    at: [23.7604, 90.3999],
+  },
+  {
+    short: "JUST",
+    name: "Jashore University of Science and Technology",
+    at: [23.2333, 89.1253],
+  },
+  {
+    short: "CVASU",
+    name: "Chattogram Veterinary and Animal Sciences University",
+    at: [22.3627, 91.8035],
+  },
+  {
+    short: "SYLAU",
+    name: "Sylhet Agricultural University",
+    at: [24.9102, 91.9022],
+  },
+  {
+    short: "BSMRAU",
+    name: "Bangabandhu Sheikh Mujibur Rahman Agricultural University",
+    at: [24.0371, 90.3976],
+  },
+  {
+    short: "IUBAT",
+    name: "International University of Business Agriculture and Technology",
+    at: [23.8884, 90.3905],
+  },
+  {
+    short: "SEU",
+    name: "Southeast University",
+    at: [23.7706, 90.4024],
+  },
+  {
+    short: "UAP",
+    name: "University of Asia Pacific",
+    at: [23.7549, 90.3894],
+  },
+  {
+    short: "SUB",
+    name: "Stamford University Bangladesh",
+    at: [23.7495, 90.4112],
+  },
+  {
+    short: "GUB",
+    name: "Green University of Bangladesh",
+    at: [23.8295, 90.5665],
+  },
 ];
 
 // Shown in the map's "See details" popup. From the universities' public records; check before launch.
@@ -464,5 +519,93 @@ export const details: Record<
     web: "bubt.edu.bd",
     summary:
       "A private university in Rupnagar, Mirpur, Dhaka, focused on business and technology.",
+  },
+  BU: {
+    kind: "Public",
+    city: "Barishal",
+    founded: 2011,
+    web: "bu.ac.bd",
+    summary:
+      "The only general public university in Barishal division, situated beside the Kirtonkhola river.",
+  },
+  BUTEX: {
+    kind: "Public",
+    city: "Tejgaon, Dhaka",
+    founded: 2010,
+    web: "butex.edu.bd",
+    summary:
+      "Bangladesh's specialized public university for textile engineering and apparel technology.",
+  },
+  JUST: {
+    kind: "Public",
+    city: "Jashore",
+    founded: 2007,
+    web: "just.edu.bd",
+    summary:
+      "A public science and technology university in Jashore, known for engineering, life sciences and IT.",
+  },
+  CVASU: {
+    kind: "Public",
+    city: "Khulshi, Chattogram",
+    founded: 2006,
+    web: "cvasu.ac.bd",
+    summary:
+      "A specialized public university in Chattogram dedicated to veterinary medicine, fisheries and food science.",
+  },
+  SYLAU: {
+    kind: "Public",
+    city: "Tilagor, Sylhet",
+    founded: 2006,
+    web: "sau.ac.bd",
+    summary:
+      "A public agricultural university set on a hilly campus in Tilagor, Sylhet.",
+  },
+  BSMRAU: {
+    kind: "Public",
+    city: "Salna, Gazipur",
+    founded: 1998,
+    web: "bsmrau.edu.bd",
+    summary:
+      "A public agricultural research university in Gazipur with an American-style semester system.",
+  },
+  IUBAT: {
+    kind: "Private",
+    city: "Uttara, Dhaka",
+    founded: 1991,
+    web: "iubat.edu",
+    summary:
+      "Bangladesh's first non-government university, located on a green permanent campus in Uttara.",
+  },
+  SEU: {
+    kind: "Private",
+    city: "Tejgaon, Dhaka",
+    founded: 2002,
+    web: "seu.edu.bd",
+    summary:
+      "A private university in Tejgaon, Dhaka, offering engineering, pharmacy, law and business.",
+  },
+  UAP: {
+    kind: "Private",
+    city: "Farmgate, Dhaka",
+    founded: 1996,
+    web: "uap-bd.edu",
+    summary:
+      "A private university in central Dhaka recognized for architecture, civil engineering and pharmacy.",
+  },
+  SUB: {
+    kind: "Private",
+    city: "Siddheswari, Dhaka",
+    founded: 2002,
+    web: "stamforduniversity.edu.bd",
+    summary:
+      "A private university in Dhaka with strong programs in film, journalism, law and engineering.",
+  },
+  GUB: {
+    kind: "Private",
+    city: "Purbachal, Dhaka",
+    founded: 2003,
+    web: "green.edu.bd",
+    summary:
+      "A private university operating from a permanent green campus in Purbachal American City.",
   },
 };

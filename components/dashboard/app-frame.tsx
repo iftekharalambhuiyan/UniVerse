@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import {
   BedDouble,
+  Briefcase,
   CalendarClock,
   Car,
   House,
@@ -95,6 +96,13 @@ const nav: {
     icon: PackageSearch,
     section: "Campus life",
     page: "/lost-found",
+  },
+  {
+    id: "jobs",
+    label: "Job Board",
+    icon: Briefcase,
+    section: "Campus life",
+    page: "/jobs",
   },
   {
     id: "dishari",

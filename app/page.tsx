@@ -68,6 +68,7 @@ const footerLinks = [
       ["Find Peers", "/peers"],
       ["Marketplace", "/marketplace"],
       ["Lost & Found", "/lost-found"],
+      ["Job Board", "/jobs"],
     ],
   },
   {
