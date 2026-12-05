@@ -9,6 +9,7 @@ import {
   Car,
   House,
   LogOut,
+  Menu,
   Moon,
   Sun,
   Megaphone,
@@ -23,6 +24,7 @@ import {
 import { AppShell } from "@astryxdesign/core/AppShell";
 import {
   SideNav,
+  SideNavCollapseButton,
   SideNavItem,
   SideNavSection,
 } from "@astryxdesign/core/SideNav";
@@ -132,27 +134,37 @@ export function AppFrame({
       collapsible={{
         isCollapsed,
         onCollapsedChange: setIsCollapsed,
+        hasButton: false,
       }}
       header={
-        // The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text
-        <NextLink
-          href="/"
-          aria-label={`UniVerse BD home, ${profile.university}`}
-          className={`flex flex-col gap-1 rounded-lg py-1.5 focus-visible:outline-2 focus-visible:outline-accent ${isCollapsed ? "items-center px-0" : "px-2"}`}
+        <div
+          className={`flex w-full gap-2 ${isCollapsed ? "flex-col items-center py-1" : "items-start justify-between"}`}
         >
-          {isCollapsed ? (
-            <span className="grid size-8 place-items-center rounded-lg bg-accent-bg text-[15px] font-bold text-white">
-              U
-            </span>
-          ) : (
-            <>
-              <Wordmark className="text-[20px]" />
-              <span className="pl-[2.1rem] text-[13px] text-secondary">
-                {profile.university}
+          {/* The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text */}
+          <NextLink
+            href="/"
+            aria-label={`UniVerse BD home, ${profile.university}`}
+            className={`flex flex-col gap-1 rounded-lg py-1.5 focus-visible:outline-2 focus-visible:outline-accent ${isCollapsed ? "items-center px-0" : "px-2"}`}
+          >
+            {isCollapsed ? (
+              <span className="grid size-8 place-items-center rounded-lg bg-accent-bg text-[15px] font-bold text-white">
+                U
               </span>
-            </>
-          )}
-        </NextLink>
+            ) : (
+              <>
+                <Wordmark className="text-[20px]" />
+                <span className="pl-[2.1rem] text-[13px] text-secondary">
+                  {profile.university}
+                </span>
+              </>
+            )}
+          </NextLink>
+          <SideNavCollapseButton
+            label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <Menu className="size-4" aria-hidden />
+          </SideNavCollapseButton>
+        </div>
       }
       footer={
         <VStack gap={1}>
