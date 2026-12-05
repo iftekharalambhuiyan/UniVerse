@@ -2,18 +2,7 @@
 
 // Marketplace: buy and sell between verified students. Search, category filter, condition and sort.
 import { useState } from "react";
-import {
-  Armchair,
-  Bike,
-  BookOpen,
-  FlaskConical,
-  Lamp,
-  Laptop,
-  PencilRuler,
-  Plus,
-  Shirt,
-  type LucideIcon,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -46,40 +35,15 @@ import {
   type Product,
 } from "@/components/dashboard/samples";
 
-// Listings have no photos yet, so each category gets an icon on its own tint (literal classes for Tailwind)
-const look: Record<Category, { icon: LucideIcon; tint: string }> = {
-  Books: {
-    icon: BookOpen,
-    tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  },
-  Electronics: {
-    icon: Laptop,
-    tint: "bg-blue-500/12 text-blue-600 dark:text-blue-400",
-  },
-  "Lab and tools": {
-    icon: FlaskConical,
-    tint: "bg-teal-500/12 text-teal-600 dark:text-teal-400",
-  },
-  Furniture: {
-    icon: Armchair,
-    tint: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
-  },
-  Fashion: {
-    icon: Shirt,
-    tint: "bg-pink-500/12 text-pink-600 dark:text-pink-400",
-  },
-  Stationery: {
-    icon: PencilRuler,
-    tint: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
-  },
-  "Sports and cycles": {
-    icon: Bike,
-    tint: "bg-green-500/12 text-green-600 dark:text-green-400",
-  },
-  "Hostel essentials": {
-    icon: Lamp,
-    tint: "bg-cyan-500/12 text-cyan-600 dark:text-cyan-400",
-  },
+const CATEGORY_IMAGE: Record<Category, string> = {
+  Books: "/marketplace/books.jpg",
+  Electronics: "/marketplace/electronics.jpg",
+  "Lab and tools": "/marketplace/lab-tools.jpg",
+  Furniture: "/marketplace/furniture.jpg",
+  Fashion: "/marketplace/fashion.jpg",
+  Stationery: "/marketplace/stationery.jpg",
+  "Sports and cycles": "/marketplace/sports-cycles.jpg",
+  "Hostel essentials": "/marketplace/hostel-essentials.jpg",
 };
 
 const ALL = ["All", ...CATEGORIES] as const;
@@ -99,15 +63,15 @@ export const ago = (h: number) =>
         : `${Math.floor(h / 24)} days ago`;
 
 function Tile({ category, large }: { category: Category; large?: boolean }) {
-  const { icon: Icon, tint } = look[category];
   return (
     <span
-      className={`grid place-items-center rounded-xl ${tint} ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
+      className={`block overflow-hidden rounded-xl bg-black/5 dark:bg-white/5 ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
     >
-      <Icon
-        className={large ? "size-14" : "size-10"}
-        strokeWidth={1.4}
-        aria-hidden
+      <img
+        src={CATEGORY_IMAGE[category]}
+        alt={category}
+        className="h-full w-full object-cover"
+        loading="lazy"
       />
     </span>
   );

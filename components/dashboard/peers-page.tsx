@@ -182,7 +182,7 @@ export function PeersPage() {
     <ListItem
       key={s.id}
       align="start"
-      startContent={<Avatar name={s.name} size="lg" />}
+      startContent={<Avatar name={s.name} src={s.avatar} size="lg" />}
       label={
         <button
           type="button"
@@ -274,7 +274,7 @@ export function PeersPage() {
                     <Card key={s.id} padding={5} width="100%">
                       <VStack gap={3}>
                         <HStack gap={3} vAlign="center">
-                          <Avatar name={s.name} size="lg" />
+                          <Avatar name={s.name} src={s.avatar} size="lg" />
                           <VStack gap={0}>
                             <button
                               type="button"
@@ -449,7 +449,7 @@ export function PeersPage() {
             />
             <VStack gap={4}>
               <HStack gap={4} vAlign="center">
-                <Avatar name={open.name} size={72} />
+                <Avatar name={open.name} src={open.avatar} size={72} />
                 <VStack gap={1}>
                   <span className="flex items-center gap-2 text-[14px] font-medium text-primary">
                     <UniLogo short={open.university} />

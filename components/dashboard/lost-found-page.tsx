@@ -57,6 +57,15 @@ const icons: Record<LfCategory, LucideIcon> = {
   Clothing: Shirt,
   Other: CircleHelp,
 };
+const LF_IMAGE: Record<LfCategory, string> = {
+  "ID and cards": "/lost-found/id-cards.jpg",
+  Electronics: "/lost-found/electronics.jpg",
+  Keys: "/lost-found/keys.jpg",
+  "Bags and wallets": "/lost-found/bags-wallets.jpg",
+  "Books and notes": "/lost-found/books-notes.jpg",
+  Clothing: "/lost-found/clothing.jpg",
+  Other: "/lost-found/other.jpg",
+};
 const ALL = ["All", ...LF_CATEGORIES] as const;
 
 export function LostFoundPage() {
@@ -156,6 +165,14 @@ export function LostFoundPage() {
                 return (
                   <Card key={p.id} padding={5} width="100%">
                     <VStack gap={3}>
+                      <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+                        <img
+                          src={LF_IMAGE[p.category]}
+                          alt={p.item}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
                       <HStack gap={3} vAlign="start">
                         <span
                           className={`grid size-11 shrink-0 place-items-center rounded-xl ${p.kind === "lost" ? "bg-orange-500/12 text-orange-600 dark:text-orange-400" : "bg-green-500/12 text-green-600 dark:text-green-400"}`}
