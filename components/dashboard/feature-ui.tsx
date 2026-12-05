@@ -57,7 +57,7 @@ export function FeaturePage({
 }) {
   return (
     <AppFrame selected={id}>
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <VStack gap={1}>
             <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">

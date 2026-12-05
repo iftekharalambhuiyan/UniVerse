@@ -292,7 +292,7 @@ export function SettingsPage() {
 
   return (
     <AppFrame selected="settings">
-      <div className="mx-auto flex w-full max-w-[1040px] flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="flex w-full max-w-[1040px] flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <header className="flex flex-col gap-4 pb-4">
           <VStack gap={1}>
             <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">

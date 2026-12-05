@@ -138,32 +138,43 @@ export function AppFrame({
       }}
       header={
         <div
-          className={`flex w-full gap-2 ${isCollapsed ? "flex-col items-center py-1" : "items-start justify-between"}`}
+          className={`flex w-full ${isCollapsed ? "flex-col items-center gap-2 py-1" : "flex-col gap-0.5 px-2 py-1.5"}`}
         >
-          {/* The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text */}
-          <NextLink
-            href="/"
-            aria-label={`UniVerse BD home, ${profile.university}`}
-            className={`flex flex-col gap-1 rounded-lg py-1.5 focus-visible:outline-2 focus-visible:outline-accent ${isCollapsed ? "items-center px-0" : "px-2"}`}
-          >
-            {isCollapsed ? (
-              <span className="grid size-8 place-items-center rounded-lg bg-accent-bg text-[15px] font-bold text-white">
-                U
-              </span>
-            ) : (
-              <>
-                <Wordmark className="text-[20px]" />
-                <span className="pl-[2.1rem] text-[13px] text-secondary">
-                  {profile.university}
+          {isCollapsed ? (
+            <>
+              <SideNavCollapseButton label="Expand sidebar">
+                <Menu className="size-4" aria-hidden />
+              </SideNavCollapseButton>
+              <NextLink
+                href="/"
+                aria-label={`UniVerse BD home, ${profile.university}`}
+                className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <span className="grid size-8 place-items-center rounded-lg bg-accent-bg text-[15px] font-bold text-white">
+                  U
                 </span>
-              </>
-            )}
-          </NextLink>
-          <SideNavCollapseButton
-            label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            <Menu className="size-4" aria-hidden />
-          </SideNavCollapseButton>
+              </NextLink>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-1.5">
+                {/* The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text */}
+                <NextLink
+                  href="/"
+                  aria-label={`UniVerse BD home, ${profile.university}`}
+                  className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <Wordmark className="text-[20px]" />
+                </NextLink>
+                <SideNavCollapseButton label="Collapse sidebar">
+                  <Menu className="size-4" aria-hidden />
+                </SideNavCollapseButton>
+              </div>
+              <span className="pl-[2.1rem] text-[13px] text-secondary">
+                {profile.university}
+              </span>
+            </>
+          )}
         </div>
       }
       footer={
