@@ -17,7 +17,6 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@astryxdesign/core/SegmentedControl";
-import { Divider } from "@astryxdesign/core/Divider";
 import { useToast } from "@astryxdesign/core/Toast";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import {
@@ -285,10 +284,13 @@ function PasswordForm() {
   );
 }
 
+type SectionId = (typeof sections)[number]["id"];
+
 export function SettingsPage() {
   const profile = useProfile();
   const [prefs, update] = useSettings();
   const showToast = useToast();
+  const [active, setActive] = useState<SectionId>("profile");
 
   return (
     <AppFrame selected="settings">
@@ -307,173 +309,180 @@ export function SettingsPage() {
               <Button
                 key={s.id}
                 label={s.label}
-                href={`#${s.id}`}
                 size="sm"
-                variant="ghost"
+                variant={active === s.id ? "primary" : "ghost"}
+                onClick={() => setActive(s.id)}
               />
             ))}
           </nav>
         </header>
 
         <Card padding={6} width="100%">
-          <Section
-            id="profile"
-            title="Profile"
-            description="How other students see you in Campus Space, Find Peers and ride groups."
-          >
-            {/* key: a save elsewhere (another tab) restarts the form from the new profile */}
-            <ProfileForm key={JSON.stringify(profile)} />
-          </Section>
-          <Divider />
-          <Section
-            id="security"
-            title="Password"
-            description="Use one you don't use anywhere else. We never ask for it by email."
-          >
-            <PasswordForm />
-          </Section>
-          <Divider />
-          <Section
-            id="privacy"
-            title="Privacy"
-            description="Your phone number and address are never shown to anyone, whatever you choose here."
-          >
-            <VStack gap={5}>
-              <RadioList
-                label="Who can see your profile"
-                value={prefs.visibility}
-                onChange={(v) =>
-                  update({ visibility: v as Prefs["visibility"] })
-                }
-              >
-                <RadioListItem
-                  value="department"
-                  label="Your department"
-                  description={`${profile.department.replace(/\s*\(.*\)$/, "")} students at ${profile.university}`}
-                />
-                <RadioListItem
-                  value="university"
-                  label="Your university"
-                  description={`Every verified ${profile.university} student`}
-                />
-                <RadioListItem
-                  value="everyone"
-                  label="All verified students"
-                  description="Students at every university on UniVerse"
-                />
-              </RadioList>
-              <Switch
-                label="Show me in Find Peers"
-                description="Teams looking for your skills can send you requests"
-                value={prefs.inFindPeers}
-                onChange={(v) => update({ inFindPeers: v })}
-                labelPosition="start"
-                labelSpacing="spread"
-              />
-              <Switch
-                label="Show my department and year on posts"
-                description="Otherwise posts show only your name and university"
-                value={prefs.showDepartment}
-                onChange={(v) => update({ showDepartment: v })}
-                labelPosition="start"
-                labelSpacing="spread"
-              />
-            </VStack>
-          </Section>
-          <Divider />
-          <Section
-            id="notifications"
-            title="Notifications"
-            description="Choose what reaches you. Account and security emails always do."
-          >
-            <VStack gap={5}>
-              {notifications.map((n) => (
-                <Switch
-                  key={n.key}
-                  label={n.label}
-                  description={n.description}
-                  value={prefs.notify[n.key]}
+          {active === "profile" && (
+            <Section
+              id="profile"
+              title="Profile"
+              description="How other students see you in Campus Space, Find Peers and ride groups."
+            >
+              {/* key: a save elsewhere (another tab) restarts the form from the new profile */}
+              <ProfileForm key={JSON.stringify(profile)} />
+            </Section>
+          )}
+          {active === "security" && (
+            <Section
+              id="security"
+              title="Password"
+              description="Use one you don't use anywhere else. We never ask for it by email."
+            >
+              <PasswordForm />
+            </Section>
+          )}
+          {active === "privacy" && (
+            <Section
+              id="privacy"
+              title="Privacy"
+              description="Your phone number and address are never shown to anyone, whatever you choose here."
+            >
+              <VStack gap={5}>
+                <RadioList
+                  label="Who can see your profile"
+                  value={prefs.visibility}
                   onChange={(v) =>
-                    update({ notify: { ...prefs.notify, [n.key]: v } })
+                    update({ visibility: v as Prefs["visibility"] })
                   }
+                >
+                  <RadioListItem
+                    value="department"
+                    label="Your department"
+                    description={`${profile.department.replace(/\s*\(.*\)$/, "")} students at ${profile.university}`}
+                  />
+                  <RadioListItem
+                    value="university"
+                    label="Your university"
+                    description={`Every verified ${profile.university} student`}
+                  />
+                  <RadioListItem
+                    value="everyone"
+                    label="All verified students"
+                    description="Students at every university on UniVerse"
+                  />
+                </RadioList>
+                <Switch
+                  label="Show me in Find Peers"
+                  description="Teams looking for your skills can send you requests"
+                  value={prefs.inFindPeers}
+                  onChange={(v) => update({ inFindPeers: v })}
                   labelPosition="start"
                   labelSpacing="spread"
                 />
-              ))}
-              <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
-                <VStack gap={0.5}>
-                  <Text type="body">Email summary</Text>
-                  <Text type="supporting" color="secondary">
-                    What you missed, in one email
-                  </Text>
-                </VStack>
-                <SegmentedControl
-                  label="Email summary"
-                  value={prefs.digest}
-                  onChange={(v) => update({ digest: v as Prefs["digest"] })}
-                >
-                  <SegmentedControlItem value="off" label="Off" />
-                  <SegmentedControlItem value="daily" label="Daily" />
-                  <SegmentedControlItem value="weekly" label="Weekly" />
-                </SegmentedControl>
-              </HStack>
-            </VStack>
-          </Section>
-          <Divider />
-          <Section
-            id="appearance"
-            title="Appearance"
-            description="System follows your device's light or dark setting."
-          >
-            <SegmentedControl
-              label="Theme"
-              value={prefs.theme}
-              onChange={(v) => update({ theme: v as Prefs["theme"] })}
+                <Switch
+                  label="Show my department and year on posts"
+                  description="Otherwise posts show only your name and university"
+                  value={prefs.showDepartment}
+                  onChange={(v) => update({ showDepartment: v })}
+                  labelPosition="start"
+                  labelSpacing="spread"
+                />
+              </VStack>
+            </Section>
+          )}
+          {active === "notifications" && (
+            <Section
+              id="notifications"
+              title="Notifications"
+              description="Choose what reaches you. Account and security emails always do."
             >
-              <SegmentedControlItem value="system" label="System" />
-              <SegmentedControlItem value="light" label="Light" />
-              <SegmentedControlItem value="dark" label="Dark" />
-            </SegmentedControl>
-          </Section>
-          <Divider />
-          <Section
-            id="account"
-            title="Account"
-            description="Signing out keeps everything. Deleting removes your profile, posts and listings for good."
-          >
-            <VStack gap={4}>
-              <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
-                <VStack gap={0.5}>
-                  <Text type="body">Sign out</Text>
-                  <Text type="supporting" color="secondary">
-                    On this device
-                  </Text>
-                </VStack>
-                <Button
-                  label="Sign out"
-                  href="/auth/sign-in"
-                  onClick={clearProfile}
-                />
-              </HStack>
-              <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
-                <VStack gap={0.5}>
-                  <Text type="body">Delete account</Text>
-                  <Text type="supporting" color="secondary">
-                    This can&apos;t be undone
-                  </Text>
-                </VStack>
-                <Button
-                  label="Delete account"
-                  variant="destructive"
-                  onClick={() =>
-                    showToast({
-                      body: "Deleting accounts opens when the API is connected. Nothing was deleted.",
-                    })
-                  }
-                />
-              </HStack>
-            </VStack>
-          </Section>
+              <VStack gap={5}>
+                {notifications.map((n) => (
+                  <Switch
+                    key={n.key}
+                    label={n.label}
+                    description={n.description}
+                    value={prefs.notify[n.key]}
+                    onChange={(v) =>
+                      update({ notify: { ...prefs.notify, [n.key]: v } })
+                    }
+                    labelPosition="start"
+                    labelSpacing="spread"
+                  />
+                ))}
+                <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+                  <VStack gap={0.5}>
+                    <Text type="body">Email summary</Text>
+                    <Text type="supporting" color="secondary">
+                      What you missed, in one email
+                    </Text>
+                  </VStack>
+                  <SegmentedControl
+                    label="Email summary"
+                    value={prefs.digest}
+                    onChange={(v) => update({ digest: v as Prefs["digest"] })}
+                  >
+                    <SegmentedControlItem value="off" label="Off" />
+                    <SegmentedControlItem value="daily" label="Daily" />
+                    <SegmentedControlItem value="weekly" label="Weekly" />
+                  </SegmentedControl>
+                </HStack>
+              </VStack>
+            </Section>
+          )}
+          {active === "appearance" && (
+            <Section
+              id="appearance"
+              title="Appearance"
+              description="System follows your device's light or dark setting."
+            >
+              <SegmentedControl
+                label="Theme"
+                value={prefs.theme}
+                onChange={(v) => update({ theme: v as Prefs["theme"] })}
+              >
+                <SegmentedControlItem value="system" label="System" />
+                <SegmentedControlItem value="light" label="Light" />
+                <SegmentedControlItem value="dark" label="Dark" />
+              </SegmentedControl>
+            </Section>
+          )}
+          {active === "account" && (
+            <Section
+              id="account"
+              title="Account"
+              description="Signing out keeps everything. Deleting removes your profile, posts and listings for good."
+            >
+              <VStack gap={4}>
+                <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+                  <VStack gap={0.5}>
+                    <Text type="body">Sign out</Text>
+                    <Text type="supporting" color="secondary">
+                      On this device
+                    </Text>
+                  </VStack>
+                  <Button
+                    label="Sign out"
+                    href="/auth/sign-in"
+                    onClick={clearProfile}
+                  />
+                </HStack>
+                <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+                  <VStack gap={0.5}>
+                    <Text type="body">Delete account</Text>
+                    <Text type="supporting" color="secondary">
+                      This can&apos;t be undone
+                    </Text>
+                  </VStack>
+                  <Button
+                    label="Delete account"
+                    variant="destructive"
+                    onClick={() =>
+                      showToast({
+                        body: "Deleting accounts opens when the API is connected. Nothing was deleted.",
+                      })
+                    }
+                  />
+                </HStack>
+              </VStack>
+            </Section>
+          )}
         </Card>
       </div>
     </AppFrame>
