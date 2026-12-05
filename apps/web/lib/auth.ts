@@ -1,0 +1,76 @@
+// Auth against the FastAPI backend, which sets httpOnly session cookies.
+// Sign-up takes the profile and a password, then proves the university email with a 6-digit code
+// (POST /auth/otp/verify); sign-in is email or username plus password.
+// With no NEXT_PUBLIC_API_URL the pages run as a demo: nothing is sent, any code or password works.
+const API = process.env.NEXT_PUBLIC_API_URL;
+
+export const isDemo = !API;
+
+/** Shown on the sign-in page in demo mode, one click fills them. A test account only: demo sign-in accepts any
+ *  details, and with an API connected the box is hidden. It matches the dashboard's sample profile. */
+export const DEMO_LOGIN = {
+  identifier: "tanvir_01",
+  password: "universe-demo",
+};
+
+export type Profile = {
+  name: string;
+  username: string;
+  university: string;
+  email: string;
+  department: string;
+  year: string;
+  password: string;
+};
+
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const USERNAME = /^[a-z0-9_.]{3,20}$/;
+export const MIN_PASSWORD = 8;
+
+/** Field errors for the sign-up form; an empty object means it can be sent */
+export function checkProfile(p: Profile & { confirm: string }) {
+  const e: Partial<Record<keyof Profile | "confirm", string>> = {};
+  if (p.name.trim().length < 2) e.name = "Enter your full name.";
+  if (!USERNAME.test(p.username))
+    e.username = "Use 3 to 20 lowercase letters, numbers, dots or underscores.";
+  if (!p.university) e.university = "Choose your university.";
+  if (!EMAIL.test(p.email.trim())) e.email = "Enter a valid email address.";
+  if (!p.department.trim()) e.department = "Choose your department.";
+  if (!p.year) e.year = "Choose your year of study.";
+  if (p.password.length < MIN_PASSWORD)
+    e.password = `Use at least ${MIN_PASSWORD} characters.`;
+  if (p.confirm !== p.password) e.confirm = "The passwords don't match.";
+  return e;
+}
+
+async function post(path: string, body: Record<string, string>) {
+  if (!API) return;
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    // FastAPI puts the reason in `detail`
+    const data = await res.json().catch(() => null);
+    throw new Error(
+      typeof data?.detail === "string"
+        ? data.detail
+        : "Something went wrong. Try again.",
+    );
+  }
+}
+
+/** Creates the account and emails a code to the university address */
+export const signUp = (profile: Profile) => post("/auth/sign-up", profile);
+
+export const requestCode = (email: string) =>
+  post("/auth/otp/request", { email });
+
+export const verifyCode = (email: string, code: string) =>
+  post("/auth/otp/verify", { email, code });
+
+/** identifier is an email address or a username */
+export const signIn = (identifier: string, password: string) =>
+  post("/auth/sign-in", { identifier, password });

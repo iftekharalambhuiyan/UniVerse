@@ -1,0 +1,236 @@
+/* Hallmark (github.com/nutlope/hallmark): landing page, Campus Blue, Committed posture on Astryx neutral: split hero with a campus map, logo wall, statement, ink feature grid, steps, split panel, ghost heading with figures on ink, index, blue close
+   Critique: the campus map is the hero's object; life comes from the loader, masked headings, scroll-scrubbed statement and hover and press states, not from glows
+   Also applies unslop by Damir Sokolovsky (github.com/heydamir/unslop, CC BY 4.0) */
+
+/* Layer order: Astryx components sit below Tailwind utilities so className overrides win. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/core/tailwind-theme.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* dark: follows the site's light/dark switch (html[data-theme]), and the device only when it's on System */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+@source "../components";
+
+/* The only colors outside the Astryx theme: spec §6.2 roles, plus a light plate so university logos read in dark mode */
+@theme inline {
+  --color-official: light-dark(#0b7a75, #2dd4bf);
+  --color-logo-plate: #f5f5f5;
+  /* Feature band: neutral near-black in both modes, darker than the dark-mode page so it still reads as a band */
+  --color-ink: light-dark(#141414, #111111);
+  --color-on-ink: #f5f5f5;
+  --color-on-ink-muted: #a3a3a3;
+  --color-ink-accent: #5a8dfa;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+
+/* No scroll-behavior: smooth here; Lenis does smooth scrolling and anchors, and the two fight */
+@media (prefers-reduced-motion: no-preference) {
+  /* The page's one entrance: an 8px rise, 480ms, 60ms stagger. --i sets the order */
+  .reveal {
+    animation: reveal 480ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* Hero map is static: plain arrow, not MapLibre's grab hand (campus dots switch to a pointer) */
+.campus-map .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: default;
+}
+
+/* ---- Motion system (inspired by editorial landing pages): loader, masked lines, scroll reveals ---- */
+
+/* Intro loader: only when JS runs; slides up once html.ready is set */
+.loader {
+  display: none;
+}
+
+.js .loader {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loader {
+    transition: translate 850ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .loader-letter {
+    animation: write 560ms var(--ease-out) both;
+    animation-delay: calc(80ms + var(--i, 0) * 90ms);
+  }
+}
+
+.ready .loader {
+  translate: 0 -105%;
+}
+
+@keyframes write {
+  from {
+    opacity: 0;
+    translate: 0 0.3em;
+    filter: blur(8px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+/* Masked lines: each line rises from behind its own clip box. --l is the line's order */
+.line {
+  display: inline-block;
+  overflow: clip;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  vertical-align: top;
+}
+
+.line > span {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js .line > span {
+    translate: 0 115%;
+    transition: translate 950ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: calc(var(--l, 0) * 120ms + var(--d, 0ms));
+  }
+
+  .js .is-in .line > span,
+  .js.ready .hero-title .line > span {
+    translate: 0 0;
+  }
+
+  /* Groups ease up as they arrive; children stagger by --i */
+  .js [data-reveal="rise"] > * {
+    opacity: 0;
+    translate: 0 28px;
+    transition:
+      opacity 700ms var(--ease-out),
+      translate 900ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: calc(var(--i, 0) * 110ms);
+  }
+
+  .js [data-reveal="rise"].is-in > * {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* The hero entrance waits for the loader */
+  .js:not(.ready) .reveal {
+    animation-play-state: paused;
+  }
+}
+
+/* Verify steps: the email types in, the code fills box by box, then the badge pops, once the steps scroll into view.
+   Hidden parts use display: none so the caret follows the text. The static markup is the finished state */
+@media (prefers-reduced-motion: no-preference) {
+  .js .type-char {
+    animation: type-in 1ms var(--t) both paused;
+  }
+  .js .code-cursor {
+    animation: code-cursor 1200ms steps(4, end) var(--t) both paused;
+  }
+  .js .verify-pop {
+    animation: verify-pop 420ms var(--ease-out) var(--t) both paused;
+  }
+  .js .is-in :is(.type-char, .code-cursor, .verify-pop) {
+    animation-play-state: running;
+  }
+  .type-caret {
+    animation: caret-blink 1s steps(1) infinite;
+  }
+}
+
+@keyframes type-in {
+  from {
+    display: none;
+  }
+}
+
+@keyframes code-cursor {
+  from {
+    translate: 0;
+  }
+  to {
+    translate: 12rem;
+  }
+}
+
+@keyframes verify-pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Chrome autofill paints its own pale box inside the rounded fields: keep the field's own colours */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text-primary);
+  caret-color: var(--color-text-primary);
+  -webkit-box-shadow: 0 0 0 100px var(--color-background-surface) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* Statement words start faint and fill in on scroll (GSAP); without JS or with reduced motion they stay solid */
+@media (prefers-reduced-motion: no-preference) {
+  .js .scrub-word {
+    opacity: 0.16;
+  }
+}
+
+/* Zoomed into a campus the street map would end in a hard rectangle: fade its edges into the page */
+.campus-map[data-zoomed] .maplibregl-canvas {
+  mask-image: radial-gradient(closest-side, black 62%, transparent);
+}
+
+/* Every field here is required, so the per-label "Required" is read by screen readers only */
+.auth-form .astryx-field label > span + span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

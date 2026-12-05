@@ -1,0 +1,493 @@
+"use client";
+
+// Find Peers: every student's profile card, searchable by skill, university or name. Send a request to
+// connect; once they accept, they're in your connections, like a friends list.
+import { useState } from "react";
+import { Check, MessageCircle, UserPlus, X } from "lucide-react";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Card } from "@astryxdesign/core/Card";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { TabList, Tab } from "@astryxdesign/core/TabList";
+import { Selector } from "@astryxdesign/core/Selector";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { useToast } from "@astryxdesign/core/Toast";
+import {
+  Chips,
+  Empty,
+  FeaturePage,
+  Meta,
+  SearchBox,
+  usePaged,
+} from "@/components/dashboard/feature-ui";
+import { useStored } from "@/components/dashboard/local-store";
+import { universities } from "@/components/landing/universities";
+import {
+  initialPeers,
+  students,
+  type Student,
+} from "@/components/dashboard/samples";
+
+const uniName = (short: string) =>
+  universities.find((u) => u.short === short)?.name ?? short;
+const first = (s: Student) => s.name.split(" ")[0];
+
+// The ten skills most students list, for one-tap filtering
+const topSkills = Object.entries(
+  students
+    .flatMap((s) => s.skills)
+    .reduce<Record<string, number>>(
+      (n, k) => ({ ...n, [k]: (n[k] ?? 0) + 1 }),
+      {},
+    ),
+)
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 10)
+  .map(([k]) => k);
+const SKILLS = ["Any skill", ...topSkills];
+const UNIS = [...new Set(students.map((s) => s.university))].sort();
+
+function UniLogo({ short }: { short: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- 160px webp logos
+    <img
+      src={`/logos/${short.toLowerCase()}.webp`}
+      alt=""
+      width={160}
+      height={160}
+      className="size-5 shrink-0 rounded-full bg-logo-plate object-contain p-0.5"
+    />
+  );
+}
+
+export function PeersPage() {
+  const showToast = useToast();
+  const [peers, setPeers] = useStored("peers", initialPeers);
+  const [tab, setTab] = useState<"discover" | "requests" | "connections">(
+    "discover",
+  );
+  const [q, setQ] = useState("");
+  const [uni, setUni] = useState("all");
+  const [skill, setSkill] = useState("Any skill");
+  const [open, setOpen] = useState<Student | null>(null);
+
+  const byId = (id: string) => students.find((s) => s.id === id)!;
+  const status = (id: string) =>
+    peers.connections.includes(id)
+      ? "connected"
+      : peers.sent.includes(id)
+        ? "sent"
+        : peers.incoming.includes(id)
+          ? "incoming"
+          : "none";
+  const without = (list: string[], id: string) => list.filter((x) => x !== id);
+
+  const connect = (s: Student) => {
+    setPeers((p) => ({ ...p, sent: [...p.sent, s.id] }));
+    showToast({
+      body: `Request sent. ${first(s)} will see it in their requests.`,
+    });
+  };
+  const cancel = (s: Student) =>
+    setPeers((p) => ({ ...p, sent: without(p.sent, s.id) }));
+  const accept = (s: Student) => {
+    setPeers((p) => ({
+      ...p,
+      incoming: without(p.incoming, s.id),
+      connections: [s.id, ...p.connections],
+    }));
+    showToast({ body: `You and ${first(s)} are now connected.` });
+  };
+  const decline = (s: Student) =>
+    setPeers((p) => ({ ...p, incoming: without(p.incoming, s.id) }));
+  const remove = (s: Student) => {
+    setPeers((p) => ({ ...p, connections: without(p.connections, s.id) }));
+    showToast({ body: `Removed ${first(s)} from your connections.` });
+  };
+  const message = (s: Student) =>
+    showToast({
+      body: `Messages open when the API is connected. ${first(s)} is in your connections.`,
+    });
+
+  /** The one right button for where you stand with this student */
+  const action = (s: Student, size: "sm" | "md" = "sm") => {
+    switch (status(s.id)) {
+      case "connected":
+        return (
+          <Button
+            label="Message"
+            size={size}
+            variant="secondary"
+            icon={<MessageCircle className="size-4" />}
+            onClick={() => message(s)}
+          />
+        );
+      case "sent":
+        return (
+          <Button
+            label="Requested · Cancel"
+            size={size}
+            variant="secondary"
+            onClick={() => cancel(s)}
+          />
+        );
+      case "incoming":
+        return (
+          <Button
+            label="Accept"
+            size={size}
+            variant="primary"
+            icon={<Check className="size-4" />}
+            onClick={() => accept(s)}
+          />
+        );
+      default:
+        return (
+          <Button
+            label="Connect"
+            size={size}
+            variant="primary"
+            icon={<UserPlus className="size-4" />}
+            onClick={() => connect(s)}
+          />
+        );
+    }
+  };
+
+  const needle = q.trim().toLowerCase();
+  const found = students.filter(
+    (s) =>
+      (uni === "all" || s.university === uni) &&
+      (skill === "Any skill" || s.skills.includes(skill)) &&
+      (!needle ||
+        [
+          s.name,
+          s.username,
+          s.department,
+          s.university,
+          uniName(s.university),
+          s.lookingFor,
+          ...s.skills,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle)),
+  );
+  const pages = usePaged(found, 12, `${q}|${uni}|${skill}`);
+
+  const row = (s: Student, end: React.ReactNode) => (
+    <ListItem
+      key={s.id}
+      align="start"
+      startContent={<Avatar name={s.name} size="lg" />}
+      label={
+        <button
+          type="button"
+          onClick={() => setOpen(s)}
+          className="text-left font-semibold text-primary hover:underline"
+        >
+          {s.name}
+        </button>
+      }
+      description={
+        <VStack gap={1.5}>
+          <Meta>
+            {s.university} · {s.department} · {s.year} · @{s.username}
+          </Meta>
+          <HStack gap={1.5} wrap="wrap">
+            {s.skills.slice(0, 4).map((k) => (
+              <Badge key={k} label={k} />
+            ))}
+          </HStack>
+        </VStack>
+      }
+      endContent={end}
+    />
+  );
+
+  return (
+    <FeaturePage
+      id="peers"
+      title="Find Peers"
+      description="Find teammates, study partners and co-founders among verified students at every university."
+    >
+      <VStack gap={4}>
+        <TabList
+          value={tab}
+          onChange={(v) => setTab(v as typeof tab)}
+          hasDivider
+        >
+          <Tab
+            value="discover"
+            label="Discover"
+            endContent={<Badge label={String(students.length)} />}
+          />
+          <Tab
+            value="requests"
+            label="Requests"
+            endContent={
+              peers.incoming.length > 0 ? (
+                <Badge label={String(peers.incoming.length)} variant="blue" />
+              ) : undefined
+            }
+          />
+          <Tab
+            value="connections"
+            label="Connections"
+            endContent={<Badge label={String(peers.connections.length)} />}
+          />
+        </TabList>
+
+        {tab === "discover" && (
+          <>
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_260px]">
+              <SearchBox
+                label="Search students"
+                placeholder="Search by skill, university, department or name, e.g. React"
+                value={q}
+                onChange={setQ}
+              />
+              <Selector
+                label="University"
+                isLabelHidden
+                hasSearch
+                searchPlaceholder="Search universities"
+                options={[
+                  { value: "all", label: "All universities" },
+                  ...UNIS.map((u) => ({ value: u, label: uniName(u) })),
+                ]}
+                value={uni}
+                onChange={(v) => setUni(v ?? "all")}
+              />
+            </div>
+            <Chips options={SKILLS} value={skill} onChange={setSkill} />
+            <Meta>
+              {found.length} {found.length === 1 ? "student" : "students"}
+            </Meta>
+            {found.length ? (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                  {pages.page.map((s) => (
+                    <Card key={s.id} padding={5} width="100%">
+                      <VStack gap={3}>
+                        <HStack gap={3} vAlign="center">
+                          <Avatar name={s.name} size="lg" />
+                          <VStack gap={0}>
+                            <button
+                              type="button"
+                              onClick={() => setOpen(s)}
+                              className="text-left text-[16px] font-semibold leading-snug text-primary hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                            >
+                              {s.name}
+                            </button>
+                            <Meta>@{s.username}</Meta>
+                          </VStack>
+                        </HStack>
+                        <span className="flex items-center gap-2 text-[13px] text-primary">
+                          <UniLogo short={s.university} />
+                          {s.university} · {s.department} · {s.year}
+                        </span>
+                        <Text type="supporting" color="secondary">
+                          Looking for:{" "}
+                          <span className="font-medium text-primary">
+                            {s.lookingFor}
+                          </span>
+                        </Text>
+                        <HStack gap={1.5} wrap="wrap">
+                          {s.skills.slice(0, 4).map((k) => (
+                            <Badge
+                              key={k}
+                              label={k}
+                              variant={k === skill ? "blue" : "neutral"}
+                            />
+                          ))}
+                          {s.skills.length > 4 && (
+                            <Badge label={`+${s.skills.length - 4}`} />
+                          )}
+                        </HStack>
+                        <HStack gap={2} wrap="wrap">
+                          {action(s)}
+                          <Button
+                            label="View profile"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setOpen(s)}
+                          />
+                        </HStack>
+                      </VStack>
+                    </Card>
+                  ))}
+                </div>
+                {pages.pager}
+              </>
+            ) : (
+              <Empty
+                title="No students match"
+                body="Try a different skill or university."
+              />
+            )}
+          </>
+        )}
+
+        {tab === "requests" && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card padding={5} width="100%">
+              <VStack gap={3}>
+                <Text type="body">
+                  <strong className="font-semibold">Waiting for you</strong>
+                </Text>
+                {peers.incoming.length ? (
+                  <List hasDividers edge="flush">
+                    {peers.incoming.map((id) => {
+                      const s = byId(id);
+                      return row(
+                        s,
+                        <HStack gap={2}>
+                          <Button
+                            label="Decline"
+                            size="sm"
+                            variant="ghost"
+                            icon={<X className="size-4" />}
+                            onClick={() => decline(s)}
+                          />
+                          <Button
+                            label="Accept"
+                            size="sm"
+                            variant="primary"
+                            icon={<Check className="size-4" />}
+                            onClick={() => accept(s)}
+                          />
+                        </HStack>,
+                      );
+                    })}
+                  </List>
+                ) : (
+                  <Meta>No requests right now.</Meta>
+                )}
+              </VStack>
+            </Card>
+            <Card padding={5} width="100%">
+              <VStack gap={3}>
+                <Text type="body">
+                  <strong className="font-semibold">Sent by you</strong>
+                </Text>
+                {peers.sent.length ? (
+                  <List hasDividers edge="flush">
+                    {peers.sent.map((id) => {
+                      const s = byId(id);
+                      return row(
+                        s,
+                        <Button
+                          label="Cancel"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => cancel(s)}
+                        />,
+                      );
+                    })}
+                  </List>
+                ) : (
+                  <Meta>
+                    When you send a request, it waits here until they answer.
+                  </Meta>
+                )}
+              </VStack>
+            </Card>
+          </div>
+        )}
+
+        {tab === "connections" &&
+          (peers.connections.length ? (
+            <Card padding={5} width="100%">
+              <List hasDividers edge="flush">
+                {peers.connections.map((id) => {
+                  const s = byId(id);
+                  return row(
+                    s,
+                    <HStack gap={2}>
+                      <Button
+                        label="Remove"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => remove(s)}
+                      />
+                      <Button
+                        label="Message"
+                        size="sm"
+                        variant="secondary"
+                        icon={<MessageCircle className="size-4" />}
+                        onClick={() => message(s)}
+                      />
+                    </HStack>,
+                  );
+                })}
+              </List>
+            </Card>
+          ) : (
+            <Empty
+              title="No connections yet"
+              body="Find students in Discover and send a request."
+            />
+          ))}
+      </VStack>
+
+      {/* Profile */}
+      <Dialog
+        isOpen={open !== null}
+        onOpenChange={(o) => !o && setOpen(null)}
+        width={480}
+      >
+        {open && (
+          <>
+            <DialogHeader
+              title={open.name}
+              subtitle={`@${open.username}`}
+              onOpenChange={() => setOpen(null)}
+            />
+            <VStack gap={4}>
+              <HStack gap={4} vAlign="center">
+                <Avatar name={open.name} size={72} />
+                <VStack gap={1}>
+                  <span className="flex items-center gap-2 text-[14px] font-medium text-primary">
+                    <UniLogo short={open.university} />
+                    {uniName(open.university)}
+                  </span>
+                  <Meta>
+                    {open.department} · {open.year}
+                  </Meta>
+                  <Badge label="Verified student" variant="success" />
+                </VStack>
+              </HStack>
+              <Text type="body">{open.bio}</Text>
+              <VStack gap={1.5}>
+                <Meta>Looking for</Meta>
+                <Text type="body">{open.lookingFor}</Text>
+              </VStack>
+              <VStack gap={1.5}>
+                <Meta>Skills</Meta>
+                <HStack gap={1.5} wrap="wrap">
+                  {open.skills.map((k) => (
+                    <Badge key={k} label={k} />
+                  ))}
+                </HStack>
+              </VStack>
+              <HStack gap={2} hAlign="end">
+                {status(open.id) === "incoming" && (
+                  <Button
+                    label="Decline"
+                    variant="ghost"
+                    onClick={() => decline(open)}
+                  />
+                )}
+                {action(open, "md")}
+              </HStack>
+            </VStack>
+          </>
+        )}
+      </Dialog>
+    </FeaturePage>
+  );
+}

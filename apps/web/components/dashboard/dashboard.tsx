@@ -1,0 +1,536 @@
+"use client";
+
+// Student home after sign-in. Frame: Astryx AppShell + SideNav (the dashboard template's charts are left out:
+// a student's home is lists and next steps, not analytics). Every section is anchored, so the nav jumps to it.
+import {
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import {
+  BadgeCheck,
+  BedDouble,
+  CalendarClock,
+  Car,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Grid } from "@astryxdesign/core/Grid";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading, Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Link } from "@astryxdesign/core/Link";
+import { useToast } from "@astryxdesign/core/Toast";
+import { AppFrame } from "@/components/dashboard/app-frame";
+import { universities } from "@/components/landing/universities";
+import { useProfile } from "@/components/dashboard/profile-store";
+import {
+  commuteGroups,
+  deadlines,
+  dishariSuggestions,
+  marketItems,
+  peerRequests,
+  rooms,
+  spacePosts,
+} from "@/components/dashboard/demo-data";
+
+type IconType = LucideIcon;
+
+// Read the clock in the browser only: a prerendered page would freeze the server's time
+const noSubscribe = () => () => {};
+function useToday() {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => {
+      const now = new Date();
+      const h = now.getHours();
+      const hello =
+        h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+      const day = now.toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      });
+      return `${hello}|${day}`;
+    },
+    () => "Hello|",
+  ).split("|");
+}
+
+/** A titled card; the id lets the side nav jump straight to it */
+function Panel({
+  id,
+  title,
+  eyebrow,
+  action,
+  children,
+}: {
+  id: string;
+  title: string;
+  eyebrow?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6">
+      <Card padding={5} width="100%">
+        <VStack gap={4}>
+          <HStack hAlign="between" vAlign="center" gap={3}>
+            <VStack gap={0.5}>
+              {eyebrow && (
+                <Text type="supporting" color="secondary">
+                  {eyebrow}
+                </Text>
+              )}
+              <span id={`${id}-title`}>
+                <Heading level={2} accessibilityLevel={2}>
+                  {title}
+                </Heading>
+              </span>
+            </VStack>
+            {action}
+          </HStack>
+          {children}
+        </VStack>
+      </Card>
+    </section>
+  );
+}
+
+/** One headline number with what it means */
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  detail,
+  href,
+}: {
+  icon: IconType;
+  label: string;
+  value: string;
+  detail: string;
+  href: string;
+}) {
+  return (
+    <a
+      href={href}
+      className="group rounded-[var(--radius-card,1rem)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <Card padding={4} width="100%">
+        <HStack gap={3} vAlign="start">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-bg/12 text-accent">
+            <Icon className="size-5" strokeWidth={1.75} />
+          </span>
+          <VStack gap={0.5}>
+            <Text type="supporting" color="secondary">
+              {label}
+            </Text>
+            <span className="text-[20px] font-semibold leading-tight tracking-[-0.01em] text-primary">
+              {value}
+            </span>
+            <Text type="supporting" color="secondary">
+              {detail}
+            </Text>
+          </VStack>
+        </HStack>
+      </Card>
+    </a>
+  );
+}
+
+export function Dashboard() {
+  const profile = useProfile();
+  const showToast = useToast();
+  const uni = universities.find((u) => u.short === profile.university);
+  const [current, setCurrent] = useState("home");
+  const [requests, setRequests] = useState(peerRequests);
+  const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState("");
+  const firstName = profile.name.split(/\s+/)[0];
+  const [hello, today] = useToday();
+
+  const answerRequest = (id: string, accepted: boolean) => {
+    const r = requests.find((x) => x.id === id);
+    setRequests((all) => all.filter((x) => x.id !== id));
+    if (r)
+      showToast({
+        body: accepted
+          ? `You joined ${r.team}. They can now message you.`
+          : `Declined ${r.team}'s request.`,
+      });
+  };
+
+  const ask = (e?: FormEvent, text = question) => {
+    e?.preventDefault();
+    if (!text.trim()) return;
+    setAsked(text.trim());
+    setQuestion("");
+  };
+
+  return (
+    <AppFrame selected={current} onSelect={setCurrent} onDashboard>
+      <div
+        id="home"
+        className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+      >
+        {/* Greeting */}
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <VStack gap={2}>
+            <Text type="supporting" color="secondary">
+              {today}
+            </Text>
+            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
+              {hello}, {firstName}
+            </h1>
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Badge
+                variant="success"
+                label="Verified student"
+                icon={<BadgeCheck className="size-3.5" />}
+              />
+              <Text type="body" color="secondary">
+                {uni?.name ?? profile.university} · {profile.department} ·{" "}
+                {profile.year}
+              </Text>
+            </HStack>
+          </VStack>
+          <HStack gap={2}>
+            <Button label="Ask Dishari" href="/dishari" variant="secondary" />
+            <Button label="Find a ride" href="/commute" variant="primary" />
+          </HStack>
+        </header>
+
+        {/* Headline numbers */}
+        <Grid columns={{ minWidth: 220, max: 4 }} gap={4}>
+          <Stat
+            icon={Car}
+            label="Next ride"
+            value={commuteGroups[0].when}
+            detail={commuteGroups[0].route}
+            href="/commute"
+          />
+          <Stat
+            icon={Users}
+            label="Teammate requests"
+            value={`${requests.length} waiting`}
+            detail="From Find Peers"
+            href="#peers"
+          />
+          <Stat
+            icon={BedDouble}
+            label="Accommodation"
+            value={`${rooms.length} new matches`}
+            detail="Near campus, in your budget"
+            href="/accommodation"
+          />
+          <Stat
+            icon={CalendarClock}
+            label="Next deadline"
+            value={`In ${deadlines[0].inDays} days`}
+            detail={deadlines[0].title}
+            href="#deadlines"
+          />
+        </Grid>
+
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          {/* Main column */}
+          <div className="flex min-w-0 flex-col gap-6">
+            <Panel
+              id="space"
+              eyebrow={`${profile.university} · ${profile.department.replace(/\s*\(.*\)$/, "")} · ${profile.year}`}
+              title="Campus Space"
+              action={
+                <Button
+                  label="Post"
+                  size="sm"
+                  onClick={() =>
+                    showToast({ body: "Posting opens with the API." })
+                  }
+                />
+              }
+            >
+              <List hasDividers edge="flush">
+                {spacePosts.map((p) => (
+                  <ListItem
+                    key={p.title}
+                    align="start"
+                    startContent={<Avatar name={p.from} size="md" />}
+                    label={<Text type="body">{p.title}</Text>}
+                    description={
+                      <HStack gap={2} vAlign="center" wrap="wrap">
+                        <Text type="supporting" color="secondary">
+                          {p.from} · {p.time}
+                        </Text>
+                        {p.official && (
+                          <Badge label="Official" variant="blue" />
+                        )}
+                        {!p.official && <Badge label={p.kind} />}
+                      </HStack>
+                    }
+                  />
+                ))}
+              </List>
+            </Panel>
+
+            <Panel
+              id="commute"
+              eyebrow="Commute"
+              title="Your ride groups"
+              action={
+                <Button label="See all rides" size="sm" href="/commute" />
+              }
+            >
+              <List hasDividers edge="flush">
+                {commuteGroups.map((g) => (
+                  <ListItem
+                    key={g.route}
+                    startContent={
+                      <StatusDot
+                        variant={
+                          g.status === "confirmed" ? "success" : "warning"
+                        }
+                        label={
+                          g.status === "confirmed"
+                            ? "Confirmed"
+                            : "Still forming"
+                        }
+                      />
+                    }
+                    label={<Text type="body">{g.route}</Text>}
+                    description={`${g.when} · ${g.seats} · with ${g.members.join(", ")}`}
+                    endContent={
+                      <span className="flex -space-x-2">
+                        {g.members.map((m) => (
+                          <Avatar key={m} name={m} size="sm" />
+                        ))}
+                      </span>
+                    }
+                  />
+                ))}
+              </List>
+            </Panel>
+
+            <Panel id="peers" eyebrow="Find Peers" title="Teammate requests">
+              {requests.length ? (
+                <List hasDividers edge="flush">
+                  {requests.map((r) => (
+                    <ListItem
+                      key={r.id}
+                      align="start"
+                      startContent={
+                        <Avatar name={r.team} size="md" shape="rounded" />
+                      }
+                      label={
+                        <Text type="body">
+                          <strong className="font-semibold">{r.team}</strong> (
+                          {r.from}) · {r.need}
+                        </Text>
+                      }
+                      description={
+                        <HStack gap={1.5} wrap="wrap">
+                          {r.skills.map((s) => (
+                            <Badge key={s} label={s} />
+                          ))}
+                        </HStack>
+                      }
+                      endContent={
+                        <HStack gap={2}>
+                          <Button
+                            label="Decline"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => answerRequest(r.id, false)}
+                          />
+                          <Button
+                            label="Accept"
+                            size="sm"
+                            variant="primary"
+                            onClick={() => answerRequest(r.id, true)}
+                          />
+                        </HStack>
+                      }
+                    />
+                  ))}
+                </List>
+              ) : (
+                <Text type="body" color="secondary">
+                  You&apos;re all caught up. New requests show up here.
+                </Text>
+              )}
+            </Panel>
+
+            <Grid columns={{ minWidth: 280, max: 2 }} gap={6}>
+              <Panel
+                id="market"
+                eyebrow="Marketplace"
+                title="New near you"
+                action={
+                  <Button label="See all" size="sm" href="/marketplace" />
+                }
+              >
+                <List hasDividers edge="flush" density="compact">
+                  {marketItems.map((m) => (
+                    <ListItem
+                      key={m.title}
+                      label={<Text type="body">{m.title}</Text>}
+                      description={`${m.where} · ${m.time}`}
+                      endContent={
+                        <span className="font-semibold text-primary">
+                          {m.price}
+                        </span>
+                      }
+                    />
+                  ))}
+                </List>
+              </Panel>
+              <Panel
+                id="accommodation"
+                eyebrow="Accommodation"
+                title="Matches for you"
+                action={
+                  <Button label="See all" size="sm" href="/accommodation" />
+                }
+              >
+                <List hasDividers edge="flush" density="compact">
+                  {rooms.map((r) => (
+                    <ListItem
+                      key={r.title}
+                      label={<Text type="body">{r.title}</Text>}
+                      description={
+                        <Text type="supporting" color="secondary">
+                          {r.detail}
+                        </Text>
+                      }
+                      endContent={
+                        <span className="whitespace-nowrap font-semibold text-primary">
+                          {r.price}
+                        </span>
+                      }
+                      align="start"
+                    />
+                  ))}
+                </List>
+              </Panel>
+            </Grid>
+          </div>
+
+          {/* Side column */}
+          <div className="flex min-w-0 flex-col gap-6">
+            <Card padding={5} width="100%">
+              <VStack gap={4}>
+                <HStack gap={3} vAlign="center">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 160px webp logos */}
+                  <img
+                    src={`/logos/${profile.university.toLowerCase()}.webp`}
+                    alt=""
+                    width={160}
+                    height={160}
+                    className="size-12 rounded-full bg-logo-plate object-contain p-1.5"
+                  />
+                  <VStack gap={0.5}>
+                    <span className="text-[17px] font-semibold text-primary">
+                      {profile.name}
+                    </span>
+                    <Text type="supporting" color="secondary">
+                      @{profile.username} · {profile.university}
+                    </Text>
+                  </VStack>
+                </HStack>
+                <ProgressBar
+                  label="Profile complete"
+                  value={60}
+                  hasValueLabel
+                />
+                <Text type="supporting" color="secondary">
+                  Add a photo and your skills so teams can find you in Find
+                  Peers.
+                </Text>
+              </VStack>
+            </Card>
+
+            <Panel
+              id="deadlines"
+              eyebrow="From your academic calendar"
+              title="Deadlines"
+            >
+              <List hasDividers edge="flush">
+                {deadlines.map((d) => (
+                  <ListItem
+                    key={d.title}
+                    startContent={
+                      <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-accent-bg/12 py-1.5 text-center text-[12px] font-semibold leading-tight text-accent">
+                        {d.date.split(" ")[0]}
+                        <span className="text-[11px] font-medium uppercase">
+                          {d.date.split(" ")[1]}
+                        </span>
+                      </span>
+                    }
+                    label={<Text type="body">{d.title}</Text>}
+                    description={`In ${d.inDays} days`}
+                  />
+                ))}
+              </List>
+            </Panel>
+
+            <Panel
+              id="dishari"
+              eyebrow="Dishari AI"
+              title="Ask about rules and fees"
+              action={<Button label="Open" size="sm" href="/dishari" />}
+            >
+              <form onSubmit={ask}>
+                <VStack gap={3}>
+                  <TextInput
+                    label="Your question"
+                    isLabelHidden
+                    placeholder="e.g. Can I retake a course?"
+                    value={question}
+                    onChange={setQuestion}
+                  />
+                  <Button type="submit" label="Ask" variant="primary" />
+                </VStack>
+              </form>
+              {asked ? (
+                <Card variant="muted" padding={4} width="100%">
+                  <VStack gap={1}>
+                    <Text type="supporting" color="secondary">
+                      You asked: {asked}
+                    </Text>
+                    <Text type="body">
+                      Dishari answers from your university&apos;s documents and
+                      cites the page. It isn&apos;t connected in this demo yet.
+                    </Text>
+                  </VStack>
+                </Card>
+              ) : (
+                <VStack gap={1}>
+                  <Text type="supporting" color="secondary">
+                    Try asking
+                  </Text>
+                  {dishariSuggestions.map((s) => (
+                    <Link
+                      key={s}
+                      href="#dishari"
+                      type="supporting"
+                      onClick={(e) => (e.preventDefault(), ask(undefined, s))}
+                    >
+                      {s}
+                    </Link>
+                  ))}
+                </VStack>
+              )}
+            </Panel>
+          </div>
+        </div>
+      </div>
+    </AppFrame>
+  );
+}

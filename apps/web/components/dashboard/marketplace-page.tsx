@@ -1,0 +1,439 @@
+"use client";
+
+// Marketplace: buy and sell between verified students. Search, category filter, condition and sort.
+import { useState } from "react";
+import {
+  Armchair,
+  Bike,
+  BookOpen,
+  FlaskConical,
+  Lamp,
+  Laptop,
+  PencilRuler,
+  Plus,
+  Shirt,
+  type LucideIcon,
+} from "lucide-react";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { useToast } from "@astryxdesign/core/Toast";
+import {
+  Chips,
+  Empty,
+  FeaturePage,
+  Meta,
+  PostDialog,
+  SearchBox,
+  errorOf,
+  taka,
+  usePaged,
+} from "@/components/dashboard/feature-ui";
+import { useStored } from "@/components/dashboard/local-store";
+import { useProfile } from "@/components/dashboard/profile-store";
+import {
+  CATEGORIES,
+  CONDITIONS,
+  productsAll,
+  type Category,
+  type Product,
+} from "@/components/dashboard/samples";
+
+// Listings have no photos yet, so each category gets an icon on its own tint (literal classes for Tailwind)
+const look: Record<Category, { icon: LucideIcon; tint: string }> = {
+  Books: {
+    icon: BookOpen,
+    tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+  },
+  Electronics: {
+    icon: Laptop,
+    tint: "bg-blue-500/12 text-blue-600 dark:text-blue-400",
+  },
+  "Lab and tools": {
+    icon: FlaskConical,
+    tint: "bg-teal-500/12 text-teal-600 dark:text-teal-400",
+  },
+  Furniture: {
+    icon: Armchair,
+    tint: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
+  },
+  Fashion: {
+    icon: Shirt,
+    tint: "bg-pink-500/12 text-pink-600 dark:text-pink-400",
+  },
+  Stationery: {
+    icon: PencilRuler,
+    tint: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+  },
+  "Sports and cycles": {
+    icon: Bike,
+    tint: "bg-green-500/12 text-green-600 dark:text-green-400",
+  },
+  "Hostel essentials": {
+    icon: Lamp,
+    tint: "bg-cyan-500/12 text-cyan-600 dark:text-cyan-400",
+  },
+};
+
+const ALL = ["All", ...CATEGORIES] as const;
+const SORTS = [
+  { value: "new", label: "Newest first" },
+  { value: "low", label: "Price: low to high" },
+  { value: "high", label: "Price: high to low" },
+];
+
+export const ago = (h: number) =>
+  h < 1
+    ? "Just now"
+    : h < 24
+      ? `${h} h ago`
+      : h < 48
+        ? "Yesterday"
+        : `${Math.floor(h / 24)} days ago`;
+
+function Tile({ category, large }: { category: Category; large?: boolean }) {
+  const { icon: Icon, tint } = look[category];
+  return (
+    <span
+      className={`grid place-items-center rounded-xl ${tint} ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
+    >
+      <Icon
+        className={large ? "size-14" : "size-10"}
+        strokeWidth={1.4}
+        aria-hidden
+      />
+    </span>
+  );
+}
+
+export function MarketplacePage() {
+  const profile = useProfile();
+  const showToast = useToast();
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState<(typeof ALL)[number]>("All");
+  const [condition, setCondition] = useState("any");
+  const [sort, setSort] = useState("new");
+  const [mine, setMine] = useStored<Product[]>("market-mine", []);
+  const [asked, setAsked] = useStored<string[]>("market-asked", []);
+  const [open, setOpen] = useState<Product | null>(null);
+  const [selling, setSelling] = useState(false);
+  const myIds = new Set(mine.map((m) => m.id));
+
+  const all = [...mine, ...productsAll];
+  const search = all.filter(
+    (p) =>
+      (condition === "any" || p.condition === condition) &&
+      (!q.trim() ||
+        `${p.title} ${p.description} ${p.university}`
+          .toLowerCase()
+          .includes(q.trim().toLowerCase())),
+  );
+  const counts = Object.fromEntries(
+    ALL.map((c) => [
+      c,
+      c === "All"
+        ? search.length
+        : search.filter((p) => p.category === c).length,
+    ]),
+  ) as Record<(typeof ALL)[number], number>;
+  const shown = search
+    .filter((p) => cat === "All" || p.category === cat)
+    .sort((a, b) =>
+      sort === "low"
+        ? a.price - b.price
+        : sort === "high"
+          ? b.price - a.price
+          : a.posted - b.posted,
+    );
+  const pages = usePaged(shown, 12, `${q}|${cat}|${condition}|${sort}`);
+
+  return (
+    <FeaturePage
+      id="market"
+      title="Marketplace"
+      description="Buy and sell with students you can trust: every seller is a verified student."
+      action={
+        <Button
+          label="Sell an item"
+          variant="primary"
+          icon={<Plus className="size-4" />}
+          onClick={() => setSelling(true)}
+        />
+      }
+    >
+      <VStack gap={4}>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_190px_190px]">
+          <SearchBox
+            label="Search the marketplace"
+            placeholder="Search for books, calculators, cycles…"
+            value={q}
+            onChange={setQ}
+          />
+          <Selector
+            label="Condition"
+            isLabelHidden
+            options={[
+              { value: "any", label: "Any condition" },
+              ...CONDITIONS.map((c) => ({ value: c, label: c })),
+            ]}
+            value={condition}
+            onChange={(v) => setCondition(v ?? "any")}
+          />
+          <Selector
+            label="Sort"
+            isLabelHidden
+            options={SORTS}
+            value={sort}
+            onChange={(v) => setSort(v ?? "new")}
+          />
+        </div>
+        <Chips options={ALL} value={cat} onChange={setCat} counts={counts} />
+        <Meta>
+          {shown.length} {shown.length === 1 ? "item" : "items"}
+          {cat !== "All" && ` in ${cat}`}
+          {q.trim() && ` matching “${q.trim()}”`}
+        </Meta>
+
+        {shown.length ? (
+          <>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {pages.page.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setOpen(p)}
+                  className="group flex flex-col gap-3 rounded-[var(--radius-card,1rem)] border border-border bg-surface p-3 text-left transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-accent-bg/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Tile category={p.category} />
+                  <span className="flex flex-col gap-1 px-1 pb-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[17px] font-semibold text-primary">
+                        {taka(p.price)}
+                      </span>
+                      {myIds.has(p.id) ? (
+                        <Badge label="Yours" variant="green" />
+                      ) : (
+                        <Badge label={p.condition} />
+                      )}
+                    </span>
+                    <span className="line-clamp-2 text-[14px] leading-snug text-primary">
+                      {p.title}
+                    </span>
+                    <span className="text-[12px] text-secondary">
+                      {p.university} · {ago(p.posted)}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            {pages.pager}
+          </>
+        ) : (
+          <Empty
+            title="Nothing matches"
+            body="Try another word or category, or clear the filters."
+          />
+        )}
+      </VStack>
+
+      {/* Item detail */}
+      <Dialog
+        isOpen={open !== null}
+        onOpenChange={(o) => !o && setOpen(null)}
+        width={520}
+      >
+        {open && (
+          <>
+            <DialogHeader
+              title={open.title}
+              subtitle={`${open.category} · ${open.condition}`}
+              onOpenChange={() => setOpen(null)}
+            />
+            <VStack gap={4}>
+              <div className="pt-4">
+                <Tile category={open.category} large />
+              </div>
+              <HStack hAlign="between" vAlign="center">
+                <span className="text-[26px] font-semibold tracking-[-0.01em] text-primary">
+                  {taka(open.price)}
+                </span>
+                {open.negotiable && (
+                  <Badge label="Price negotiable" variant="info" />
+                )}
+              </HStack>
+              <Text type="body">{open.description}</Text>
+              <HStack gap={3} vAlign="center">
+                <Avatar name={open.by} size="md" />
+                <VStack gap={0}>
+                  <Text type="body">{open.by}</Text>
+                  <Meta>
+                    Verified {open.university} student · posted{" "}
+                    {ago(open.posted).toLowerCase()}
+                  </Meta>
+                </VStack>
+              </HStack>
+              <HStack gap={2} hAlign="end">
+                {myIds.has(open.id) ? (
+                  <Button
+                    label="Mark as sold"
+                    variant="secondary"
+                    onClick={() => {
+                      setMine((m) => m.filter((x) => x.id !== open.id));
+                      setOpen(null);
+                      showToast({ body: "Marked as sold and taken down." });
+                    }}
+                  />
+                ) : asked.includes(open.id) ? (
+                  <Button label="Message sent" variant="secondary" isDisabled />
+                ) : (
+                  <Button
+                    label="Message seller"
+                    variant="primary"
+                    onClick={() => {
+                      setAsked((a) => [...a, open.id]);
+                      showToast({
+                        body: `${open.by.split(" ")[0]} will see your message. Meet on campus to hand over.`,
+                      });
+                    }}
+                  />
+                )}
+              </HStack>
+            </VStack>
+          </>
+        )}
+      </Dialog>
+
+      <SellDialog
+        isOpen={selling}
+        onOpenChange={setSelling}
+        by={profile.name}
+        university={profile.university}
+        onPost={(p) => {
+          setMine((m) => [p, ...m]);
+          setCat("All");
+        }}
+      />
+    </FeaturePage>
+  );
+}
+
+function SellDialog({
+  isOpen,
+  onOpenChange,
+  onPost,
+  by,
+  university,
+}: {
+  isOpen: boolean;
+  onOpenChange: (o: boolean) => void;
+  onPost: (p: Product) => void;
+  by: string;
+  university: string;
+}) {
+  const showToast = useToast();
+  const empty = {
+    title: "",
+    category: "",
+    price: "",
+    condition: "",
+    description: "",
+  };
+  const [f, setF] = useState(empty);
+  const [negotiable, setNegotiable] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof empty) => (v: string | null) => {
+    setF((p) => ({ ...p, [k]: v ?? "" }));
+    setErrors((e) => ({ ...e, [k]: "" }));
+  };
+
+  const submit = () => {
+    const e: Record<string, string> = {};
+    const price = Number(f.price.replace(/[^\d]/g, ""));
+    if (!f.title.trim()) e.title = "What are you selling?";
+    if (!f.category) e.category = "Choose a category.";
+    if (!price) e.price = "Enter a price in taka.";
+    if (!f.condition) e.condition = "Choose the condition.";
+    setErrors(e);
+    if (Object.keys(e).length) return false;
+    onPost({
+      id: `mine-${Date.now().toString(36)}`,
+      title: f.title.trim(),
+      category: f.category as Category,
+      price,
+      condition: f.condition as Product["condition"],
+      university,
+      by,
+      posted: 0,
+      description: f.description.trim() || "Message me for details.",
+      negotiable,
+    });
+    setF(empty);
+    setNegotiable(false);
+    showToast({ body: "Listed. Buyers on UniVerse can now message you." });
+    return true;
+  };
+
+  return (
+    <PostDialog
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      title="Sell an item"
+      subtitle="Only verified students see listings. Meet on campus to hand over."
+      submitLabel="List item"
+      onSubmit={submit}
+    >
+      <TextInput
+        label="Title"
+        placeholder="e.g. Casio fx-991EX calculator"
+        value={f.title}
+        onChange={set("title")}
+        status={errorOf(errors.title)}
+      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Selector
+          label="Category"
+          placeholder="Choose"
+          options={[...CATEGORIES]}
+          value={f.category || undefined}
+          onChange={set("category")}
+          status={errorOf(errors.category)}
+        />
+        <Selector
+          label="Condition"
+          placeholder="Choose"
+          options={[...CONDITIONS]}
+          value={f.condition || undefined}
+          onChange={set("condition")}
+          status={errorOf(errors.condition)}
+        />
+        <TextInput
+          label="Price (৳)"
+          placeholder="e.g. 1200"
+          value={f.price}
+          onChange={set("price")}
+          status={errorOf(errors.price)}
+        />
+      </div>
+      <TextArea
+        label="Description"
+        isOptional
+        placeholder="What's included, any marks or faults…"
+        value={f.description}
+        onChange={set("description")}
+        rows={3}
+      />
+      <Switch
+        label="Price is negotiable"
+        value={negotiable}
+        onChange={setNegotiable}
+      />
+    </PostDialog>
+  );
+}

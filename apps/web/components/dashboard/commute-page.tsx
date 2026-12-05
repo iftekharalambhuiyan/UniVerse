@@ -1,0 +1,529 @@
+"use client";
+
+// Commute: regular groups looking for members, and one-off "leaving at" rides. Ask to join, or post your own.
+import { useState } from "react";
+import { ArrowRight, Clock, Plus, Users } from "lucide-react";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Card } from "@astryxdesign/core/Card";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { TabList, Tab } from "@astryxdesign/core/TabList";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Selector } from "@astryxdesign/core/Selector";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
+import { useToast } from "@astryxdesign/core/Toast";
+import {
+  Chips,
+  Empty,
+  FeaturePage,
+  Meta,
+  PostDialog,
+  SearchBox,
+  errorOf,
+  usePaged,
+} from "@/components/dashboard/feature-ui";
+import { useStored } from "@/components/dashboard/local-store";
+import { useProfile } from "@/components/dashboard/profile-store";
+import {
+  MODES,
+  commuteGroupsAll,
+  ridesAll,
+  type CommuteGroup,
+  type Gender,
+  type Ride,
+} from "@/components/dashboard/samples";
+
+const WHO = ["Everyone", "Female only", "Male only"] as const;
+const GENDERS: Gender[] = ["Anyone", "Female only", "Male only"];
+
+const matches = (q: string, ...fields: string[]) =>
+  !q.trim() ||
+  fields.some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
+
+function Route({ from, to }: { from: string; to: string }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 text-[17px] font-semibold leading-snug text-primary">
+      {from}
+      <ArrowRight className="size-4 text-secondary" aria-label="to" />
+      {to}
+    </span>
+  );
+}
+
+function JoinButton({
+  id,
+  label,
+  isMine,
+  onRemove,
+}: {
+  id: string;
+  label: string;
+  isMine: boolean;
+  onRemove: () => void;
+}) {
+  const [asked, setAsked] = useStored<string[]>("commute-asked", []);
+  const showToast = useToast();
+  if (isMine)
+    return (
+      <Button
+        label="Remove post"
+        size="sm"
+        variant="ghost"
+        onClick={onRemove}
+      />
+    );
+  const has = asked.includes(id);
+  return has ? (
+    <Button
+      label="Requested · Cancel"
+      size="sm"
+      variant="secondary"
+      onClick={() => setAsked((a) => a.filter((x) => x !== id))}
+    />
+  ) : (
+    <Button
+      label={label}
+      size="sm"
+      variant="primary"
+      onClick={() => {
+        setAsked((a) => [...a, id]);
+        showToast({
+          body: "Request sent. You'll see their reply in your notifications.",
+        });
+      }}
+    />
+  );
+}
+
+export function CommutePage() {
+  const profile = useProfile();
+  const [tab, setTab] = useState<"groups" | "rides">("groups");
+  const [q, setQ] = useState("");
+  const [who, setWho] = useState<(typeof WHO)[number]>("Everyone");
+  const [mine, setMine] = useStored<{ groups: CommuteGroup[]; rides: Ride[] }>(
+    "commute-mine",
+    { groups: [], rides: [] },
+  );
+  const [open, setOpen] = useState(false);
+
+  const fitsWho = (g: Gender) =>
+    who === "Everyone" || g === who || g === "Anyone";
+  const groups = [...mine.groups, ...commuteGroupsAll].filter(
+    (g) => fitsWho(g.gender) && matches(q, g.from, g.to, g.mode, g.university),
+  );
+  const rides = [...mine.rides, ...ridesAll].filter(
+    (r) =>
+      fitsWho(r.gender) &&
+      matches(q, r.from, r.to, r.mode, r.university, r.when),
+  );
+  const myIds = new Set([...mine.groups, ...mine.rides].map((x) => x.id));
+  const groupPages = usePaged(groups, 4, `${q}|${who}`);
+  const ridePages = usePaged(rides, 4, `${q}|${who}`);
+
+  return (
+    <FeaturePage
+      id="commute"
+      title="Commute"
+      description="Share the ride to campus with students on your route, every day or just once."
+      action={
+        <Button
+          label="Post a ride"
+          variant="primary"
+          icon={<Plus className="size-4" />}
+          onClick={() => setOpen(true)}
+        />
+      }
+    >
+      <VStack gap={4}>
+        <TabList
+          value={tab}
+          onChange={(v) => setTab(v as typeof tab)}
+          hasDivider
+        >
+          <Tab
+            value="groups"
+            label="Groups looking for members"
+            endContent={<Badge label={String(groups.length)} />}
+          />
+          <Tab
+            value="rides"
+            label="Leaving soon"
+            endContent={<Badge label={String(rides.length)} />}
+          />
+        </TabList>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+          <SearchBox
+            label="Search rides"
+            placeholder="Search by area, campus or transport, e.g. Mirpur"
+            value={q}
+            onChange={setQ}
+          />
+          <Chips options={WHO} value={who} onChange={setWho} />
+        </div>
+
+        {tab === "groups" ? (
+          groups.length ? (
+            <>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {groupPages.page.map((g) => (
+                  <Card key={g.id} padding={5} width="100%">
+                    <VStack gap={4}>
+                      <HStack hAlign="between" vAlign="start" gap={3}>
+                        <VStack gap={1}>
+                          <Route from={g.from} to={g.to} />
+                          <Meta>
+                            {g.days} · {g.time} · {g.mode}
+                          </Meta>
+                        </VStack>
+                        <HStack gap={1.5}>
+                          {myIds.has(g.id) && (
+                            <Badge label="Your post" variant="blue" />
+                          )}
+                          {g.gender !== "Anyone" && (
+                            <Badge label={g.gender} variant="purple" />
+                          )}
+                        </HStack>
+                      </HStack>
+                      <Text type="body" color="secondary">
+                        {g.note}
+                      </Text>
+                      <HStack
+                        hAlign="between"
+                        vAlign="center"
+                        gap={3}
+                        wrap="wrap"
+                      >
+                        <HStack gap={3} vAlign="center">
+                          {g.members.length > 0 && (
+                            <span className="flex -space-x-2">
+                              {g.members.slice(0, 4).map((m) => (
+                                <Avatar key={m} name={m} size="sm" />
+                              ))}
+                            </span>
+                          )}
+                          <VStack gap={0}>
+                            <Text type="supporting">
+                              <strong className="font-semibold">
+                                {g.seatsLeft} of {g.seats}
+                              </strong>{" "}
+                              seats left
+                            </Text>
+                            <Meta>{g.cost}</Meta>
+                          </VStack>
+                        </HStack>
+                        <JoinButton
+                          id={g.id}
+                          label="Ask to join"
+                          isMine={myIds.has(g.id)}
+                          onRemove={() =>
+                            setMine((m) => ({
+                              ...m,
+                              groups: m.groups.filter((x) => x.id !== g.id),
+                            }))
+                          }
+                        />
+                      </HStack>
+                    </VStack>
+                  </Card>
+                ))}
+              </div>
+              {groupPages.pager}
+            </>
+          ) : (
+            <Empty
+              title="No groups match"
+              body="Try another area, or post a group for your route."
+            />
+          )
+        ) : rides.length ? (
+          <>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {ridePages.page.map((r) => (
+                <Card key={r.id} padding={5} width="100%">
+                  <VStack gap={4}>
+                    <HStack hAlign="between" vAlign="start" gap={3}>
+                      <VStack gap={1}>
+                        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-accent">
+                          <Clock className="size-3.5" aria-hidden />
+                          {r.when}
+                        </span>
+                        <Route from={r.from} to={r.to} />
+                      </VStack>
+                      <HStack gap={1.5}>
+                        {myIds.has(r.id) && (
+                          <Badge label="Your post" variant="blue" />
+                        )}
+                        {r.gender !== "Anyone" && (
+                          <Badge label={r.gender} variant="purple" />
+                        )}
+                      </HStack>
+                    </HStack>
+                    <Text type="body" color="secondary">
+                      {r.note}
+                    </Text>
+                    <HStack
+                      hAlign="between"
+                      vAlign="center"
+                      gap={3}
+                      wrap="wrap"
+                    >
+                      <HStack gap={3} vAlign="center">
+                        <Avatar name={r.by} size="md" />
+                        <VStack gap={0}>
+                          <Text type="supporting">
+                            {r.by} · {r.university}
+                          </Text>
+                          <Meta>
+                            {r.mode} · {r.seatsLeft} seats · {r.cost}
+                          </Meta>
+                        </VStack>
+                      </HStack>
+                      <JoinButton
+                        id={r.id}
+                        label="Join this ride"
+                        isMine={myIds.has(r.id)}
+                        onRemove={() =>
+                          setMine((m) => ({
+                            ...m,
+                            rides: m.rides.filter((x) => x.id !== r.id),
+                          }))
+                        }
+                      />
+                    </HStack>
+                  </VStack>
+                </Card>
+              ))}
+            </div>
+            {ridePages.pager}
+          </>
+        ) : (
+          <Empty
+            title="Nobody is leaving on that route yet"
+            body="Post your ride and others can join you."
+          />
+        )}
+      </VStack>
+
+      <RideDialog
+        isOpen={open}
+        onOpenChange={setOpen}
+        onPost={(post) => {
+          setMine((m) =>
+            post.kind === "group"
+              ? { ...m, groups: [post.group, ...m.groups] }
+              : { ...m, rides: [post.ride, ...m.rides] },
+          );
+          setTab(post.kind === "group" ? "groups" : "rides");
+        }}
+        by={profile.name}
+        university={profile.university}
+      />
+    </FeaturePage>
+  );
+}
+
+function RideDialog({
+  isOpen,
+  onOpenChange,
+  onPost,
+  by,
+  university,
+}: {
+  isOpen: boolean;
+  onOpenChange: (o: boolean) => void;
+  onPost: (
+    p: { kind: "group"; group: CommuteGroup } | { kind: "ride"; ride: Ride },
+  ) => void;
+  by: string;
+  university: string;
+}) {
+  const showToast = useToast();
+  const empty = {
+    kind: "group",
+    from: "",
+    to: "",
+    time: "",
+    days: "",
+    when: "",
+    mode: "",
+    seats: "3",
+    cost: "",
+    gender: "Anyone",
+    note: "",
+  };
+  const [f, setF] = useState(empty);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof empty) => (v: string | null) => {
+    setF((p) => ({ ...p, [k]: v ?? "" }));
+    setErrors((e) => ({ ...e, [k]: "" }));
+  };
+  const isGroup = f.kind === "group";
+
+  const submit = () => {
+    const e: Record<string, string> = {};
+    if (!f.from.trim()) e.from = "Where do you start?";
+    if (!f.to.trim()) e.to = "Where are you going?";
+    if (isGroup && !f.time.trim()) e.time = "What time do you leave?";
+    if (isGroup && !f.days.trim()) e.days = "Which days?";
+    if (!isGroup && !f.when.trim()) e.when = "When are you leaving?";
+    if (!f.mode) e.mode = "Choose how you travel.";
+    setErrors(e);
+    if (Object.keys(e).length) return false;
+    const id = `mine-${Date.now().toString(36)}`;
+    const seats = Number(f.seats);
+    const gender = f.gender as Gender;
+    const note = f.note.trim() || "Message me if you're on this route.";
+    const cost = f.cost.trim() || "Split equally";
+    if (isGroup)
+      onPost({
+        kind: "group",
+        group: {
+          id,
+          from: f.from.trim(),
+          to: f.to.trim(),
+          days: f.days.trim(),
+          time: f.time.trim(),
+          mode: f.mode,
+          seatsLeft: seats,
+          seats: seats + 1,
+          cost,
+          members: [by],
+          university,
+          gender,
+          note,
+        },
+      });
+    else
+      onPost({
+        kind: "ride",
+        ride: {
+          id,
+          from: f.from.trim(),
+          to: f.to.trim(),
+          when: f.when.trim(),
+          mode: f.mode,
+          seatsLeft: seats,
+          cost,
+          by,
+          university,
+          gender,
+          note,
+        },
+      });
+    setF(empty);
+    showToast({ body: "Posted. Students on your route can now ask to join." });
+    return true;
+  };
+
+  return (
+    <PostDialog
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      title="Post a ride"
+      subtitle={`Visible to verified students. Posting as ${by}.`}
+      submitLabel="Post"
+      onSubmit={submit}
+    >
+      <SegmentedControl
+        label="Kind of ride"
+        value={f.kind}
+        onChange={set("kind")}
+        layout="fill"
+      >
+        <SegmentedControlItem
+          value="group"
+          label="Regular group"
+          icon={<Users className="size-4" />}
+        />
+        <SegmentedControlItem
+          value="ride"
+          label="One-off ride"
+          icon={<Clock className="size-4" />}
+        />
+      </SegmentedControl>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextInput
+          label="From"
+          placeholder="e.g. Mirpur 10"
+          value={f.from}
+          onChange={set("from")}
+          status={errorOf(errors.from)}
+        />
+        <TextInput
+          label="To"
+          placeholder="e.g. BUET"
+          value={f.to}
+          onChange={set("to")}
+          status={errorOf(errors.to)}
+        />
+        {isGroup ? (
+          <>
+            <TextInput
+              label="Days"
+              placeholder="e.g. Sun to Thu"
+              value={f.days}
+              onChange={set("days")}
+              status={errorOf(errors.days)}
+            />
+            <TextInput
+              label="Leaves at"
+              placeholder="e.g. 8:10"
+              value={f.time}
+              onChange={set("time")}
+              status={errorOf(errors.time)}
+            />
+          </>
+        ) : (
+          <TextInput
+            label="Leaving"
+            placeholder="e.g. Today, 17:30"
+            value={f.when}
+            onChange={set("when")}
+            status={errorOf(errors.when)}
+          />
+        )}
+        <Selector
+          label="Transport"
+          placeholder="Choose"
+          options={MODES}
+          value={f.mode || undefined}
+          onChange={set("mode")}
+          status={errorOf(errors.mode)}
+        />
+        <Selector
+          label="Seats to fill"
+          options={["1", "2", "3", "4", "5", "6"]}
+          value={f.seats}
+          onChange={set("seats")}
+        />
+        <TextInput
+          label="Cost"
+          isOptional
+          placeholder="e.g. ৳60 each"
+          value={f.cost}
+          onChange={set("cost")}
+        />
+      </div>
+      <Selector
+        label="Who can join"
+        options={GENDERS}
+        value={f.gender}
+        onChange={set("gender")}
+      />
+      <TextArea
+        label="Note"
+        isOptional
+        placeholder="Pickup point, how long you'll wait…"
+        value={f.note}
+        onChange={set("note")}
+        rows={2}
+      />
+    </PostDialog>
+  );
+}

@@ -1,0 +1,229 @@
+"use client";
+
+// Dishari AI: ask about rules, fees and deadlines; each answer shows the document and page it came from.
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUp, FileText, RotateCcw } from "lucide-react";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Button } from "@astryxdesign/core/Button";
+import { LogoMark } from "@/components/landing/wordmark";
+import { FeaturePage } from "@/components/dashboard/feature-ui";
+import { useProfile } from "@/components/dashboard/profile-store";
+
+type Source = { doc: string; page: number; quote: string };
+type Message =
+  | { from: "you"; text: string }
+  | { from: "dishari"; text: string; source?: Source };
+
+// shortcut: illustrative answers for the suggested questions, not any real university's policy; replace with the Dishari API (answers from the university's own documents)
+const answers: Record<string, { text: string; source: Source }> = {
+  "What happens if I miss the course registration deadline?": {
+    text: "You can still register in the late registration week, with a late fee of ৳1,000. After that week you need your head of department's approval and a written application to the registrar.",
+    source: {
+      doc: "Undergraduate Handbook",
+      page: 18,
+      quote:
+        "Students who fail to register within the scheduled period may register during the late registration period on payment of a late fee.",
+    },
+  },
+  "How many credits can I take in one term?": {
+    text: "A regular load is 15 to 18 credits. You can take up to 21 with a CGPA of 3.50 or above and your advisor's approval. On academic probation the limit is 12.",
+    source: {
+      doc: "Undergraduate Handbook",
+      page: 21,
+      quote:
+        "The maximum load for a student on academic probation shall not exceed 12 credit hours.",
+    },
+  },
+  "How do I apply for a semester drop?": {
+    text: "Apply to the registrar with your advisor's and head of department's signatures before the end of week 9. Fees already paid for that term aren't refunded.",
+    source: {
+      doc: "Undergraduate Handbook",
+      page: 27,
+      quote:
+        "An application for semester drop must be submitted before the end of the ninth week of the term.",
+    },
+  },
+  "When is the last day to pay tuition fees?": {
+    text: "Term fees are due by the end of week 2. After that a late fee of ৳500 is added for each week, and you can't sit the term final until the fees are paid.",
+    source: {
+      doc: "Fee Schedule",
+      page: 2,
+      quote:
+        "A late fee shall be charged for each week of delay after the due date.",
+    },
+  },
+};
+const suggestions = Object.keys(answers);
+
+function reply(question: string): Message {
+  const hit = answers[question];
+  return hit
+    ? { from: "dishari", ...hit }
+    : {
+        from: "dishari",
+        text: "I can't answer that one yet. I only answer from your university's own documents, and they aren't connected here yet. Try one of the suggested questions.",
+      };
+}
+
+export function DishariPage() {
+  const { university } = useProfile();
+  const [thread, setThread] = useState<Message[]>([]);
+  const [question, setQuestion] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [thread.length, thinking]);
+
+  const ask = (e?: FormEvent, text = question) => {
+    e?.preventDefault();
+    const q = text.trim();
+    if (!q || thinking) return;
+    setThread((t) => [...t, { from: "you", text: q }]);
+    setQuestion("");
+    setThinking(true);
+    setTimeout(() => {
+      setThread((t) => [...t, reply(q)]);
+      setThinking(false);
+    }, 900);
+  };
+
+  return (
+    <FeaturePage
+      id="dishari"
+      title="Dishari AI"
+      description={`Ask about rules, fees and deadlines at ${university}. Every answer shows the page it came from.`}
+      action={
+        thread.length > 0 && (
+          <Button
+            label="New chat"
+            variant="secondary"
+            icon={<RotateCcw className="size-4" aria-hidden />}
+            onClick={() => setThread([])}
+            isDisabled={thinking}
+          />
+        )
+      }
+    >
+      <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-6">
+        {thread.length === 0 ? (
+          <div className="flex flex-col items-center gap-6 py-10 text-center">
+            <LogoMark className="size-14" />
+            <div className="flex flex-col gap-2">
+              <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-primary">
+                What do you want to know?
+              </h2>
+              <p className="mx-auto max-w-[30rem] text-[15px] leading-relaxed text-secondary">
+                Dishari reads {university}&rsquo;s handbook, academic calendar
+                and fee schedule, and quotes the passage behind each answer.
+              </p>
+            </div>
+            <div className="grid w-full gap-3 sm:grid-cols-2">
+              {suggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => ask(undefined, s)}
+                  className="rounded-2xl border border-border bg-surface px-4 py-3.5 text-left text-[15px] leading-snug text-primary transition-colors hover:border-accent-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <ol
+            className="flex flex-col gap-6 py-2"
+            aria-live="polite"
+            aria-busy={thinking}
+          >
+            {thread.map((m, i) =>
+              m.from === "you" ? (
+                <li
+                  key={i}
+                  className="ml-auto max-w-[85%] rounded-[22px] rounded-br-md bg-accent-bg px-5 py-3 text-[15px] font-medium text-on-accent"
+                >
+                  {m.text}
+                </li>
+              ) : (
+                <li key={i} className="flex gap-3.5">
+                  <LogoMark className="mt-0.5 size-7 shrink-0" />
+                  <div className="flex min-w-0 flex-col gap-3">
+                    <p className="text-pretty text-[16px] leading-relaxed text-primary">
+                      {m.text}
+                    </p>
+                    {m.source && (
+                      <blockquote className="flex flex-col gap-2.5 rounded-2xl bg-muted p-4">
+                        <p className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                          <span className="flex items-center gap-2 font-medium text-primary">
+                            <FileText
+                              className="size-4 text-secondary"
+                              strokeWidth={1.5}
+                              aria-hidden
+                            />
+                            {m.source.doc}
+                            <span className="font-normal text-secondary">
+                              · sample
+                            </span>
+                          </span>
+                          <span className="rounded-full bg-official/10 px-2.5 py-0.5 font-medium text-official">
+                            Page {m.source.page}
+                          </span>
+                        </p>
+                        <p className="text-[14px] leading-relaxed text-secondary">
+                          &ldquo;{m.source.quote}&rdquo;
+                        </p>
+                      </blockquote>
+                    )}
+                  </div>
+                </li>
+              ),
+            )}
+            {thinking && (
+              <li className="flex items-center gap-3.5">
+                <LogoMark className="size-7 shrink-0" />
+                <span className="flex gap-1" aria-label="Dishari is looking">
+                  {[0, 1, 2].map((d) => (
+                    <span
+                      key={d}
+                      className="size-1.5 rounded-full bg-secondary motion-safe:animate-bounce"
+                      style={{ animationDelay: `${d * 150}ms` }}
+                    />
+                  ))}
+                </span>
+              </li>
+            )}
+          </ol>
+        )}
+
+        {/* The question box stays at the bottom of the screen while the thread scrolls */}
+        <form
+          onSubmit={ask}
+          className="sticky bottom-4 mt-auto flex items-center gap-2 rounded-full border border-border bg-surface p-1.5 pl-2 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)]"
+        >
+          <div className="min-w-0 flex-1">
+            <TextInput
+              label="Your question"
+              isLabelHidden
+              placeholder="Ask about rules, fees or deadlines"
+              value={question}
+              onChange={setQuestion}
+              width="100%"
+              controlStyle={{ border: 0, boxShadow: "none" }}
+            />
+          </div>
+          <button
+            type="submit"
+            aria-label="Ask"
+            disabled={!question.trim() || thinking}
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-bg text-on-accent transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ArrowUp className="size-4" strokeWidth={2.25} />
+          </button>
+        </form>
+        <div ref={end} />
+      </div>
+    </FeaturePage>
+  );
+}
