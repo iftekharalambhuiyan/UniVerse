@@ -259,9 +259,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const Icon = step === "done" ? Check : step === "code" ? MailCheck : null;
 
   return (
-    <main className="auth-form grid min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid-cols-[minmax(0,5.5fr)_minmax(0,6.5fr)]">
-      {/* Brand side: Campus Blue with the network motif. Hidden on small screens, where the form is the page */}
-      <aside className="relative my-6 ml-8 mr-3 hidden flex-col justify-between gap-8 self-center overflow-hidden rounded-[1.75rem] bg-accent-bg p-8 text-on-accent lg:flex xl:ml-14">
+    <main className="auth-form min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid lg:place-items-center lg:p-8 xl:p-12">
+      <div className="grid min-h-svh w-full lg:min-h-0 lg:max-w-[1260px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch lg:gap-8 xl:gap-12">
+        {/* Brand side: Campus Blue with the network motif. Hidden on small screens, where the form is the page */}
+        <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden rounded-[1.75rem] bg-accent-bg p-10 text-on-accent lg:flex xl:p-11">
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.18)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:linear-gradient(200deg,black,transparent_65%)]"
@@ -327,7 +328,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       </aside>
 
       {/* Form side */}
-      <section className="flex min-h-svh flex-col px-5 py-4 sm:px-10">
+      <section className="flex min-h-svh flex-col px-5 py-4 sm:px-10 lg:min-h-[680px] lg:px-0 lg:py-2">
         <header className="flex items-center justify-between gap-4">
           <Link href="/" aria-label="UniVerse BD home" className="lg:invisible">
             <Wordmark className="text-[20px]" />
@@ -664,6 +665,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </div>
         <p className="text-center text-[13px] text-secondary">{g.note}</p>
       </section>
+      </div>
     </main>
   );
 }
