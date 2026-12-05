@@ -14,6 +14,7 @@ import {
   Bell,
   CalendarClock,
   Car,
+  UserPlus,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -173,9 +174,10 @@ export function Dashboard() {
   const [current, setCurrent] = useState("home");
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
-  const [notifOpen, setNotifOpen] = useState(false);
+  const [menu, setMenu] = useState<"requests" | "notifications" | null>(null);
   const [readIds, setReadIds] = useState<string[]>([]);
   const unread = NOTIFICATIONS.filter((n) => !readIds.includes(n.id)).length;
+  const reqCount = peerRequests.length;
   const firstName = profile.name.split(/\s+/)[0];
   const [hello, today] = useToday();
 
@@ -193,7 +195,7 @@ export function Dashboard() {
         className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
       >
         {/* Greeting */}
-        <header className="flex flex-wrap items-end justify-between gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <VStack gap={2}>
             <Text type="supporting" color="secondary">
               {today}
@@ -213,67 +215,130 @@ export function Dashboard() {
               </Text>
             </HStack>
           </VStack>
-          <div className="relative">
-            <button
-              type="button"
-              aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
-              aria-expanded={notifOpen}
-              onClick={() => setNotifOpen((o) => !o)}
-              className="relative grid size-10 place-items-center rounded-full border border-border bg-surface text-primary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <Bell className="size-5" aria-hidden />
-              {unread > 0 && (
-                <span className="absolute right-2 top-2 size-2 rounded-full bg-accent-bg ring-2 ring-surface" />
-              )}
-            </button>
-            {notifOpen && (
-              <div className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-border bg-surface p-4 shadow-lg">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold text-primary">
-                    Notifications
+          <div className="flex items-center gap-3">
+            {/* Requests received */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-label={`Requests received (${reqCount})`}
+                aria-expanded={menu === "requests"}
+                onClick={() =>
+                  setMenu((m) => (m === "requests" ? null : "requests"))
+                }
+                className="relative grid size-12 place-items-center rounded-full border border-border bg-surface text-primary shadow-xs transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <UserPlus className="size-6" aria-hidden />
+                {reqCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
+                    {reqCount}
                   </span>
-                  {unread > 0 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setReadIds(NOTIFICATIONS.map((n) => n.id))
-                      }
+                )}
+              </button>
+              {menu === "requests" && (
+                <div className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-border bg-surface p-4 shadow-lg">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="text-[14px] font-semibold text-primary">
+                      Requests received
+                    </span>
+                    <a
+                      href="/peers"
+                      onClick={() => setMenu(null)}
                       className="text-[12px] font-medium text-accent hover:underline"
                     >
-                      Mark all read
-                    </button>
-                  )}
-                </div>
-                <ul className="flex flex-col divide-y divide-border">
-                  {NOTIFICATIONS.map((n) => {
-                    const isRead = readIds.includes(n.id);
-                    return (
-                      <li key={n.id} className="py-2.5 first:pt-0 last:pb-0">
+                      Open Find Peers
+                    </a>
+                  </div>
+                  <ul className="flex flex-col divide-y divide-border">
+                    {peerRequests.map((r) => (
+                      <li key={r.id} className="py-2.5 first:pt-0 last:pb-0">
                         <a
-                          href={n.href}
-                          onClick={() => {
-                            setReadIds((ids) =>
-                              ids.includes(n.id) ? ids : [...ids, n.id],
-                            );
-                            setNotifOpen(false);
-                          }}
-                          className="flex flex-col gap-0.5 rounded-lg p-1 -m-1 transition-colors hover:bg-wash"
+                          href="/peers"
+                          onClick={() => setMenu(null)}
+                          className="-m-1 flex flex-col gap-0.5 rounded-lg p-1 transition-colors hover:bg-wash"
                         >
-                          <span
-                            className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
-                          >
-                            {n.title}
+                          <span className="text-[13px] font-medium leading-snug text-primary">
+                            {r.team} ({r.from})
                           </span>
                           <span className="text-[12px] text-secondary">
-                            {n.time}
+                            {r.need}
                           </span>
                         </a>
                       </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            {/* Notifications */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`}
+                aria-expanded={menu === "notifications"}
+                onClick={() =>
+                  setMenu((m) =>
+                    m === "notifications" ? null : "notifications",
+                  )
+                }
+                className="relative grid size-12 place-items-center rounded-full border border-border bg-surface text-primary shadow-xs transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <Bell className="size-6" aria-hidden />
+                {unread > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
+                    {unread}
+                  </span>
+                )}
+              </button>
+              {menu === "notifications" && (
+                <div className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-border bg-surface p-4 shadow-lg">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="text-[14px] font-semibold text-primary">
+                      Notifications
+                    </span>
+                    {unread > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReadIds(NOTIFICATIONS.map((n) => n.id))
+                        }
+                        className="text-[12px] font-medium text-accent hover:underline"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <ul className="flex flex-col divide-y divide-border">
+                    {NOTIFICATIONS.map((n) => {
+                      const isRead = readIds.includes(n.id);
+                      return (
+                        <li key={n.id} className="py-2.5 first:pt-0 last:pb-0">
+                          <a
+                            href={n.href}
+                            onClick={() => {
+                              setReadIds((ids) =>
+                                ids.includes(n.id) ? ids : [...ids, n.id],
+                              );
+                              setMenu(null);
+                            }}
+                            className="-m-1 flex flex-col gap-0.5 rounded-lg p-1 transition-colors hover:bg-wash"
+                          >
+                            <span
+                              className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                            >
+                              {n.title}
+                            </span>
+                            <span className="text-[12px] text-secondary">
+                              {n.time}
+                            </span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
