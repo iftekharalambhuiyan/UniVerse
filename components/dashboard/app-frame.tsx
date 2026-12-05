@@ -34,7 +34,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { ToastViewport } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
 import { Wordmark } from "@/components/landing/wordmark";
-import { clearProfile, useProfile } from "@/components/dashboard/profile-store";
+import { clearProfile } from "@/components/dashboard/profile-store";
 import { useColorMode } from "@/components/theme-mode";
 import { useStored } from "@/components/dashboard/local-store";
 import { initialPeers } from "@/components/dashboard/samples";
@@ -132,7 +132,6 @@ export function AppFrame({
   onDashboard?: boolean;
   children: ReactNode;
 }) {
-  const profile = useProfile();
   const { isDark, toggle } = useColorMode();
   const [peers] = useStored("peers", initialPeers);
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
@@ -146,7 +145,7 @@ export function AppFrame({
       }}
       header={
         <div
-          className={`flex w-full ${isCollapsed ? "flex-col items-center gap-2 py-1" : "flex-col gap-0.5 px-2 py-1.5"}`}
+          className={`flex w-full ${isCollapsed ? "flex-col items-center gap-2 pt-3 pb-1" : "items-center gap-1.5 px-2 pt-3 pb-1"}`}
         >
           {isCollapsed ? (
             <>
@@ -155,7 +154,7 @@ export function AppFrame({
               </SideNavCollapseButton>
               <NextLink
                 href="/"
-                aria-label={`UniVerse BD home, ${profile.university}`}
+                aria-label="UniVerse BD home"
                 className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span className="grid size-8 place-items-center rounded-lg bg-accent-bg text-[15px] font-bold text-white">
@@ -165,22 +164,17 @@ export function AppFrame({
             </>
           ) : (
             <>
-              <div className="flex items-center gap-1.5">
-                {/* The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text */}
-                <NextLink
-                  href="/"
-                  aria-label={`UniVerse BD home, ${profile.university}`}
-                  className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <Wordmark className="text-[20px]" />
-                </NextLink>
-                <SideNavCollapseButton label="Collapse sidebar">
-                  <Menu className="size-4" aria-hidden />
-                </SideNavCollapseButton>
-              </div>
-              <span className="pl-[2.1rem] text-[13px] text-secondary">
-                {profile.university}
-              </span>
+              {/* The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text */}
+              <NextLink
+                href="/"
+                aria-label="UniVerse BD home"
+                className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <Wordmark className="text-[20px]" />
+              </NextLink>
+              <SideNavCollapseButton label="Collapse sidebar">
+                <Menu className="size-4" aria-hidden />
+              </SideNavCollapseButton>
             </>
           )}
         </div>
