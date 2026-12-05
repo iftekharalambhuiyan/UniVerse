@@ -1,7 +1,7 @@
 "use client";
 
-// Plans: Free, Student Plus and Club. Safety and verification are never paid features; plans add room
-// (more listings, more requests, unlimited Dishari) and tools for student organisations.
+// Plans: Free, Student Plus, Recruiter and University. Safety and verification are never paid features;
+// plans add room for students, hiring tools for recruiters, and campus-wide tools for universities.
 import { useState } from "react";
 import { Check, Minus } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -18,7 +18,7 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { FeaturePage, Meta, taka } from "@/components/dashboard/feature-ui";
 
 type Billing = "monthly" | "yearly";
-type PlanId = "free" | "plus" | "club";
+type PlanId = "free" | "plus" | "recruiter" | "university";
 
 const plans: {
   id: PlanId;
@@ -56,17 +56,31 @@ const plans: {
     ],
   },
   {
-    id: "club",
-    name: "Club & Society",
-    for: "For student clubs, societies and organising teams.",
-    monthly: 499,
-    yearly: 4990,
+    id: "recruiter",
+    name: "Recruiter",
+    for: "For startups, companies and labs hiring verified students.",
+    monthly: 2999,
+    yearly: 29990,
     points: [
-      "Everything in Student Plus for up to 5 organisers",
-      "A verified club page with the Official badge",
-      "Post events to your whole campus",
-      "Recruit members and volunteers through Find Peers",
-      "See how many students your posts reach",
+      "Verified employer badge on all Job Board listings",
+      "Post unlimited full-time, part-time and remote roles",
+      "Search candidates by university, department and skills",
+      "Featured job placement and applicant tracking",
+      "Up to 5 recruiter seats for your hiring team",
+    ],
+  },
+  {
+    id: "university",
+    name: "University",
+    for: "For registrars, student affairs and campus administrations.",
+    monthly: 9999,
+    yearly: 99990,
+    points: [
+      "Official Campus Space with verified university badge",
+      "Custom Dishari AI trained on your handbooks and notices",
+      "Campus-wide academic calendar and deadline sync",
+      "Moderation queue, ID review console and audit logs",
+      "Unlimited department and faculty admin seats",
     ],
   },
 ];
@@ -75,61 +89,87 @@ type Row = {
   feature: string;
   free: string | boolean;
   plus: string | boolean;
-  club: string | boolean;
+  recruiter: string | boolean;
+  university: string | boolean;
 };
 const comparison: Row[] = [
-  { feature: "Verified student account", free: true, plus: true, club: true },
+  {
+    feature: "Verified account",
+    free: true,
+    plus: true,
+    recruiter: true,
+    university: true,
+  },
   {
     feature: "Campus Space, Commute, Lost & Found",
     free: true,
     plus: true,
-    club: true,
+    recruiter: false,
+    university: true,
   },
   {
-    feature: "Accommodation listings at a time",
-    free: "2",
+    feature: "Accommodation & Marketplace listings",
+    free: "2 / 5",
     plus: "Unlimited",
-    club: "Unlimited",
-  },
-  {
-    feature: "Marketplace listings at a time",
-    free: "5",
-    plus: "Unlimited",
-    club: "Unlimited",
-  },
-  { feature: "Listing boost", free: false, plus: "1 a week", club: "3 a week" },
-  {
-    feature: "Find Peers connection requests",
-    free: "10 a week",
-    plus: "Unlimited",
-    club: "Unlimited",
-  },
-  {
-    feature: "See who viewed your profile",
-    free: false,
-    plus: true,
-    club: true,
+    recruiter: "—",
+    university: "—",
   },
   {
     feature: "Dishari AI questions",
     free: "10 a day",
     plus: "Unlimited",
-    club: "Unlimited",
+    recruiter: "Unlimited",
+    university: "Custom KB",
   },
   {
-    feature: "Ride alerts for your route",
-    free: false,
-    plus: true,
-    club: true,
+    feature: "Find Peers & candidate search",
+    free: "10 / week",
+    plus: "Unlimited",
+    recruiter: "Full search",
+    university: "Campus-wide",
   },
   {
-    feature: "Club page with Official badge",
+    feature: "Job Board postings",
+    free: "Apply only",
+    plus: "Apply + priority",
+    recruiter: "Unlimited",
+    university: "Campus board",
+  },
+  {
+    feature: "Verified employer / official badge",
     free: false,
     plus: false,
-    club: true,
+    recruiter: true,
+    university: true,
   },
-  { feature: "Campus-wide event posts", free: false, plus: false, club: true },
-  { feature: "Organiser seats", free: "1", plus: "1", club: "5" },
+  {
+    feature: "Applicant tracking & shortlisting",
+    free: false,
+    plus: false,
+    recruiter: true,
+    university: false,
+  },
+  {
+    feature: "Custom Dishari document ingestion",
+    free: false,
+    plus: false,
+    recruiter: false,
+    university: true,
+  },
+  {
+    feature: "Academic calendar & deadline sync",
+    free: false,
+    plus: false,
+    recruiter: false,
+    university: true,
+  },
+  {
+    feature: "Team / admin seats",
+    free: "1",
+    plus: "1",
+    recruiter: "5",
+    university: "Unlimited",
+  },
 ];
 
 function Cell({ value }: { value: string | boolean }) {
@@ -163,7 +203,7 @@ export function PlansPage() {
         </SegmentedControl>
       }
     >
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
+      <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
         {plans.map((p) => {
           const price = billing === "monthly" ? p.monthly : p.yearly;
           const featured = p.id === "plus";
@@ -269,9 +309,14 @@ export function PlansPage() {
                 renderCell: (r) => <Cell value={r.plus} />,
               },
               {
-                key: "club",
-                header: "Club & Society",
-                renderCell: (r) => <Cell value={r.club} />,
+                key: "recruiter",
+                header: "Recruiter",
+                renderCell: (r) => <Cell value={r.recruiter} />,
+              },
+              {
+                key: "university",
+                header: "University",
+                renderCell: (r) => <Cell value={r.university} />,
               },
             ]}
           />
