@@ -195,6 +195,7 @@ export function AppFrame({
             icon={LogOut}
             href="/auth/sign-in"
             onClick={clearProfile}
+            className="!text-red-600 dark:!text-red-400 [&_*]:!text-red-600 dark:[&_*]:!text-red-400"
           />
         </VStack>
       }
