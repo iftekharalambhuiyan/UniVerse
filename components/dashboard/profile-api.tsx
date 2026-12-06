@@ -166,7 +166,7 @@ export function ApiProfileForm() {
       (e) => setError(e.status === 401 ? "Sign in to edit your profile." : e.message),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [demoBase.username, demoBase.name, demoBase.university, demoBase.department, demoBase.year]);
   if (!me || !f) return <Text type="supporting" color="secondary">{error || "Loading your profile…"}</Text>;
 
   const p = f.profile;

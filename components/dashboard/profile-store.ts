@@ -5,24 +5,41 @@ import {
   type DemoProfile,
 } from "@/components/dashboard/demo-data";
 
-// shortcut: the signed-up profile lives in sessionStorage (never the password) so the dashboard can greet you
-// without a backend; once the API exists, read it from the session instead.
+// shortcut: the signed-up/signed-in profile lives in localStorage (never the password) so the dashboard can greet you
+// without a backend across reloads and tabs; once the API exists, read it from the session instead.
 const KEY = "universe:profile";
 
 export function saveProfile(profile: DemoProfile) {
-  sessionStorage.setItem(KEY, JSON.stringify(profile));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(profile));
+    sessionStorage.setItem(KEY, JSON.stringify(profile));
+  } catch {}
   dispatchEvent(new Event(KEY));
 }
 
 export function clearProfile() {
-  sessionStorage.removeItem(KEY);
+  try {
+    localStorage.removeItem(KEY);
+    sessionStorage.removeItem(KEY);
+  } catch {}
+  dispatchEvent(new Event(KEY));
 }
 
 const subscribe = (onChange: () => void) => {
   addEventListener(KEY, onChange);
-  return () => removeEventListener(KEY, onChange);
+  addEventListener("storage", onChange);
+  return () => {
+    removeEventListener(KEY, onChange);
+    removeEventListener("storage", onChange);
+  };
 };
-const read = () => sessionStorage.getItem(KEY);
+const read = () => {
+  try {
+    return localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+};
 
 /** Who you are: the signed-in account (what Settings edits) when there is one, else the profile saved at sign-up, else the sample */
 export function useProfile(): DemoProfile {
