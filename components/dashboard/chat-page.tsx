@@ -12,12 +12,14 @@ import { AppFrame } from "@/components/dashboard/app-frame";
 import { Empty } from "@/components/dashboard/feature-ui";
 import {
   DEMO_CHATS_EVENT,
-  readDemoThreads,
+  getThreadMessages,
+  readDemoMessages,
   useChats,
-  writeDemoThreads,
+  writeDemoMessages,
   type Chat,
 } from "@/components/dashboard/use-chats";
 import { students } from "@/components/dashboard/samples";
+import { useProfile } from "@/components/dashboard/profile-store";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 import { api } from "@/lib/api";
@@ -34,6 +36,7 @@ const clock = (iso: string) => {
 };
 
 function Conversation({ username, onBack }: { username: string; onBack: () => void }) {
+  const profile = useProfile();
   const [thread, setThread] = useState<Thread | null>(null);
   const [error, setError] = useState("");
   // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
@@ -74,7 +77,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
             if (payload.type === "message" && payload.body) {
               const incoming: Message = {
                 id: payload.id ?? Date.now(),
-                mine: false,
+                mine: payload.from?.toLowerCase() === profile.username.toLowerCase(),
                 body: payload.body,
                 createdAt: payload.createdAt ?? new Date().toISOString(),
               };
@@ -106,8 +109,9 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
     if (isDemo && typeof BroadcastChannel !== "undefined") {
       setLiveMode("channel");
       const sync = () => {
-        const threads = readDemoThreads();
-        setThread((t) => (t ? { ...t, messages: threads[username] ?? [] } : t));
+        setThread((t) =>
+          t ? { ...t, messages: getThreadMessages(profile.username, username) } : t,
+        );
       };
       const ch = new BroadcastChannel("universe:chat-ws");
       ch.onmessage = sync;
@@ -120,13 +124,22 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
       };
     }
     setLiveMode("polling");
-  }, [username]);
+  }, [username, profile.username]);
 
   // Load the history once, then ask only for what came after the last message every 3 seconds
   useEffect(() => {
     if (isDemo) {
-      const s = students.find((x) => x.username === username);
-      const threads = readDemoThreads();
+      const uLower = username.toLowerCase();
+      const s =
+        uLower === "tanvir_01"
+          ? {
+              username: "tanvir_01",
+              name: "Tanvir Ahmed",
+              university: "BUET",
+              department: "Computer Science and Engineering (CSE)",
+              year: "2nd year",
+            }
+          : students.find((x) => x.username.toLowerCase() === uLower);
       setThread({
         person: s
           ? {
@@ -143,7 +156,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
               department: "Student",
               year: "",
             },
-        messages: threads[username] ?? [],
+        messages: getThreadMessages(profile.username, username),
       });
       return;
     }
@@ -180,19 +193,26 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
     const body = text.trim();
     if (!body || sending) return;
     if (isDemo) {
-      const m: Message = {
-        id: Date.now(),
-        mine: true,
-        body,
-        createdAt: new Date().toISOString(),
-      };
-      const threads = readDemoThreads();
-      const nextMsgs = [...(threads[username] ?? []), m];
-      writeDemoThreads({ ...threads, [username]: nextMsgs });
+      const now = new Date().toISOString();
+      const id = Date.now();
+      const all = readDemoMessages();
+      writeDemoMessages([
+        ...all,
+        { id, from: profile.username, to: username, body, createdAt: now },
+      ]);
       if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: "message", to: username, body }));
+        wsRef.current.send(
+          JSON.stringify({ type: "message", from: profile.username, to: username, body }),
+        );
       }
-      setThread((t) => (t ? { ...t, messages: nextMsgs } : t));
+      setThread((t) =>
+        t
+          ? {
+              ...t,
+              messages: [...t.messages, { id, mine: true, body, createdAt: now }],
+            }
+          : t,
+      );
       setText("");
       return;
     }
