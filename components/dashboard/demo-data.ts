@@ -27,13 +27,6 @@ export const spacePosts = [
     time: "35 min ago",
   },
   {
-    from: "Nafisa Rahman",
-    official: false,
-    kind: "Notes",
-    title: "Shared lecture notes for Data Structures, weeks 6 to 8",
-    time: "2 h ago",
-  },
-  {
     from: "Class representative",
     official: false,
     kind: "Class update",

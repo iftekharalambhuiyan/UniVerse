@@ -19,7 +19,7 @@ type Feature = {
 const features: Feature[] = [
   {
     icon: MessagesSquare,
-    name: "Campus Spaces",
+    name: "Spaces",
     does: "Your department and batch in one place: notices, class updates and shared notes.",
   },
   {
@@ -52,13 +52,13 @@ const features: Feature[] = [
 /** Static 3 by 2 grid on the ink panel */
 export function FeatureGrid({ heading }: { heading: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-14 px-6 sm:px-10 lg:px-16">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-5 sm:gap-14 sm:px-10 lg:px-16">
       {heading}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {features.map((f) => (
           <li
             key={f.name}
-            className="flex min-h-[16rem] flex-col justify-between gap-10 rounded-[28px] bg-on-ink/[0.045] p-7 ring-1 ring-on-ink/[0.08] transition-colors duration-200 hover:bg-on-ink/[0.07]"
+            className="flex flex-col justify-between gap-6 rounded-[24px] bg-on-ink/[0.045] p-5 ring-1 sm:min-h-[16rem] sm:gap-10 sm:rounded-[28px] sm:p-7 ring-on-ink/[0.08] transition-colors duration-200 hover:bg-on-ink/[0.07]"
           >
             <div>
               <span className="grid size-12 place-items-center rounded-2xl bg-ink-accent/15 text-ink-accent">
@@ -66,7 +66,7 @@ export function FeatureGrid({ heading }: { heading: ReactNode }) {
               </span>
             </div>
             <div className="flex flex-col gap-3">
-              <h3 className="text-[1.5rem] font-semibold leading-tight tracking-[-0.025em] text-on-ink">
+              <h3 className="text-[1.25rem] font-semibold leading-tight tracking-[-0.025em] text-on-ink sm:text-[1.5rem]">
                 {f.name}
               </h3>
               <p className="text-pretty text-[15px] leading-relaxed text-on-ink-muted">

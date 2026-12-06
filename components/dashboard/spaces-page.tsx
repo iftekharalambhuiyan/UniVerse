@@ -1,6 +1,7 @@
 "use client";
 
-// Campus Spaces: university, department, and batch announcements, class updates, notes, and resources.
+// Spaces: university, department, and batch announcements, class updates, and resources.
+import { photoOf } from "@/lib/people";
 import { useState } from "react";
 import {
   Bookmark,
@@ -32,12 +33,12 @@ import {
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { DiscoverSpaces } from "@/components/dashboard/spaces-discover";
 
 const SCOPES = ["All", "University", "Department", "Batch"] as const;
 const KINDS = [
   "All",
   "Notice",
-  "Notes",
   "Class update",
   "Event",
   "Resource",
@@ -69,17 +70,6 @@ const INITIAL_POSTS: SpacePost[] = [
     title: "CSE 205 class test moved to Thursday, 10:00 in Room 302",
     body: "Bring your scientific calculator (non-programmable). Syllabus covers chapters 1 to 4.",
     time: "35 min ago",
-  },
-  {
-    id: "sp2",
-    scope: "Batch",
-    kind: "Notes",
-    from: "Nafisa Rahman",
-    official: false,
-    university: "BUET",
-    title: "Shared lecture notes for Data Structures, weeks 6 to 8",
-    body: "Includes AVL tree rotations, heapify dry runs, and solved tutorial problems from last term.",
-    time: "2 h ago",
   },
   {
     id: "sp3",
@@ -149,6 +139,7 @@ export function SpacesPage() {
   const [helpful, setHelpful] = useStored<string[]>("spaces-helpful", []);
   const [saved, setSaved] = useStored<string[]>("spaces-saved", []);
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<"posts" | "discover">("posts");
 
   const myIds = new Set(mine.map((p) => p.id));
   const all = [...mine, ...INITIAL_POSTS];
@@ -169,10 +160,10 @@ export function SpacesPage() {
   return (
     <FeaturePage
       id="spaces"
-      title="Campus Space"
+      title="Spaces"
       description={`Official notices, class updates, and shared resources for ${profile.university} · ${profile.department.replace(/\s*\(.*\)$/, "")}.`}
       action={
-        <Button
+        view === "discover" ? undefined : <Button
           label="Post"
           variant="primary"
           icon={<Plus className="size-4" />}
@@ -181,6 +172,11 @@ export function SpacesPage() {
       }
     >
       <VStack gap={4}>
+        <TabList value={view} onChange={(v) => setView(v as "posts" | "discover")} hasDivider>
+          <Tab value="posts" label="Announcements" />
+          <Tab value="discover" label="Discover spaces" />
+        </TabList>
+        {view === "discover" ? <DiscoverSpaces /> : <>
         <TabList
           value={scope}
           onChange={(v) => setScope(v as (typeof SCOPES)[number])}
@@ -206,8 +202,8 @@ export function SpacesPage() {
         </TabList>
 
         <SearchBox
-          label="Search Campus Space"
-          placeholder="Search notices, courses, notes or events…"
+          label="Search Spaces"
+          placeholder="Search notices, courses or events…"
           value={q}
           onChange={setQ}
         />
@@ -225,7 +221,7 @@ export function SpacesPage() {
                     <VStack gap={3}>
                       <HStack hAlign="between" vAlign="start" gap={3}>
                         <HStack gap={2} vAlign="center">
-                          <Avatar name={p.from} size="md" />
+                          <Avatar name={p.from} src={photoOf(p.from)} size="md" />
                           <VStack gap={0}>
                             <Text type="body">{p.from}</Text>
                             <Meta>
@@ -302,6 +298,7 @@ export function SpacesPage() {
             body="Try another space, category, or search term."
           />
         )}
+        </>}
       </VStack>
 
       <NewSpacePostDialog
@@ -369,7 +366,7 @@ function NewSpacePostDialog({
     <PostDialog
       isOpen={open}
       onOpenChange={onOpenChange}
-      title="Post to Campus Space"
+      title="Post to Spaces"
       subtitle={`Visible to verified ${university} students in this space.`}
       submitLabel="Publish post"
       onSubmit={submit}
@@ -383,7 +380,7 @@ function NewSpacePostDialog({
         />
         <Selector
           label="Category"
-          options={["Notice", "Notes", "Class update", "Event", "Resource"]}
+          options={["Notice", "Class update", "Event", "Resource"]}
           value={f.kind}
           onChange={(v) => set("kind")(v ?? "Class update")}
         />

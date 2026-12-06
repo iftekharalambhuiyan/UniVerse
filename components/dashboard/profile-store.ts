@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { useMe } from "@/components/dashboard/use-me";
 import {
   sampleProfile,
   type DemoProfile,
@@ -23,13 +24,14 @@ const subscribe = (onChange: () => void) => {
 };
 const read = () => sessionStorage.getItem(KEY);
 
-/** The profile saved at sign-up in this tab, or the sample one */
+/** Who you are: the signed-in account (what Settings edits) when there is one, else the profile saved at sign-up, else the sample */
 export function useProfile(): DemoProfile {
   const raw = useSyncExternalStore(subscribe, read, () => null);
-  if (!raw) return sampleProfile;
+  const me = useMe();
+  let saved: Partial<DemoProfile> = {};
   try {
-    return { ...sampleProfile, ...(JSON.parse(raw) as Partial<DemoProfile>) };
-  } catch {
-    return sampleProfile;
-  }
+    if (raw) saved = JSON.parse(raw);
+  } catch {}
+  const account = me ? { name: me.name, username: me.username, university: me.university, department: me.department, year: me.year } : {};
+  return { ...sampleProfile, ...saved, ...account };
 }

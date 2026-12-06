@@ -1,6 +1,9 @@
 "use client";
 
 // Marketplace: buy and sell between verified students. Search, category filter, condition and sort.
+import { useRouter } from "next/navigation";
+import { photoOf, usernameOf } from "@/lib/people";
+import { isDemo } from "@/lib/auth";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -95,7 +98,7 @@ export function MarketplacePage() {
   const [condition, setCondition] = useState("any");
   const [sort, setSort] = useState("new");
   const [mine, setMine] = useStored<Product[]>("market-mine", []);
-  const [asked, setAsked] = useStored<string[]>("market-asked", []);
+  const router = useRouter();
   const [open, setOpen] = useState<Product | null>(null);
   const [selling, setSelling] = useState(false);
   const myIds = new Set(mine.map((m) => m.id));
@@ -244,7 +247,7 @@ export function MarketplacePage() {
               </HStack>
               <Text type="body">{open.description}</Text>
               <HStack gap={3} vAlign="center">
-                <Avatar name={open.by} size="md" />
+                <Avatar name={open.by} src={photoOf(open.by)} size="md" />
                 <VStack gap={0}>
                   <Text type="body">{open.by}</Text>
                   <Meta>
@@ -264,17 +267,16 @@ export function MarketplacePage() {
                       showToast({ body: "Marked as sold and taken down." });
                     }}
                   />
-                ) : asked.includes(open.id) ? (
-                  <Button label="Message sent" variant="secondary" isDisabled />
                 ) : (
                   <Button
                     label="Message seller"
                     variant="primary"
                     onClick={() => {
-                      setAsked((a) => [...a, open.id]);
-                      showToast({
-                        body: `${open.by.split(" ")[0]} will see your message. Meet on campus to hand over.`,
-                      });
+                      // Opens a chat with the seller; the first message about this item is already written, ready to send
+                      if (isDemo)
+                        return showToast({ body: `Messages open when the API is connected. ${open.by.split(" ")[0]} would get your message about this item.` });
+                      const about = `Hi ${open.by.split(" ")[0]}, I'm interested in your "${open.title}" (${open.category} · ${open.condition} · ${taka(open.price)}${open.negotiable ? ", negotiable" : ""}). Is it still available?`;
+                      router.push(`/chat?with=${encodeURIComponent(usernameOf(open.by))}&about=${encodeURIComponent(about)}`);
                     }}
                   />
                 )}

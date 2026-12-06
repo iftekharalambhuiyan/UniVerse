@@ -25,6 +25,7 @@ import {
   MIN_PASSWORD,
   checkProfile,
   isDemo,
+  hasDemoLogin,
   DEMO_LOGIN,
   requestCode,
   signIn,
@@ -259,7 +260,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const Icon = step === "done" ? Check : step === "code" ? MailCheck : null;
 
   return (
-    <main className="auth-form min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid lg:place-items-center lg:p-8 xl:p-12">
+    <main className="auth-form min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid lg:place-items-center lg:p-8">
       <div className="grid min-h-svh w-full lg:min-h-0 lg:max-w-[1260px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch lg:gap-8 xl:gap-12">
         {/* Brand side: Campus Blue with the network motif. Hidden on small screens, where the form is the page */}
         <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden rounded-[1.75rem] bg-accent-bg p-10 text-on-accent lg:flex xl:p-11">
@@ -344,10 +345,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </div>
         </header>
 
-        <div className="grid flex-1 place-items-center py-10">
+        <div className="grid flex-1 place-items-center py-10 lg:py-4">
           <div
             key={step}
-            className={`flex w-full flex-col gap-7 motion-safe:animate-[reveal_480ms_var(--ease-out)_both] ${mode === "sign-up" && step === "form" ? "max-w-[600px]" : "max-w-[400px]"}`}
+            className={`flex w-full flex-col gap-7 motion-safe:animate-[reveal_480ms_var(--ease-out)_both] ${mode === "sign-up" && step === "form" ? "max-w-[600px] lg:max-w-[680px]" : "max-w-[400px] lg:max-w-[480px]"} lg:rounded-[1.75rem] lg:border lg:border-primary/50 lg:p-8`}
           >
             <VStack gap={2} hAlign="center">
               {Icon && (
@@ -619,7 +620,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                         </Text>
                       </VStack>
                     )}
-                    {isDemo && mode === "sign-in" && (
+                    {hasDemoLogin && mode === "sign-in" && (
                       <>
                         <span className="flex items-center gap-3 text-[12px] text-secondary">
                           <span aria-hidden className="h-px flex-1 bg-border" />

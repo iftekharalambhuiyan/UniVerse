@@ -1,6 +1,9 @@
 "use client";
 
 // Accommodation: seats, rooms, flats and hostels on offer, and students looking for a place by type and area.
+import { useRouter } from "next/navigation";
+import { photoOf, usernameOf } from "@/lib/people";
+import { isDemo } from "@/lib/auth";
 import { useState } from "react";
 import { BedDouble, MapPin, Plus, Search } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -78,35 +81,20 @@ function PlacePhoto({ listing }: { listing: Listing }) {
   );
 }
 
-function AskButton({
-  id,
-  label,
-  by,
-}: {
-  id: string;
-  label: string;
-  by: string;
-}) {
-  const [asked, setAsked] = useStored<string[]>("accommodation-asked", []);
+/** Opens a chat with whoever posted it, with the first message already written about the post (you read it, add to it, send it) */
+function AskButton({ label, by, about }: { label: string; by: string; about: string }) {
+  const router = useRouter();
   const showToast = useToast();
-  return asked.includes(id) ? (
-    <Button
-      label="Sent · Undo"
-      size="sm"
-      variant="secondary"
-      onClick={() => setAsked((a) => a.filter((x) => x !== id))}
-    />
-  ) : (
+  return (
     <Button
       label={label}
       size="sm"
       variant="primary"
-      onClick={() => {
-        setAsked((a) => [...a, id]);
-        showToast({
-          body: `${by.split(" ")[0]} will see your message. Your phone number stays hidden.`,
-        });
-      }}
+      onClick={() =>
+        isDemo
+          ? showToast({ body: `Messages open when the API is connected. ${by.split(" ")[0]} would get your message about this post.` })
+          : router.push(`/chat?with=${encodeURIComponent(usernameOf(by))}&about=${encodeURIComponent(about)}`)
+      }
     />
   );
 }
@@ -252,7 +240,7 @@ export function AccommodationPage() {
                         wrap="wrap"
                       >
                         <HStack gap={2} vAlign="center">
-                          <Avatar name={l.by} size="sm" />
+                          <Avatar name={l.by} src={photoOf(l.by)} size="sm" />
                           <Meta>
                             {l.by} · {l.time}
                           </Meta>
@@ -270,7 +258,11 @@ export function AccommodationPage() {
                             }
                           />
                         ) : (
-                          <AskButton id={l.id} label="Ask about it" by={l.by} />
+                          <AskButton
+                            label="Ask about it"
+                            by={l.by}
+                            about={`Hi ${l.by.split(" ")[0]}, I'm interested in your listing "${l.title}" (${l.type} · ৳${l.rent.toLocaleString()}/month · ${l.area}, ${l.distance} from ${l.near}). Is it still available?`}
+                          />
                         )}
                       </HStack>
                     </VStack>
@@ -293,7 +285,7 @@ export function AccommodationPage() {
                   <VStack gap={3}>
                     <HStack hAlign="between" vAlign="start" gap={3}>
                       <HStack gap={3} vAlign="center">
-                        <Avatar name={w.by} size="md" />
+                        <Avatar name={w.by} src={photoOf(w.by)} size="md" />
                         <VStack gap={0}>
                           <Text type="body">{w.by}</Text>
                           <Meta>
@@ -343,7 +335,11 @@ export function AccommodationPage() {
                           }
                         />
                       ) : (
-                        <AskButton id={w.id} label="I have a place" by={w.by} />
+                        <AskButton
+                          label="I have a place"
+                          by={w.by}
+                          about={`Hi ${w.by.split(" ")[0]}, I saw your post looking for a ${w.type.toLowerCase()} in ${w.areas} (budget ৳${w.budget.toLocaleString()}/month, from ${w.moveIn}). I may have a place that suits you.`}
+                        />
                       )}
                     </HStack>
                   </VStack>

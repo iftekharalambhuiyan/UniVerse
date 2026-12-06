@@ -2,22 +2,25 @@
 
 // Settings, following the Astryx settings template: one scrolling page, each section a title and
 // explanation beside its controls. Profile saves on demand; preferences apply as soon as they change.
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { BadgeCheck } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
-import { Card } from "@astryxdesign/core/Card";
-import { Heading, Text } from "@astryxdesign/core/Text";
+import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@astryxdesign/core/SegmentedControl";
 import { useToast } from "@astryxdesign/core/Toast";
+import { SettingRow, SettingsCard, Rows } from "@/components/dashboard/settings-ui";
+import { useStored } from "@/components/dashboard/local-store";
+import { useMe } from "@/components/dashboard/use-me";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import {
   clearProfile,
@@ -25,17 +28,20 @@ import {
   useProfile,
 } from "@/components/dashboard/profile-store";
 import {
+  pullSettings,
   useSettings,
   type NotifyKey,
   type Settings as Prefs,
 } from "@/components/dashboard/settings-store";
 import { departments, YEARS } from "@/components/auth/departments";
 import { universities } from "@/components/landing/universities";
-import { MIN_PASSWORD, USERNAME } from "@/lib/auth";
+import { api, ApiFail, signOut } from "@/lib/api";
+import { isDemo, MIN_PASSWORD, USERNAME } from "@/lib/auth";
+import { ApiProfileForm } from "@/components/dashboard/profile-api";
 
 const sections = [
   { id: "profile", label: "Profile" },
-  { id: "security", label: "Password" },
+  { id: "security", label: "Security" },
   { id: "privacy", label: "Privacy" },
   { id: "notifications", label: "Notifications" },
   { id: "appearance", label: "Appearance" },
@@ -69,40 +75,17 @@ const notifications: { key: NotifyKey; label: string; description: string }[] =
       label: "Deadline reminders",
       description: "Two days before a date in your academic calendar",
     },
+    {
+      key: "messages",
+      label: "New chat messages",
+      description: "When someone writes to you in Messages",
+    },
+    {
+      key: "requests",
+      label: "Connection requests",
+      description: "When a student asks to connect with you",
+    },
   ];
-
-/** One settings section: what it is on the left, its controls on the right */
-function Section({
-  id,
-  title,
-  description,
-  children,
-}: {
-  id: string;
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-title`}
-      className="grid scroll-mt-6 gap-x-10 gap-y-4 py-8 first:pt-2 lg:grid-cols-[15rem_minmax(0,1fr)]"
-    >
-      <VStack gap={1}>
-        <span id={`${id}-title`}>
-          <Heading level={3} accessibilityLevel={2}>
-            {title}
-          </Heading>
-        </span>
-        <Text type="supporting" color="secondary">
-          {description}
-        </Text>
-      </VStack>
-      <div className="min-w-0 max-w-[560px]">{children}</div>
-    </section>
-  );
-}
 
 function ProfileForm() {
   const profile = useProfile();
@@ -193,34 +176,31 @@ function ProfileForm() {
             onChange={set("year")}
           />
         </div>
+        {changed && (
         <HStack gap={2}>
+          <Button type="submit" label="Save profile" variant="primary" />
           <Button
-            type="submit"
-            label="Save profile"
-            variant="primary"
-            isDisabled={!changed}
+            label="Discard changes"
+            variant="ghost"
+            onClick={() => {
+              setF(profile);
+              setErrors({});
+            }}
           />
-          {changed && (
-            <Button
-              label="Discard changes"
-              variant="ghost"
-              onClick={() => {
-                setF(profile);
-                setErrors({});
-              }}
-            />
-          )}
         </HStack>
+        )}
       </VStack>
     </form>
   );
 }
+
 
 function PasswordForm() {
   const showToast = useToast();
   const empty = { current: "", next: "", confirm: "" };
   const [f, setF] = useState(empty);
   const [errors, setErrors] = useState<Partial<typeof empty>>({});
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof empty) => (v: string) => {
     setF((p) => ({ ...p, [k]: v }));
     setErrors((e) => ({ ...e, [k]: undefined }));
@@ -228,7 +208,7 @@ function PasswordForm() {
   const status = (k: keyof typeof empty) =>
     errors[k] ? { type: "error" as const, message: errors[k] } : undefined;
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     const found: Partial<typeof empty> = {};
     if (!f.current) found.current = "Enter your current password.";
@@ -239,11 +219,23 @@ function PasswordForm() {
     if (f.confirm !== f.next) found.confirm = "The passwords don't match.";
     setErrors(found);
     if (Object.keys(found).length) return;
-    // shortcut: there is no change-password endpoint yet, so a valid form is only checked, never sent
-    setF(empty);
-    showToast({
-      body: "Password changes open when the API is connected. Nothing was sent.",
-    });
+    if (isDemo) {
+      setF(empty);
+      showToast({ body: "Password changes open when the API is connected. Nothing was sent." });
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("/auth/password", { method: "POST", body: { current: f.current, next: f.next } });
+      setF(empty);
+      showToast({ body: "Password changed. Your other devices were signed out." });
+    } catch (err) {
+      const msg = (err as Error).message;
+      if (err instanceof ApiFail && err.status === 403) setErrors({ current: msg });
+      else showToast({ body: msg });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -277,10 +269,69 @@ function PasswordForm() {
           />
         </div>
         <HStack>
-          <Button type="submit" label="Change password" variant="secondary" />
+          <Button type="submit" label="Change password" variant="primary" isDisabled={busy} />
         </HStack>
       </VStack>
     </form>
+  );
+}
+
+function DeleteAccount() {
+  const showToast = useToast();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await api("/me", { method: "DELETE", body: { password } });
+      clearProfile();
+      // full page load: drops everything the old account left in memory
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      location.href = "/";
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Button
+        label="Delete account"
+        variant="destructive"
+        onClick={() =>
+          isDemo
+            ? showToast({ body: "Deleting accounts opens when the API is connected. Nothing was deleted." })
+            : setOpen(true)
+        }
+      />
+      <Dialog isOpen={open} onOpenChange={setOpen} width={460}>
+        <DialogHeader title="Delete your account?" subtitle="This can't be undone." onOpenChange={() => setOpen(false)} />
+        <VStack gap={4}>
+          <Text type="body">
+            Your profile, photo, CV, posts, messages and connections are removed for good. Enter your password to confirm.
+          </Text>
+          <TextInput
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(v) => {
+              setPassword(v);
+              setError("");
+            }}
+            autoComplete="current-password"
+            status={error ? { type: "error", message: error } : undefined}
+          />
+          <HStack gap={2} hAlign="end">
+            <Button label="Cancel" variant="ghost" onClick={() => setOpen(false)} />
+            <Button label="Delete my account" variant="destructive" onClick={remove} isDisabled={!password || busy} />
+          </HStack>
+        </VStack>
+      </Dialog>
+    </>
   );
 }
 
@@ -288,14 +339,30 @@ type SectionId = (typeof sections)[number]["id"];
 
 export function SettingsPage() {
   const profile = useProfile();
+  const me = useMe();
   const [prefs, update] = useSettings();
+  const [collapsed, setCollapsed] = useStored("sidenav-collapsed", false);
   const showToast = useToast();
-  const [active, setActive] = useState<SectionId>("profile");
+  const [picked, setPicked] = useState<SectionId | null>(null);
+  const urlTab = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(location.search).get("tab"),
+    () => null,
+  );
+  const active: SectionId = picked ?? (sections.find((s) => s.id === urlTab)?.id ?? "profile");
+  const setActive = setPicked;
+  useEffect(() => {
+    pullSettings();
+  }, []);
+
+  const toggle = (label: string, description: string, value: boolean, onChange: (v: boolean) => void) => (
+    <Switch label={label} description={description} value={value} onChange={onChange} labelPosition="start" labelSpacing="spread" />
+  );
 
   return (
     <AppFrame selected="settings">
-      <div className="flex w-full max-w-[1040px] flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <header className="flex flex-col gap-4 pb-4">
+      <div className={`flex w-full flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 max-w-[1440px]`}>
+        <header className="flex flex-col gap-4">
           <VStack gap={1}>
             <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
               Settings
@@ -317,121 +384,118 @@ export function SettingsPage() {
           </nav>
         </header>
 
-        <Card padding={6} width="100%">
-          {active === "profile" && (
-            <Section
-              id="profile"
-              title="Profile"
-              description="How other students see you in Campus Space, Find Peers and ride groups."
-            >
+        {active === "profile" &&
+          (isDemo ? (
+            <SettingsCard title="Profile" description="How other students see you in Spaces, Find Peers and ride groups.">
               {/* key: a save elsewhere (another tab) restarts the form from the new profile */}
               <ProfileForm key={JSON.stringify(profile)} />
-            </Section>
-          )}
-          {active === "security" && (
-            <Section
-              id="security"
-              title="Password"
-              description="Use one you don't use anywhere else. We never ask for it by email."
-            >
+            </SettingsCard>
+          ) : (
+            <ApiProfileForm />
+          ))}
+
+        {active === "security" && (
+          <>
+            <SettingsCard title="Change password" description="Use one you don't use anywhere else. We never ask for it by email.">
               <PasswordForm />
-            </Section>
-          )}
-          {active === "privacy" && (
-            <Section
-              id="privacy"
-              title="Privacy"
-              description="Your phone number and address are never shown to anyone, whatever you choose here."
-            >
-              <VStack gap={5}>
-                <RadioList
-                  label="Who can see your profile"
-                  value={prefs.visibility}
-                  onChange={(v) =>
-                    update({ visibility: v as Prefs["visibility"] })
-                  }
-                >
-                  <RadioListItem
-                    value="department"
-                    label="Your department"
-                    description={`${profile.department.replace(/\s*\(.*\)$/, "")} students at ${profile.university}`}
+            </SettingsCard>
+            <SettingsCard title="Sign-in details" description="What you use to sign in, and how your account is verified.">
+              <Rows>
+                <SettingRow label="Email" description="Your verified student email. It can't be changed here.">
+                  <Text type="body">{me?.email ?? "your university email"}</Text>
+                </SettingRow>
+                <SettingRow label="Verification" description="Verified when you entered the code we emailed you.">
+                  <Badge variant="success" label="Verified student" icon={<BadgeCheck className="size-3.5" />} />
+                </SettingRow>
+                <SettingRow label="Sign out everywhere" description="Ends every session, including this one. Changing your password does this to other devices too.">
+                  <Button
+                    label="Sign out of all devices"
+                    variant="secondary"
+                    onClick={async () => {
+                      if (isDemo) return showToast({ body: "Sessions open when the API is connected." });
+                      await api("/auth/sign-out-all", { method: "POST" }).catch(() => {});
+                      clearProfile();
+                      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                      location.href = "/auth/sign-in";
+                    }}
                   />
-                  <RadioListItem
-                    value="university"
-                    label="Your university"
-                    description={`Every verified ${profile.university} student`}
-                  />
-                  <RadioListItem
-                    value="everyone"
-                    label="All verified students"
-                    description="Students at every university on UniVerse"
-                  />
-                </RadioList>
-                <Switch
-                  label="Show me in Find Peers"
-                  description="Teams looking for your skills can send you requests"
-                  value={prefs.inFindPeers}
-                  onChange={(v) => update({ inFindPeers: v })}
-                  labelPosition="start"
-                  labelSpacing="spread"
+                </SettingRow>
+              </Rows>
+            </SettingsCard>
+          </>
+        )}
+
+        {active === "privacy" && (
+          <>
+            <SettingsCard title="Who can see your profile" description="Your phone number and address are never shown to anyone, whatever you choose here.">
+              <RadioList
+                label="Profile visibility"
+                isLabelHidden
+                value={prefs.visibility}
+                onChange={(v) => update({ visibility: v as Prefs["visibility"] })}
+              >
+                <RadioListItem
+                  value="department"
+                  label="Your department"
+                  description={`${profile.department.replace(/\s*\(.*\)$/, "")} students at ${profile.university}`}
                 />
-                <Switch
-                  label="Show my department and year on posts"
-                  description="Otherwise posts show only your name and university"
-                  value={prefs.showDepartment}
-                  onChange={(v) => update({ showDepartment: v })}
-                  labelPosition="start"
-                  labelSpacing="spread"
+                <RadioListItem
+                  value="university"
+                  label="Your university"
+                  description={`Every verified ${profile.university} student`}
                 />
-              </VStack>
-            </Section>
-          )}
-          {active === "notifications" && (
-            <Section
-              id="notifications"
-              title="Notifications"
-              description="Choose what reaches you. Account and security emails always do."
-            >
-              <VStack gap={5}>
+                <RadioListItem
+                  value="everyone"
+                  label="All verified students"
+                  description="Students at every university on UniVerse"
+                />
+              </RadioList>
+            </SettingsCard>
+            <SettingsCard title="Finding you" description="Choose how easily other students can find and contact you.">
+              <Rows>
+                {toggle("Show me in Find Peers", "Teams looking for your skills can find you and send requests", prefs.inFindPeers, (v) => update({ inFindPeers: v }))}
+                {toggle("Allow students to message me", "Turn off and nobody can start a chat with you; chats you already have stay", prefs.allowMessages, (v) => update({ allowMessages: v }))}
+                {toggle("Show my department and year on posts", "Otherwise posts show only your name and university", prefs.showDepartment, (v) => update({ showDepartment: v }))}
+              </Rows>
+            </SettingsCard>
+            <SettingsCard title="Your CV" description="Private by default. Only you can open it until you share it.">
+              <SettingRow label="CV sharing" description="Upload a CV and choose who can download it from your profile.">
+                <Button label="Open profile settings" variant="secondary" onClick={() => setActive("profile")} />
+              </SettingRow>
+            </SettingsCard>
+          </>
+        )}
+
+        {active === "notifications" && (
+          <>
+            <SettingsCard title="Activity" description="Choose what reaches you. Account and security emails always do.">
+              <Rows>
                 {notifications.map((n) => (
-                  <Switch
-                    key={n.key}
-                    label={n.label}
-                    description={n.description}
-                    value={prefs.notify[n.key]}
-                    onChange={(v) =>
-                      update({ notify: { ...prefs.notify, [n.key]: v } })
-                    }
-                    labelPosition="start"
-                    labelSpacing="spread"
-                  />
+                  <div key={n.key}>
+                    {toggle(n.label, n.description, prefs.notify[n.key], (v) => update({ notify: { ...prefs.notify, [n.key]: v } }))}
+                  </div>
                 ))}
-                <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
-                  <VStack gap={0.5}>
-                    <Text type="body">Email summary</Text>
-                    <Text type="supporting" color="secondary">
-                      What you missed, in one email
-                    </Text>
-                  </VStack>
-                  <SegmentedControl
-                    label="Email summary"
-                    value={prefs.digest}
-                    onChange={(v) => update({ digest: v as Prefs["digest"] })}
-                  >
-                    <SegmentedControlItem value="off" label="Off" />
-                    <SegmentedControlItem value="daily" label="Daily" />
-                    <SegmentedControlItem value="weekly" label="Weekly" />
-                  </SegmentedControl>
-                </HStack>
-              </VStack>
-            </Section>
-          )}
-          {active === "appearance" && (
-            <Section
-              id="appearance"
-              title="Appearance"
-              description="System follows your device's light or dark setting."
-            >
+              </Rows>
+            </SettingsCard>
+            <SettingsCard title="Email summary" description="What you missed, in one email, instead of one email each time.">
+              <SettingRow label="How often">
+                <SegmentedControl
+                  label="Email summary"
+                  value={prefs.digest}
+                  onChange={(v) => update({ digest: v as Prefs["digest"] })}
+                >
+                  <SegmentedControlItem value="off" label="Off" />
+                  <SegmentedControlItem value="daily" label="Daily" />
+                  <SegmentedControlItem value="weekly" label="Weekly" />
+                </SegmentedControl>
+              </SettingRow>
+            </SettingsCard>
+          </>
+        )}
+
+        {active === "appearance" && (
+          <>
+            <SettingsCard title="Theme" description="System follows your device's light or dark setting.">
               <SegmentedControl
                 label="Theme"
                 value={prefs.theme}
@@ -441,49 +505,43 @@ export function SettingsPage() {
                 <SegmentedControlItem value="light" label="Light" />
                 <SegmentedControlItem value="dark" label="Dark" />
               </SegmentedControl>
-            </Section>
-          )}
-          {active === "account" && (
-            <Section
-              id="account"
-              title="Account"
-              description="Signing out keeps everything. Deleting removes your profile, posts and listings for good."
-            >
-              <VStack gap={4}>
-                <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
-                  <VStack gap={0.5}>
-                    <Text type="body">Sign out</Text>
-                    <Text type="supporting" color="secondary">
-                      On this device
-                    </Text>
-                  </VStack>
-                  <Button
-                    label="Sign out"
-                    href="/auth/sign-in"
-                    onClick={clearProfile}
-                  />
-                </HStack>
-                <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
-                  <VStack gap={0.5}>
-                    <Text type="body">Delete account</Text>
-                    <Text type="supporting" color="secondary">
-                      This can&apos;t be undone
-                    </Text>
-                  </VStack>
-                  <Button
-                    label="Delete account"
-                    variant="destructive"
-                    onClick={() =>
-                      showToast({
-                        body: "Deleting accounts opens when the API is connected. Nothing was deleted.",
-                      })
-                    }
-                  />
-                </HStack>
-              </VStack>
-            </Section>
-          )}
-        </Card>
+            </SettingsCard>
+            <SettingsCard title="Layout" description="How much room the navigation takes.">
+              {toggle("Collapse the sidebar", "Shows icons only; hover or open it to see the names", collapsed, setCollapsed)}
+            </SettingsCard>
+          </>
+        )}
+
+        {active === "account" && (
+          <>
+            <SettingsCard title="Your data" description="Everything UniVerse stores about you, in one file.">
+              <SettingRow label="Download my data" description="Your profile, posts, messages and connections as JSON. Photo and CV are listed, not included.">
+                {isDemo ? (
+                  <Button label="Download" variant="secondary" onClick={() => showToast({ body: "Downloads open when the API is connected." })} />
+                ) : (
+                  <Button label="Download" variant="secondary" href={`${process.env.NEXT_PUBLIC_API_URL}/me/export`} />
+                )}
+              </SettingRow>
+            </SettingsCard>
+            <SettingsCard title="Session" description="Signing out keeps everything.">
+              <SettingRow label="Sign out" description="On this device">
+                <Button
+                  label="Sign out"
+                  href="/auth/sign-in"
+                  onClick={() => {
+                    clearProfile();
+                    signOut();
+                  }}
+                />
+              </SettingRow>
+            </SettingsCard>
+            <SettingsCard title="Delete account" description="Removes your profile, posts, messages and listings for good." tone="danger">
+              <SettingRow label="Delete my account" description="You will be asked for your password.">
+                <DeleteAccount />
+              </SettingRow>
+            </SettingsCard>
+          </>
+        )}
       </div>
     </AppFrame>
   );

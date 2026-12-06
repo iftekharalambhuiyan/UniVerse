@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
-import { Wordmark } from "@/components/landing/wordmark";
 import { PillLink } from "@/components/landing/pill-link";
 import { SiteNav } from "@/components/landing/site-nav";
 import { CampusMap } from "@/components/landing/campus-map";
@@ -25,7 +24,6 @@ import { CompanionDemo } from "@/components/landing/companion-demo";
 import { Faq } from "@/components/landing/faq";
 
 const SIGN_UP = "/auth/sign-up";
-const JOIN = "Join with your university email";
 
 // Order in the hero's one entrance (see .reveal in globals.css)
 const step = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -50,33 +48,29 @@ const dishariTraits: [LucideIcon, string, string][] = [
 
 const footerLinks = [
   {
-    title: "Product",
+    title: "Study",
     links: [
-      ["Home", "#home"],
-      ["Features", "#features"],
-      ["Why UniVerse", "#why"],
-      ["How it works", "#how-it-works"],
-      ["Dishari AI", "#dishari"],
-      ["FAQ", "#faq"],
+      ["Spaces", "/spaces"],
+      ["Deadlines", "/deadlines"],
+      ["Find Peers", "/peers"],
+      ["Dishari AI", "/dishari"],
     ],
   },
   {
-    title: "Campus life",
+    title: "Around campus",
     links: [
       ["Commute", "/commute"],
       ["Accommodation", "/accommodation"],
-      ["Find Peers", "/peers"],
       ["Marketplace", "/marketplace"],
       ["Lost & Found", "/lost-found"],
-      ["Job Board", "/jobs"],
     ],
   },
   {
-    title: "Account",
+    title: "Get started",
     links: [
-      ["Join", SIGN_UP],
-      ["Sign in", "/auth/sign-in"],
+      ["Job Board", "/jobs"],
       ["Plans", "/plans"],
+      ["Sign in", "/auth/sign-in"],
     ],
   },
 ] as const;
@@ -159,11 +153,11 @@ export default function Home() {
       <main>
         {/* Hero: no frame, the orbit is the picture */}
         <section id="home" className="overflow-hidden">
-          <div className="mx-auto grid min-h-[calc(100svh-4.5rem)] w-full max-w-[1200px] items-center gap-12 px-6 pb-16 pt-10 lg:grid-cols-2 lg:gap-12 lg:px-16 lg:py-12">
+          <div className="mx-auto grid min-h-[calc(100svh-4.5rem)] w-full max-w-[1200px] items-center gap-12 px-6 pb-10 sm:px-6 sm:pb-16 pt-14 sm:pt-10 lg:grid-cols-2 lg:gap-12 lg:px-16 lg:py-12">
             <div className="flex flex-col gap-10">
-              <div className="flex flex-col gap-7">
+              <div className="flex flex-col gap-10 sm:gap-7 max-sm:items-center max-sm:text-center">
                 <Heading
-                  className="hero-title text-[clamp(2.5rem,4.1vw,4.5rem)] leading-[1.04]"
+                  className="hero-title text-[clamp(2.5rem,4.1vw,4.5rem)] leading-[1.14] sm:leading-[1.04]"
                   level={1}
                   type="display-1"
                 >
@@ -175,26 +169,13 @@ export default function Home() {
                   />
                 </Heading>
                 <p
-                  className="reveal max-w-[46ch] text-pretty text-base leading-[1.7] font-normal text-secondary sm:text-[17px]"
+                  className="reveal flex max-w-[46ch] flex-col items-start gap-3 max-sm:items-center text-pretty text-base leading-[1.6] font-normal text-secondary sm:text-[17px]"
                   style={step(9)}
                 >
                   <FeaturePill />
-                  for students at every university{" "}
-                  <span className="inline-flex items-center whitespace-nowrap">
-                    in{" "}
-                    <svg
-                      viewBox="0 0 20 12"
-                      role="img"
-                      aria-label="Bangladesh"
-                      className="ml-1.5 inline-block h-[0.85em] w-[1.42em] shrink-0 rounded-[2px] ring-1 ring-black/10 dark:ring-white/15"
-                    >
-                      <rect width="20" height="12" fill="#006A4E" />
-                      <circle cx="9" cy="6" r="4" fill="#F42A41" />
-                    </svg>
-                  </span>
                 </p>
               </div>
-              <div className="reveal" style={step(10)}>
+              <div className="reveal max-sm:hidden" style={step(10)}>
                 <ScrollDownCta />
               </div>
             </div>
@@ -208,7 +189,7 @@ export default function Home() {
         </section>
 
         {/* Every campus: static logo wall */}
-        <section className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-8 px-6 pb-24 sm:px-10 lg:px-16">
+        <section className="mx-auto flex w-full max-w-[1200px] flex-col items-center gap-8 px-6 pb-14 sm:pb-24 sm:px-10 lg:px-16">
           <p className="text-sm font-medium text-secondary">
             For students at every university in Bangladesh
           </p>
@@ -218,7 +199,7 @@ export default function Home() {
         {/* Features: navy band, two drifting rows */}
         <section
           data-grow
-          className="mx-3 overflow-hidden rounded-[2rem] bg-ink py-28 sm:mx-8 lg:mx-20 xl:mx-32 lg:py-36"
+          className="mx-3 overflow-hidden rounded-[2rem] bg-ink py-16 sm:mx-8 lg:mx-20 xl:mx-32 sm:py-28 lg:py-36"
         >
           <FeatureGrid
             heading={
@@ -234,7 +215,7 @@ export default function Home() {
         </section>
 
         {/* Verification: steps */}
-        <Section className="flex flex-col gap-16 py-28 lg:py-40">
+        <Section className="flex flex-col gap-10 py-16 sm:gap-16 sm:py-28 lg:py-40">
           <SectionHead
             id="how-it-works"
             title="Only real students get in"
@@ -246,7 +227,7 @@ export default function Home() {
         {/* Dishari AI: tinted panel, intro and traits beside a chat window */}
         <Section
           band
-          className="grid items-center gap-14 py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20 lg:py-28"
+          className="grid items-center gap-10 py-14 sm:gap-14 sm:py-20 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20 lg:py-28"
         >
           <div className="flex flex-col gap-10">
             <SectionHead
@@ -321,14 +302,13 @@ export default function Home() {
         className="mx-3 mb-3 mt-3 overflow-hidden rounded-[2rem] bg-body sm:mx-8 lg:mx-20 xl:mx-32"
       >
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-14 px-6 pt-16 sm:px-10 lg:px-16 lg:pt-20">
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-16">
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
             <div className="flex flex-col items-start gap-6">
-              <Wordmark className="text-2xl" />
               <p className="max-w-[34ch] text-pretty leading-relaxed text-secondary">
-                A verified network for university students in Bangladesh. Free
-                for students, and joining takes about a minute.
+                Real students, real campuses. Sign up with your university
+                email and everything on UniVerse opens up, free.
               </p>
-              <PillLink href={SIGN_UP}>{JOIN}</PillLink>
+              <PillLink href={SIGN_UP}>Create your account</PillLink>
             </div>
             <nav
               aria-label="Footer"

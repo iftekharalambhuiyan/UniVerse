@@ -2,7 +2,7 @@
 
 // Light/dark for the whole site. The choice (System, Light or Dark) is the "theme" preference from Settings;
 // the toggle flips between light and dark from whatever is showing now.
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
 import { Theme } from "@astryxdesign/core/theme";
@@ -19,6 +19,16 @@ const subscribeDevice = (onChange: () => void) => {
 /** Root Theme in the mode the student chose */
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const [{ theme }] = useSettings();
+  // While hydrating, the saved choice isn't readable yet (the store reports System), and Theme then clears the
+  // light/dark mark the inline script put on <html>, which flashes the device's dark mode. Put it back before paint.
+  // This effect runs after Theme's own (children first), so it has the last word.
+  useLayoutEffect(() => {
+    if (theme !== "system") return;
+    try {
+      const t = JSON.parse(localStorage.getItem("universe:settings") || "{}").theme;
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch {}
+  }, [theme]);
   return (
     <Theme theme={themes[defaultThemeSlug]} mode={theme}>
       {children}

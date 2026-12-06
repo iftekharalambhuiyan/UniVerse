@@ -6,3 +6,4 @@ export const metadata: Metadata = { title: "Deadlines · UniVerse BD" };
 export default function Page() {
   return <DeadlinesPage />;
 }
+

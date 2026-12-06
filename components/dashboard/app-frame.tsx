@@ -2,23 +2,26 @@
 
 // The signed-in frame shared by the dashboard and settings: Astryx AppShell + SideNav, toasts,
 // and the light/dark switch.
-import type { ReactNode } from "react";
+import { forwardRef, type ReactNode } from "react";
 import {
   BedDouble,
   Briefcase,
   CalendarClock,
+  CalendarDays,
+  NotebookPen,
+  Share2,
   Car,
+  Gem,
   House,
   LogOut,
   Menu,
   Moon,
   Sun,
-  Megaphone,
-  Gem,
+  LayoutGrid,
+  Newspaper,
   PackageSearch,
   Settings,
   ShoppingBag,
-  Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -35,9 +38,37 @@ import { ToastViewport } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
 import { Wordmark } from "@/components/landing/wordmark";
 import { clearProfile } from "@/components/dashboard/profile-store";
+import { signOut } from "@/lib/api";
 import { useColorMode } from "@/components/theme-mode";
 import { useStored } from "@/components/dashboard/local-store";
-import { initialPeers } from "@/components/dashboard/samples";
+import { clearMe } from "@/components/dashboard/use-me";
+import { usePeers } from "@/components/dashboard/use-peers";
+
+/** The same icon in a colour of its own (the selected item keeps the plain icon, white on blue) */
+const tint = (Icon: LucideIcon, color: string): LucideIcon => {
+  const T = forwardRef<SVGSVGElement, React.ComponentProps<LucideIcon>>((props, ref) => (
+    <Icon ref={ref} {...props} className={`${props.className ?? ""} ${color}`} />
+  ));
+  T.displayName = "TintedIcon";
+  return T as LucideIcon;
+};
+// Full class names, so Tailwind finds them
+const COLORS: Record<string, string> = {
+  home: "text-sky-500",
+  feed: "text-lime-500",
+  space: "text-orange-500",
+  deadlines: "text-rose-500",
+  routine: "text-violet-500",
+  notes: "text-amber-500",
+  "shared-notes": "text-teal-500",
+  commute: "text-emerald-500",
+  accommodation: "text-pink-500",
+  peers: "text-blue-500",
+  market: "text-fuchsia-500",
+  "lost-found": "text-yellow-500",
+  jobs: "text-indigo-500",
+  plans: "text-cyan-500",
+};
 
 // "page" items open their own page; the rest are sections of the dashboard
 const nav: {
@@ -47,20 +78,42 @@ const nav: {
   section: string;
   page?: string;
 }[] = [
-  { id: "home", label: "Home", icon: House, section: "You" },
+  { id: "home", label: "Home", icon: House, section: "Overview" },
+  { id: "feed", label: "Feed", icon: Newspaper, section: "Overview", page: "/feed" },
   {
     id: "space",
-    label: "Campus Space",
-    icon: Megaphone,
-    section: "You",
+    label: "Spaces",
+    icon: LayoutGrid,
+    section: "Overview",
     page: "/spaces",
   },
   {
     id: "deadlines",
     label: "Deadlines",
     icon: CalendarClock,
-    section: "You",
+    section: "Overview",
     page: "/deadlines",
+  },
+  {
+    id: "routine",
+    label: "My Routine",
+    icon: CalendarDays,
+    section: "Study",
+    page: "/routine",
+  },
+  {
+    id: "notes",
+    label: "My Notes",
+    icon: NotebookPen,
+    section: "Study",
+    page: "/notes",
+  },
+  {
+    id: "shared-notes",
+    label: "Shared Notes",
+    icon: Share2,
+    section: "Study",
+    page: "/shared-notes",
   },
   {
     id: "commute",
@@ -104,21 +157,14 @@ const nav: {
     section: "Campus life",
     page: "/jobs",
   },
-  {
-    id: "dishari",
-    label: "Dishari AI",
-    icon: Sparkles,
-    section: "Help",
-    page: "/dishari",
-  },
-  {
-    id: "plans",
-    label: "Plans",
-    icon: Gem,
-    section: "Account",
-    page: "/plans",
-  },
+  { id: "plans", label: "Plans", icon: Gem, section: "Account", page: "/plans" },
 ];
+
+const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));
+
+const SUN = tint(Sun, "text-yellow-500");
+const MOON = tint(Moon, "text-indigo-400");
+const SETTINGS = tint(Settings, "text-slate-400");
 
 export function AppFrame({
   selected,
@@ -133,7 +179,7 @@ export function AppFrame({
   children: ReactNode;
 }) {
   const { isDark, toggle } = useColorMode();
-  const [peers] = useStored("peers", initialPeers);
+  const [peers] = usePeers();
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
 
   const sideNav = (
@@ -145,7 +191,7 @@ export function AppFrame({
       }}
       header={
         <div
-          className={`flex w-full ${isCollapsed ? "flex-col items-center gap-2 pt-3 pb-1" : "items-center gap-1.5 px-2 pt-3 pb-1"}`}
+          className={`flex w-full ${isCollapsed ? "flex-col items-center gap-2 pt-6 pb-1" : "items-center gap-1.5 px-2 pt-6 pb-1"}`}
         >
           {isCollapsed ? (
             <>
@@ -180,15 +226,16 @@ export function AppFrame({
         </div>
       }
       footer={
+        <div className="pb-10">
         <VStack gap={1}>
           <SideNavItem
             label={isDark ? "Light mode" : "Dark mode"}
-            icon={isDark ? Sun : Moon}
+            icon={isDark ? SUN : MOON}
             onClick={toggle}
           />
           <SideNavItem
             label="Settings"
-            icon={Settings}
+            icon={SETTINGS}
             href="/settings"
             isSelected={selected === "settings"}
           />
@@ -196,13 +243,18 @@ export function AppFrame({
             label="Sign out"
             icon={LogOut}
             href="/auth/sign-in"
-            onClick={clearProfile}
+            onClick={() => {
+              clearProfile();
+              clearMe();
+              signOut();
+            }}
             className="!text-red-600 dark:!text-red-400 [&_*]:!text-red-600 dark:[&_*]:!text-red-400"
           />
         </VStack>
+        </div>
       }
     >
-      {["You", "Campus life", "Help", "Account"].map((section) => (
+      {["Overview", "Study", "Campus life", "Account"].map((section) => (
         <SideNavSection key={section} title={section}>
           {nav
             .filter((n) => n.section === section)
@@ -210,7 +262,7 @@ export function AppFrame({
               <SideNavItem
                 key={n.id}
                 label={n.label}
-                icon={n.icon}
+                icon={selected === n.id ? n.icon : (COLORED[n.id] ?? n.icon)}
                 href={n.page ?? `${onDashboard ? "" : "/dashboard"}#${n.id}`}
                 isSelected={selected === n.id}
                 onClick={n.page ? undefined : () => onSelect?.(n.id)}
@@ -232,7 +284,8 @@ export function AppFrame({
   return (
     <AppShell sideNav={sideNav} variant="wash">
       <ToastViewport />
-      {children}
+      {/* centred, so the space beside the content is the same on the side-panel side and on the far right */}
+      <div className="flex w-full justify-center">{children}</div>
     </AppShell>
   );
 }

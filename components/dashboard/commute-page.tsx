@@ -1,6 +1,7 @@
 "use client";
 
 // Commute: regular groups looking for members, and one-off "leaving at" rides. Ask to join, or post your own.
+import { photoOf } from "@/lib/people";
 import { useState } from "react";
 import { ArrowRight, Clock, Plus, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -13,6 +14,7 @@ import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -28,6 +30,8 @@ import {
   errorOf,
   usePaged,
 } from "@/components/dashboard/feature-ui";
+import { ProfileDialog } from "@/components/dashboard/profile-dialog";
+import { RouteDialog, type RouteInfo } from "@/components/dashboard/route-dialog";
 import { useStored } from "@/components/dashboard/local-store";
 import { useProfile } from "@/components/dashboard/profile-store";
 import {
@@ -56,7 +60,16 @@ function Route({ from, to }: { from: string; to: string }) {
   );
 }
 
-function JoinButton({
+function JoinButton(props: { id: string; label: string; isMine: boolean; onRemove: () => void; onDetails: () => void }) {
+  return (
+    <HStack gap={2}>
+      <Button label="Details" size="sm" variant="secondary" onClick={props.onDetails} />
+      <JoinAction {...props} />
+    </HStack>
+  );
+}
+
+function JoinAction({
   id,
   label,
   isMine,
@@ -66,6 +79,7 @@ function JoinButton({
   label: string;
   isMine: boolean;
   onRemove: () => void;
+  onDetails?: () => void;
 }) {
   const [asked, setAsked] = useStored<string[]>("commute-asked", []);
   const showToast = useToast();
@@ -111,6 +125,8 @@ export function CommutePage() {
     { groups: [], rides: [] },
   );
   const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState<RouteInfo | null>(null);
+  const [person, setPerson] = useState<string | null>(null);
 
   const fitsWho = (g: Gender) =>
     who === "Everyone" || g === who || g === "Anyone";
@@ -200,10 +216,10 @@ export function CommutePage() {
                         wrap="wrap"
                       >
                         <HStack gap={3} vAlign="center">
-                          {g.members.length > 0 && (
+                          {g.members.length > 0 && (!g.hideMembers || myIds.has(g.id)) && (
                             <span className="flex -space-x-2">
                               {g.members.slice(0, 4).map((m) => (
-                                <Avatar key={m} name={m} size="sm" />
+                                <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
                               ))}
                             </span>
                           )}
@@ -219,6 +235,13 @@ export function CommutePage() {
                         </HStack>
                         <JoinButton
                           id={g.id}
+                          onDetails={() =>
+                            setDetail({
+                              from: g.from, to: g.to, note: g.note,
+                              rows: [["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
+                              people: { title: `Members (${g.members.length})`, names: g.members, hidden: !!g.hideMembers && !myIds.has(g.id) },
+                            })
+                          }
                           label="Ask to join"
                           isMine={myIds.has(g.id)}
                           onRemove={() =>
@@ -274,7 +297,7 @@ export function CommutePage() {
                       wrap="wrap"
                     >
                       <HStack gap={3} vAlign="center">
-                        <Avatar name={r.by} size="md" />
+                        <Avatar name={r.by} src={photoOf(r.by)} size="md" />
                         <VStack gap={0}>
                           <Text type="supporting">
                             {r.by} · {r.university}
@@ -286,6 +309,13 @@ export function CommutePage() {
                       </HStack>
                       <JoinButton
                         id={r.id}
+                        onDetails={() =>
+                          setDetail({
+                            from: r.from, to: r.to, note: r.note,
+                            rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", r.cost], ["Who", r.gender], ["University", r.university]],
+                            people: { title: "Posted by", names: [r.by] },
+                          })
+                        }
                         label="Join this ride"
                         isMine={myIds.has(r.id)}
                         onRemove={() =>
@@ -310,6 +340,8 @@ export function CommutePage() {
         )}
       </VStack>
 
+      {detail && <RouteDialog info={detail} onClose={() => setDetail(null)} onPerson={setPerson} />}
+      {person && <ProfileDialog name={person} onClose={() => setPerson(null)} />}
       <RideDialog
         isOpen={open}
         onOpenChange={setOpen}
@@ -358,6 +390,7 @@ function RideDialog({
     note: "",
   };
   const [f, setF] = useState(empty);
+  const [showMembers, setShowMembers] = useState(true); // visible to everyone unless the creator turns it off
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof empty) => (v: string | null) => {
     setF((p) => ({ ...p, [k]: v ?? "" }));
@@ -397,6 +430,7 @@ function RideDialog({
           university,
           gender,
           note,
+          ...(showMembers ? {} : { hideMembers: true }),
         },
       });
     else
@@ -417,6 +451,7 @@ function RideDialog({
         },
       });
     setF(empty);
+    setShowMembers(true);
     showToast({ body: "Posted. Students on your route can now ask to join." });
     return true;
   };
@@ -524,6 +559,14 @@ function RideDialog({
         onChange={set("note")}
         rows={2}
       />
+      {isGroup && (
+        <Switch
+          label="Show members to everyone"
+          description="Anyone can see who is in the group and open their profile. Turn off to keep it private."
+          value={showMembers}
+          onChange={setShowMembers}
+        />
+      )}
     </PostDialog>
   );
 }

@@ -6,3 +6,4 @@ export const metadata: Metadata = { title: "Job Board · UniVerse BD" };
 export default function Page() {
   return <JobsPage />;
 }
+

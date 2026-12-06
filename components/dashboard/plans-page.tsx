@@ -35,7 +35,7 @@ const plans: {
     monthly: 0,
     yearly: 0,
     points: [
-      "Campus Space, Commute and Lost & Found",
+      "Spaces, Commute and Lost & Found",
       "2 accommodation and 5 marketplace listings at a time",
       "10 connection requests a week in Find Peers",
       "10 Dishari AI questions a day",
@@ -76,7 +76,7 @@ const plans: {
     monthly: 9999,
     yearly: 99990,
     points: [
-      "Official Campus Space with verified university badge",
+      "Official Spaces with verified university badge",
       "Custom Dishari AI trained on your handbooks and notices",
       "Campus-wide academic calendar and deadline sync",
       "Moderation queue, ID review console and audit logs",
@@ -101,7 +101,7 @@ const comparison: Row[] = [
     university: true,
   },
   {
-    feature: "Campus Space, Commute, Lost & Found",
+    feature: "Spaces, Commute, Lost & Found",
     free: true,
     plus: true,
     recruiter: false,
@@ -193,11 +193,7 @@ export function PlansPage() {
       title="Plans"
       description="Verification, safety and the core of every feature are free for every student, always."
       action={
-        <SegmentedControl
-          label="Billing"
-          value={billing}
-          onChange={(v) => setBilling(v as Billing)}
-        >
+        <SegmentedControl label="Billing" value={billing} onChange={(v) => setBilling(v as Billing)}>
           <SegmentedControlItem value="monthly" label="Monthly" />
           <SegmentedControlItem value="yearly" label="Yearly · 2 months free" />
         </SegmentedControl>

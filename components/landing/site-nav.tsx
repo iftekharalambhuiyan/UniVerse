@@ -104,13 +104,21 @@ export function SiteNav() {
               <ThemeToggle />
               <a
                 href="/auth/sign-in"
-                className={`hidden rounded-full px-4 py-2 text-sm font-medium text-secondary transition-colors duration-200 hover:text-primary sm:block ${focus}`}
+                className={`hidden rounded-full border border-primary/70 px-4 py-2 text-sm font-medium text-primary transition-colors duration-200 hover:bg-muted sm:block ${focus}`}
               >
                 Sign in
               </a>
-              <Link href="/auth/sign-up" className={join}>
-                Join
-              </Link>
+              {/* Phones: Sign in is the button out here and Join moves into the menu; from sm up it is the other way round */}
+              <span className="max-sm:hidden">
+                <Link href="/auth/sign-up" className={join}>
+                  Join
+                </Link>
+              </span>
+              <span className="sm:hidden">
+                <Link href="/auth/sign-in" className={`${join} whitespace-nowrap`}>
+                  Sign in
+                </Link>
+              </span>
               <button
                 type="button"
                 aria-expanded={open}
@@ -131,7 +139,7 @@ export function SiteNav() {
           {open && (
             <div id="mobile-menu" className="px-3 pb-3 md:hidden">
               <ul className="flex flex-col border-t border-border pt-2">
-                {[...links, ["Sign in", "/auth/sign-in"] as const].map(
+                {[...links, ["Join", "/auth/sign-up"] as const].map(
                   ([label, href]) => (
                     <li key={href}>
                       <a

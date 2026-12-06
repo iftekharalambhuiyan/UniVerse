@@ -3,6 +3,7 @@
 // Find Peers: every student's profile card, searchable by skill, university or name. Send a request to
 // connect; once they accept, they're in your connections, like a friends list.
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check, MessageCircle, UserPlus, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
@@ -23,13 +24,10 @@ import {
   SearchBox,
   usePaged,
 } from "@/components/dashboard/feature-ui";
-import { useStored } from "@/components/dashboard/local-store";
+import { isDemo } from "@/lib/auth";
 import { universities } from "@/components/landing/universities";
-import {
-  initialPeers,
-  students,
-  type Student,
-} from "@/components/dashboard/samples";
+import { students, type Student } from "@/components/dashboard/samples";
+import { usePeers } from "@/components/dashboard/use-peers";
 
 const uniName = (short: string) =>
   universities.find((u) => u.short === short)?.name ?? short;
@@ -65,7 +63,8 @@ function UniLogo({ short }: { short: string }) {
 
 export function PeersPage() {
   const showToast = useToast();
-  const [peers, setPeers] = useStored("peers", initialPeers);
+  const router = useRouter();
+  const [peers, setPeers] = usePeers();
   const [tab, setTab] = useState<"discover" | "requests" | "connections">(
     "discover",
   );
@@ -108,9 +107,9 @@ export function PeersPage() {
     showToast({ body: `Removed ${first(s)} from your connections.` });
   };
   const message = (s: Student) =>
-    showToast({
-      body: `Messages open when the API is connected. ${first(s)} is in your connections.`,
-    });
+    isDemo
+      ? showToast({ body: `Messages open when the API is connected. ${first(s)} is in your connections.` })
+      : router.push(`/chat?with=${encodeURIComponent(s.username)}`);
 
   /** The one right button for where you stand with this student */
   const action = (s: Student, size: "sm" | "md" = "sm") => {

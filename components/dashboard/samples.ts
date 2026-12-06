@@ -19,6 +19,8 @@ export type CommuteGroup = {
   university: string;
   gender: Gender;
   note: string;
+  /** The organiser keeps who is in the group private (visible to everyone when unset) */
+  hideMembers?: boolean;
 };
 
 export type Ride = {
@@ -987,7 +989,7 @@ export const students: Student[] = [
     skills: ["React", "TypeScript", "Figma", "UI design"],
     lookingFor: "Hackathon team",
     bio: "Front-end and design. Won the BUET CSE Fest UI challenge last year.",
-    avatar: "/peers/female-1.jpg",
+    avatar: "/people/nafisa.rahman.jpg",
   },
   {
     id: "rafi",
@@ -999,7 +1001,7 @@ export const students: Student[] = [
     skills: ["Arduino", "C", "PCB design", "MATLAB"],
     lookingFor: "Robotics project",
     bio: "Building a line-follower for the next national robotics contest.",
-    avatar: "/peers/male-1.jpg",
+    avatar: "/people/rafi.hasan.jpg",
   },
   {
     id: "sadia",
@@ -1011,7 +1013,7 @@ export const students: Student[] = [
     skills: ["Stata", "Research", "Excel", "Writing"],
     lookingFor: "Research partner",
     bio: "Working on household survey data. Looking for someone good with R or Python.",
-    avatar: "/peers/female-2.jpg",
+    avatar: "/people/sadia.islam.jpg",
   },
   {
     id: "mahin",
@@ -1023,7 +1025,7 @@ export const students: Student[] = [
     skills: ["Excel", "Financial modelling", "Public speaking"],
     lookingFor: "Case competition team",
     bio: "Two-time case competition finalist. Need a designer and a data person.",
-    avatar: "/peers/male-2.jpg",
+    avatar: "/people/mahin.chowdhury.jpg",
   },
   {
     id: "arif",
@@ -1035,7 +1037,7 @@ export const students: Student[] = [
     skills: ["Python", "Data analysis", "LaTeX"],
     lookingFor: "Study group",
     bio: "Quantum mechanics study group on Thursdays, all welcome.",
-    avatar: "/peers/male-3.jpg",
+    avatar: "/people/arif.hossain.jpg",
   },
   {
     id: "maliha",
@@ -1047,7 +1049,7 @@ export const students: Student[] = [
     skills: ["Python", "Machine learning", "PyTorch", "SQL"],
     lookingFor: "Thesis partner",
     bio: "Thesis on Bangla speech recognition. Need help with data collection.",
-    avatar: "/peers/female-3.jpg",
+    avatar: "/people/maliha.chowdhury.jpg",
   },
   {
     id: "farhan",
@@ -1059,7 +1061,7 @@ export const students: Student[] = [
     skills: ["Marketing", "Canva", "Public speaking"],
     lookingFor: "Startup co-founder",
     bio: "Running a campus delivery idea, looking for a technical co-founder.",
-    avatar: "/peers/male-1.jpg",
+    avatar: "/people/farhan.kabir.jpg",
   },
   {
     id: "rakib",
@@ -1071,7 +1073,7 @@ export const students: Student[] = [
     skills: ["Flutter", "Firebase", "Kotlin"],
     lookingFor: "App project",
     bio: "Shipped two apps on the Play Store. Happy to mentor first-years.",
-    avatar: "/peers/male-2.jpg",
+    avatar: "/people/rakib.hasan.jpg",
   },
   {
     id: "priyanka",
@@ -1083,7 +1085,7 @@ export const students: Student[] = [
     skills: ["R", "Statistics", "Data visualization"],
     lookingFor: "Research partner",
     bio: "Interested in public health data. Can help with survey design.",
-    avatar: "/peers/female-1.jpg",
+    avatar: "/people/priyanka.das.jpg",
   },
   {
     id: "lamia",
@@ -1095,7 +1097,7 @@ export const students: Student[] = [
     skills: ["AutoCAD", "SketchUp", "Rendering", "Figma"],
     lookingFor: "Design competition",
     bio: "Sustainable housing. Entering the national design competition in March.",
-    avatar: "/peers/female-2.jpg",
+    avatar: "/people/lamia.akter.jpg",
   },
   {
     id: "joy",
@@ -1107,7 +1109,7 @@ export const students: Student[] = [
     skills: ["SolidWorks", "ANSYS", "3D printing"],
     lookingFor: "Formula student team",
     bio: "Chassis lead for the CUET formula student car.",
-    avatar: "/peers/male-3.jpg",
+    avatar: "/people/joy.barua.jpg",
   },
   {
     id: "nusrat",
@@ -1119,7 +1121,7 @@ export const students: Student[] = [
     skills: ["Video editing", "Photography", "Writing"],
     lookingFor: "Club event crew",
     bio: "I make the videos for half the clubs on campus.",
-    avatar: "/peers/female-3.jpg",
+    avatar: "/people/nusrat.jahan.jpg",
   },
   {
     id: "imran",
@@ -1131,7 +1133,7 @@ export const students: Student[] = [
     skills: ["Go", "Docker", "PostgreSQL", "Backend"],
     lookingFor: "Hackathon team",
     bio: "Backend and infrastructure. ICPC regionalist.",
-    avatar: "/peers/male-1.jpg",
+    avatar: "/people/imran.hossain.jpg",
   },
   {
     id: "tasnim",
@@ -1143,7 +1145,7 @@ export const students: Student[] = [
     skills: ["Biology", "Research", "Writing"],
     lookingFor: "Study group",
     bio: "Organic chemistry is hard. Let's study together.",
-    avatar: "/peers/female-1.jpg",
+    avatar: "/people/tasnim.ara.jpg",
   },
   {
     id: "shuvo",
@@ -1155,7 +1157,7 @@ export const students: Student[] = [
     skills: ["AutoCAD", "ETABS", "Surveying"],
     lookingFor: "Thesis partner",
     bio: "Thesis on low-cost flood-resistant housing in the north.",
-    avatar: "/peers/male-2.jpg",
+    avatar: "/people/shuvo.saha.jpg",
   },
   {
     id: "nadia",
@@ -1167,7 +1169,7 @@ export const students: Student[] = [
     skills: ["MATLAB", "Power systems", "Python"],
     lookingFor: "Research partner",
     bio: "Solar microgrids for char areas. Looking for a co-author.",
-    avatar: "/peers/female-2.jpg",
+    avatar: "/people/nadia.islam.jpg",
   },
 ];
 
