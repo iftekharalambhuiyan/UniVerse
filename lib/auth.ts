@@ -6,6 +6,10 @@ const API = process.env.NEXT_PUBLIC_API_URL;
 
 export const isDemo = !API;
 
+/** Show the demo account box on sign-in. Set NEXT_PUBLIC_DEMO_LOGIN=1 to keep it with an API connected; the server then
+ *  creates that account in the database (see lib/server/db.ts), so leave it unset in production. */
+export const hasDemoLogin = isDemo || process.env.NEXT_PUBLIC_DEMO_LOGIN === "1";
+
 /** Shown on the sign-in page in demo mode, one click fills them. A test account only: demo sign-in accepts any
  *  details, and with an API connected the box is hidden. It matches the dashboard's sample profile. */
 export const DEMO_LOGIN = {
