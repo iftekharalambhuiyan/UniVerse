@@ -20,7 +20,8 @@ import { Wordmark } from "@/components/landing/wordmark";
 import { ThemeToggle } from "@/components/theme-mode";
 import { universities } from "@/components/landing/universities";
 import { departments, YEARS } from "@/components/auth/departments";
-import { saveProfile } from "@/components/dashboard/profile-store";
+import { clearProfile, saveProfile } from "@/components/dashboard/profile-store";
+import { students } from "@/components/dashboard/samples";
 import {
   MIN_PASSWORD,
   checkProfile,
@@ -37,6 +38,90 @@ import {
 type Mode = "sign-up" | "sign-in";
 type Uni = { id: string; label: string };
 type Field = keyof Profile | "confirm" | "identifier" | "code" | "form";
+
+const DEMO_ACCOUNTS_KEY = "universe:demo-accounts-v1";
+type StoredDemoProfile = {
+  name: string;
+  username: string;
+  university: string;
+  department: string;
+  year: string;
+  email?: string;
+};
+
+function readDemoAccounts(): StoredDemoProfile[] {
+  try {
+    const raw = localStorage.getItem(DEMO_ACCOUNTS_KEY);
+    return raw ? (JSON.parse(raw) as StoredDemoProfile[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDemoAccount(acc: StoredDemoProfile) {
+  try {
+    const list = readDemoAccounts().filter(
+      (a) =>
+        a.username.toLowerCase() !== acc.username.toLowerCase() &&
+        (!acc.email || a.email?.toLowerCase() !== acc.email.toLowerCase()),
+    );
+    localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify([acc, ...list]));
+  } catch {}
+}
+
+function resolveDemoSignIn(identifier: string): StoredDemoProfile {
+  const id = identifier.trim().toLowerCase();
+  const fromSaved = readDemoAccounts().find(
+    (a) => a.username.toLowerCase() === id || a.email?.toLowerCase() === id,
+  );
+  if (fromSaved) return fromSaved;
+
+  const localPart = id.includes("@") ? id.split("@")[0] : id;
+  const fromStudent = students.find(
+    (s) =>
+      s.username.toLowerCase() === id ||
+      s.username.toLowerCase() === localPart ||
+      s.id.toLowerCase() === localPart,
+  );
+  if (fromStudent) {
+    return {
+      name: fromStudent.name,
+      username: fromStudent.username,
+      university: fromStudent.university,
+      department: fromStudent.department,
+      year: fromStudent.year,
+    };
+  }
+
+  if (id === DEMO_LOGIN.identifier.toLowerCase() || localPart === "tanvir" || localPart === "tanvir_01") {
+    return {
+      name: "Tanvir Ahmed",
+      username: "tanvir_01",
+      university: "BUET",
+      department: "Computer Science and Engineering (CSE)",
+      year: "2nd year",
+    };
+  }
+
+  const domain = id.includes("@") ? id.split("@")[1] : "";
+  const matchedUni = universities.find((u) =>
+    domain.includes(u.short.toLowerCase()),
+  );
+  const prettyName = localPart
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase() + w.slice(1))
+    .join(" ");
+
+  return {
+    name: prettyName || "Student",
+    username: localPart.replace(/[^a-z0-9._]/g, "") || "student",
+    university: matchedUni?.short ?? "BUET",
+    department: "Computer Science and Engineering (CSE)",
+    year: "2nd year",
+    email: id.includes("@") ? id : undefined,
+  };
+}
 
 const search = createStaticSource<Uni>(
   universities.map((u) => ({ id: u.short, label: u.name })),
@@ -213,7 +298,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
       setErrors(next);
       if (Object.keys(next).length) return focusFirstError();
       return run(async () => {
-        await signIn(f.identifier.trim(), f.password);
+        const id = f.identifier.trim();
+        await signIn(id, f.password);
+        if (isDemo) {
+          saveProfile(resolveDemoSignIn(id));
+        } else {
+          clearProfile();
+        }
         setStep("done");
       });
     }
@@ -232,7 +323,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     }
     run(async () => {
       await verifyCode(profile().email, f.code);
-      const { name, username, university, department, year } = profile();
+      const { name, username, university, department, year, email } = profile();
+      saveDemoAccount({ name, username, university, department, year, email });
       saveProfile({ name, username, university, department, year });
       setStep("done");
     });
