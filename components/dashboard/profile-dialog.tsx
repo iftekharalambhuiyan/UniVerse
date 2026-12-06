@@ -1,0 +1,72 @@
+"use client";
+
+// A student's profile in a popup, as the API shows it to you (their privacy settings apply: a hidden profile says so).
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Text } from "@astryxdesign/core/Text";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
+import { photoOf, usernameOf } from "@/lib/people";
+
+type Profile = {
+  username: string; name: string; university: string; department: string; year: string;
+  headline?: string; bio?: string; hometown?: string; skills?: string[]; interests?: string[]; languages?: string[];
+  lookingFor?: string[]; github?: string; linkedin?: string; portfolio?: string; avatarUrl: string | null;
+};
+
+export function ProfileDialog({ name, onClose }: { name: string; onClose: () => void }) {
+  const router = useRouter();
+  const username = usernameOf(name);
+  const [p, setP] = useState<Profile | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (isDemo) return; // no API: only the name can be shown
+    let live = true;
+    api<Profile>(`/profiles/${encodeURIComponent(username)}`).then(
+      (r) => live && setP(r),
+      (e) => live && setError(e.message === "No such student." ? "This profile isn't visible to you." : e.message),
+    );
+    return () => { live = false; };
+  }, [username]);
+
+  const photo = p?.avatarUrl ? `${process.env.NEXT_PUBLIC_API_URL}${p.avatarUrl}` : photoOf(name);
+  const group = (title: string, items?: string[]) =>
+    items?.length ? (
+      <VStack gap={1.5}>
+        <Text type="supporting" color="secondary">{title}</Text>
+        <HStack gap={1.5} wrap="wrap">{items.map((i) => <Badge key={i} label={i} />)}</HStack>
+      </VStack>
+    ) : null;
+
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={480}>
+      <DialogHeader title={p?.name ?? name} subtitle={p ? `${p.university} · ${p.department} · ${p.year}` : undefined} onOpenChange={onClose} />
+      <VStack gap={4}>
+        <HStack gap={3} vAlign="center">
+          <Avatar name={name} src={photo} size={72} />
+          <VStack gap={0.5}>
+            <Text type="body">{p?.headline || `@${username}`}</Text>
+            {p?.hometown && <Text type="supporting" color="secondary">From {p.hometown}</Text>}
+          </VStack>
+        </HStack>
+        {error && <div role="alert" className="text-[13px] text-secondary">{error}</div>}
+        {!p && !error && !isDemo && <Text type="supporting" color="secondary">Loading…</Text>}
+        {p?.bio && <Text type="body" color="secondary">{p.bio}</Text>}
+        {group("Skills", p?.skills)}
+        {group("Looking for", p?.lookingFor)}
+        {group("Interests", p?.interests)}
+        {group("Languages", p?.languages)}
+        <HStack gap={2} hAlign="end">
+          <Button label="Close" variant="secondary" onClick={onClose} />
+          {!isDemo && !error && <Button label="Message" variant="primary" onClick={() => router.push(`/chat?with=${encodeURIComponent(username)}`)} />}
+        </HStack>
+      </VStack>
+    </Dialog>
+  );
+}

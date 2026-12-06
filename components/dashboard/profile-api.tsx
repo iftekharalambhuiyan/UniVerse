@@ -1,0 +1,322 @@
+"use client";
+
+// The profile section of Settings when the API is connected: photo, basics, about, skills, links and CV.
+// Photo and CV upload as soon as they are chosen; everything else saves with "Save profile".
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FileText, Upload, X } from "lucide-react";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Card } from "@astryxdesign/core/Card";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { useToast } from "@astryxdesign/core/Toast";
+import NextLink from "next/link";
+import { departments, YEARS } from "@/components/auth/departments";
+import { saveProfile } from "@/components/dashboard/profile-store";
+import { PhotoCropper } from "@/components/dashboard/photo-cropper";
+import { SettingsCard } from "@/components/dashboard/settings-ui";
+import { usePeople } from "@/components/dashboard/use-peers";
+import { api } from "@/lib/api";
+import { profileSteps, type Extra, type Me } from "@/components/dashboard/use-me";
+import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "@/lib/profile-options";
+
+
+const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
+const API = process.env.NEXT_PUBLIC_API_URL;
+
+function Group({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <SettingsCard title={title} description={description}>
+      {children}
+    </SettingsCard>
+  );
+}
+
+/** Type a word, press Enter or Add; click a word to take it off */
+function Words({ label, hint, value, onChange, max, suggestions }: { label: string; hint: string; value: string[]; onChange: (v: string[]) => void; max: number; suggestions: string[] }) {
+  const [draft, setDraft] = useState("");
+  const add = () => {
+    const w = suggestions.find((o) => o.toLowerCase() === draft.trim().toLowerCase()) ?? draft.trim();
+    if (w && value.length < max && !value.some((x) => x.toLowerCase() === w.toLowerCase())) onChange([...value, w]);
+    setDraft("");
+  };
+  const typed = draft.trim().toLowerCase();
+  const picks = suggestions
+    .filter((o) => !value.some((x) => x.toLowerCase() === o.toLowerCase()) && o.toLowerCase().includes(typed))
+    .slice(0, 12);
+  return (
+    <VStack gap={2}>
+      <HStack gap={2} vAlign="end">
+        <div className="flex-1">
+          <TextInput label={label} description={hint} value={draft} onChange={(v) => setDraft(v.slice(0, 30))} onEnter={add} isDisabled={value.length >= max} width="100%" />
+        </div>
+        <Button label="Add" variant="secondary" onClick={add} isDisabled={!draft.trim() || value.length >= max} />
+      </HStack>
+      {value.length < max && picks.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <Text type="supporting" color="secondary">
+            {typed ? "Matching suggestions" : "Suggestions"}
+          </Text>
+          <ul className="flex flex-wrap gap-2">
+            {picks.map((o) => (
+              <li key={o}>
+                <button
+                  type="button"
+                  onClick={() => onChange([...value, o])}
+                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-[13px] text-secondary transition-colors hover:border-accent-bg hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <span aria-hidden>+</span> {o}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {value.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {value.map((w) => (
+            <li key={w}>
+              <button
+                type="button"
+                onClick={() => onChange(value.filter((x) => x !== w))}
+                aria-label={`Remove ${w}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-wash px-3 py-1 text-[13px] text-primary transition-colors hover:bg-border focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {w}
+                <X className="size-3.5 text-secondary" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </VStack>
+  );
+}
+
+const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
+
+export function ApiProfileForm() {
+  const showToast = useToast();
+  const [me, setMe] = useState<Me | null>(null);
+  const [error, setError] = useState("");
+  const [f, setF] = useState<Me | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [crop, setCrop] = useState<File | null>(null);
+  const connections = usePeople()?.connections.length;
+  const photoInput = useRef<HTMLInputElement>(null);
+  const cvInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    api<Me>("/me").then(
+      (m) => (setMe(m), setF(m)),
+      (e) => setError(e.status === 401 ? "Sign in to edit your profile." : e.message),
+    );
+  }, []);
+  if (!me || !f) return <Text type="supporting" color="secondary">{error || "Loading your profile…"}</Text>;
+
+  const p = f.profile;
+  const setP = (patch: Extra) => setF({ ...f, profile: { ...p, ...patch } });
+  const keys = ["headline", "bio", "hometown", "skills", "interests", "languages", "lookingFor", "github", "linkedin", "portfolio"] as const;
+  const changed =
+    f.name !== me.name || f.department !== me.department || f.year !== me.year ||
+    keys.some((k) => JSON.stringify(p[k] ?? (typeof p[k] === "string" ? "" : [])) !== JSON.stringify(me.profile[k] ?? (typeof p[k] === "string" ? "" : [])));
+
+  // Server-side profile fields changed by an upload or the CV switch: keep the form's edits, take the server's file info
+  const takeServer = (profile: Extra) => {
+    setMe((m) => m && { ...m, profile: { ...m.profile, avatarV: profile.avatarV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
+    setF((x) => x && { ...x, profile: { ...x.profile, avatarV: profile.avatarV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
+  };
+
+  const pickPhoto = (file: File | undefined) => {
+    if (!file) return;
+    if (!PHOTO_TYPES.includes(file.type)) return showToast({ body: "Use a PNG, JPEG or WebP photo." });
+    if (file.size > 25 * 1048576) return showToast({ body: "That photo is too big to open (max 25 MB)." });
+    setCrop(file); // the cropper shrinks it to a small square before upload
+  };
+  const upload = async (kind: "avatar" | "cv", file: File | undefined) => {
+    if (!file) return;
+    if (kind === "avatar" && !PHOTO_TYPES.includes(file.type)) return showToast({ body: "Use a PNG, JPEG or WebP photo." });
+    if (kind === "cv" && file.type !== "application/pdf") return showToast({ body: "Upload your CV as a PDF." });
+    if (file.size > (kind === "avatar" ? 2 : 5) * 1048576) return showToast({ body: `That file is too big (max ${kind === "avatar" ? 2 : 5} MB).` });
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      // not api(): the browser sets the multipart boundary itself, so no JSON Content-Type
+      const send = () => fetch(`${API}/me/${kind}`, { method: "POST", credentials: "include", body: form });
+      let res = await send();
+      if (res.status === 401 && (await fetch(`${API}/auth/refresh`, { method: "POST", credentials: "include" })).ok) res = await send();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.detail ?? "Upload failed. Try again.");
+      takeServer(data);
+      showToast({ body: kind === "avatar" ? "Photo updated." : "CV uploaded." });
+    } catch (e) {
+      showToast({ body: (e as Error).message });
+    }
+  };
+  const remove = async (kind: "avatar" | "cv") => {
+    try {
+      takeServer(await api<Extra>(`/me/${kind}`, { method: "DELETE" }));
+      showToast({ body: kind === "avatar" ? "Photo removed." : "CV removed." });
+    } catch (e) {
+      showToast({ body: (e as Error).message });
+    }
+  };
+  const share = async (cvPublic: boolean) => {
+    try {
+      await api("/me", { method: "PATCH", body: { profile: { cvPublic } } });
+      setP({ cvPublic });
+      setMe({ ...me, profile: { ...me.profile, cvPublic } });
+    } catch (e) {
+      showToast({ body: (e as Error).message });
+    }
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const body: Record<string, unknown> = {};
+      for (const k of keys) body[k] = p[k] ?? (["skills", "interests", "languages", "lookingFor"].includes(k) ? [] : "");
+      const saved = await api<Me>("/me", { method: "PATCH", body: { name: f.name, department: f.department, year: f.year, profile: body } });
+      setMe(saved);
+      setF(saved);
+      saveProfile({ name: saved.name, username: saved.username, university: saved.university, department: saved.department, year: saved.year });
+      showToast({ body: "Profile saved." });
+    } catch (e) {
+      showToast({ body: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const steps = profileSteps(p);
+  const missing = steps.filter(([, done]) => !done).map(([t]) => t);
+  const percent = Math.round(((steps.length - missing.length) / steps.length) * 100);
+  const photo = p.avatarV ? `${API}/files/${encodeURIComponent(me.username)}/avatar?v=${p.avatarV}` : undefined;
+  return (
+    <VStack gap={6}>
+      {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={(cropped) => { setCrop(null); upload("avatar", cropped); }} />}
+      <Card padding={6} width="100%">
+        <div>
+          <ProgressBar label="Profile complete" value={percent} hasValueLabel />
+          {missing.length > 0 && (
+            <div className="mt-2">
+              <Text type="supporting" color="secondary">
+                Next: {missing.slice(0, 3).join(" · ")}
+              </Text>
+            </div>
+          )}
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+          <VStack gap={0.5}>
+            <Text type="body">{connections === undefined ? "Connections" : `${connections} ${connections === 1 ? "connection" : "connections"}`}</Text>
+            <Text type="supporting" color="secondary">The students you are connected with.</Text>
+          </VStack>
+          <Button label="View all connections" variant="secondary" href="/connections" />
+        </div>
+      </Card>
+
+      <Group title="Profile photo" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
+        <HStack gap={4} vAlign="center">
+          <Avatar name={f.name} src={photo} size={96} />
+          <VStack gap={2}>
+            <HStack gap={2}>
+              <Button label={photo ? "Change photo" : "Upload photo"} variant="secondary" icon={<Upload className="size-4" />} onClick={() => photoInput.current?.click()} />
+              {photo && <Button label="Remove" variant="ghost" onClick={() => remove("avatar")} />}
+            </HStack>
+            <Text type="supporting" color="secondary">PNG, JPEG or WebP. You can move and zoom it before it is saved.</Text>
+          </VStack>
+          <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+        </HStack>
+      </Group>
+
+      <Group title="Basics" description="Your name and where you study. Your university comes from your verified student email.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextInput label="Full name" value={f.name} onChange={(v) => setF({ ...f, name: v })} autoComplete="name" />
+          <TextInput label="Username" value={f.username} onChange={() => {}} isReadOnly description="Your username can't be changed." />
+          <Selector label="Department" options={departments} hasSearch searchPlaceholder="Search departments" value={f.department || undefined} onChange={(v) => setF({ ...f, department: v ?? "" })} />
+          <Selector label="Year of study" options={YEARS} value={f.year || undefined} onChange={(v) => setF({ ...f, year: v ?? "" })} />
+          <TextInput label="Hometown" value={p.hometown ?? ""} onChange={(v) => setP({ hometown: v.slice(0, 60) })} isOptional />
+        </div>
+      </Group>
+
+      <Group title="About you" description="A short introduction other students see first.">
+        <TextInput label="Headline" description="One line under your name, like “CSE student · Robotics club”." value={p.headline ?? ""} onChange={(v) => setP({ headline: v.slice(0, 120) })} isOptional width="100%" />
+        <TextArea label="About" rows={4} maxLength={500} value={p.bio ?? ""} onChange={(v) => setP({ bio: v })} isOptional width="100%" />
+      </Group>
+
+      <Group title="Skills and interests" description="Teams in Find Peers search by these. Press Enter to add a word.">
+        <Words label="Skills" hint="Up to 20, for example Python, Figma, PCB design." value={p.skills ?? []} onChange={(skills) => setP({ skills })} max={20} suggestions={SKILL_OPTIONS} />
+        <Words label="Interests" hint="Up to 10." value={p.interests ?? []} onChange={(interests) => setP({ interests })} max={10} suggestions={INTEREST_OPTIONS} />
+        <Words label="Languages" hint="Up to 8, for example Bangla, English." value={p.languages ?? []} onChange={(languages) => setP({ languages })} max={8} suggestions={LANGUAGE_OPTIONS} />
+      </Group>
+
+      <Group title="Looking for" description="Pick everything you would say yes to.">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Looking for">
+          {LOOKING_FOR.map((o) => {
+            const on = (p.lookingFor ?? []).includes(o);
+            return (
+              <ToggleButton key={o} size="sm" label={o} isPressed={on} onPressedChange={() => setP({ lookingFor: on ? (p.lookingFor ?? []).filter((x) => x !== o) : [...(p.lookingFor ?? []), o] })}>
+                {o}
+              </ToggleButton>
+            );
+          })}
+        </div>
+      </Group>
+
+      <Group title="Links" description="Where people can see your work. Only https links are accepted.">
+        <div className="grid gap-4">
+          <TextInput label="GitHub" placeholder="https://github.com/you" value={p.github ?? ""} onChange={(v) => setP({ github: v })} isOptional width="100%" />
+          <TextInput label="LinkedIn" placeholder="https://www.linkedin.com/in/you" value={p.linkedin ?? ""} onChange={(v) => setP({ linkedin: v })} isOptional width="100%" />
+          <TextInput label="Portfolio or website" placeholder="https://" value={p.portfolio ?? ""} onChange={(v) => setP({ portfolio: v })} isOptional width="100%" />
+        </div>
+      </Group>
+
+      <Group title="CV" description="Upload a PDF to keep it with your profile. Nobody can open it unless you share it below.">
+        {p.cvName ? (
+          <HStack gap={3} vAlign="center" wrap="wrap">
+            <FileText className="size-5 text-secondary" aria-hidden />
+            <VStack gap={0.5}>
+              <NextLink href={`${API}/files/${encodeURIComponent(me.username)}/cv?v=${p.cvV}`} className="text-[14px] font-medium text-accent hover:underline">
+                {p.cvName}
+              </NextLink>
+              <Text type="supporting" color="secondary">{kb(p.cvSize ?? 0)}</Text>
+            </VStack>
+            <Button label="Replace" variant="secondary" size="sm" onClick={() => cvInput.current?.click()} />
+            <Button label="Remove" variant="ghost" size="sm" onClick={() => remove("cv")} />
+          </HStack>
+        ) : (
+          <HStack gap={3} vAlign="center">
+            <Button label="Upload CV" variant="secondary" icon={<Upload className="size-4" />} onClick={() => cvInput.current?.click()} />
+            <Text type="supporting" color="secondary">PDF, up to 5 MB.</Text>
+          </HStack>
+        )}
+        <input ref={cvInput} type="file" accept="application/pdf" hidden onChange={(e) => { upload("cv", e.target.files?.[0]); e.target.value = ""; }} />
+        <Switch
+          label="Let other students download my CV"
+          description="Off by default: only you can open it."
+          value={!!p.cvPublic && !!p.cvName}
+          onChange={share}
+          isDisabled={!p.cvName}
+          labelPosition="start"
+          labelSpacing="spread"
+        />
+      </Group>
+
+      {changed && (
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-lg">
+          <Text type="supporting" color="secondary">You have unsaved changes.</Text>
+          <HStack gap={2}>
+            <Button label="Discard" variant="ghost" onClick={() => setF(me)} />
+            <Button label="Save profile" variant="primary" onClick={save} isDisabled={busy} />
+          </HStack>
+        </div>
+      )}
+    </VStack>
+  );
+}

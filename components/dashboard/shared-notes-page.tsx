@@ -1,0 +1,141 @@
+"use client";
+
+// Shared Notes, in two tabs: what your connections shared with you (read-only), and what you shared (with who, and change it).
+import { useEffect, useState } from "react";
+import { ChevronRight, Share2 } from "lucide-react";
+import { HStack } from "@astryxdesign/core/Layout";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Button } from "@astryxdesign/core/Button";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { Text } from "@astryxdesign/core/Text";
+import { useToast } from "@astryxdesign/core/Toast";
+import { Empty, FeaturePage } from "@/components/dashboard/feature-ui";
+import { ShareDialog } from "@/components/dashboard/notes-page";
+import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
+
+type Who = { username: string; name: string; avatarV: string | null };
+type WithMe = Item & { username: string; owner: string; avatarV: string | null };
+type ByMe = Item & { people: Who[] | null };
+type Crumb = { id: string; name: string };
+
+const photo = (p: { username: string; avatarV: string | null }) =>
+  p.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}` : undefined;
+
+export function SharedNotesPage() {
+  const showToast = useToast();
+  const [tab, setTab] = useState<"with" | "by">("with");
+  const [withMe, setWithMe] = useState<WithMe[] | null>(null);
+  const [byMe, setByMe] = useState<ByMe[] | null>(null);
+  const [tick, setTick] = useState(0);
+  const [path, setPath] = useState<Crumb[]>([]); // the folders you opened, outermost first
+  const [inside, setInside] = useState<Item[] | null>(null);
+  const [reading, setReading] = useState<{ name: string; body: string } | null>(null);
+  const [sharing, setSharing] = useState<Item | null>(null);
+  const folder = path.at(-1)?.id ?? null;
+  const fail = (e: unknown) => showToast({ body: (e as Error).message });
+
+  useEffect(() => {
+    if (isDemo) return;
+    api<WithMe[]>("/notes/shared").then(setWithMe, fail);
+    api<ByMe[]>("/notes/shared?by=you").then(setByMe, fail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick]);
+  useEffect(() => {
+    if (!folder) return;
+    let live = true;
+    api<{ items: Item[] }>(`/notes/nodes/${folder}`).then((r) => live && setInside(r.items), fail);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folder]);
+
+  const open = (it: Item) => {
+    if (it.kind === "folder") {
+      setInside(null);
+      setPath((p) => [...p, { id: it.id, name: it.name }]);
+    } else if (it.kind === "pdf") openPdf(it.id);
+    else api<{ body: string }>(`/notes/nodes/${it.id}`).then((n) => setReading({ name: it.name, body: n.body }), fail);
+  };
+  const rows: Item[] | null = folder ? inside : tab === "with" ? withMe : byMe;
+  const empty =
+    tab === "with"
+      ? ["Nothing shared with you yet", "When a connection shares notes with you, they show up here."]
+      : ["You haven't shared anything yet", "Share a note, folder or PDF from My Notes and it will be listed here."];
+
+  return (
+    <FeaturePage id="shared-notes" title="Shared Notes" description="Notes, folders and PDFs shared with you, and the ones you shared.">
+      {isDemo ? (
+        <Empty title="Shared notes need the API" body="Connect the API to see what you share and what is shared with you." />
+      ) : (
+        <>
+          <TabList
+            value={tab}
+            onChange={(v) => {
+              setTab(v as typeof tab);
+              setPath([]);
+            }}
+            hasDivider
+          >
+            <Tab value="with" label="Shared With You" />
+            <Tab value="by" label="Shared By You" />
+          </TabList>
+          {path.length > 0 && (
+            <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 text-[14px]">
+              <button type="button" className="font-medium text-accent hover:underline" onClick={() => setPath([])}>
+                {tab === "with" ? "Shared with you" : "Shared by you"}
+              </button>
+              {path.map((c, i) => (
+                <span key={c.id} className="flex items-center gap-1">
+                  <ChevronRight className="size-4 text-secondary" aria-hidden />
+                  <button type="button" className="font-medium text-accent hover:underline" onClick={() => (setInside(null), setPath(path.slice(0, i + 1)))}>
+                    {c.name}
+                  </button>
+                </span>
+              ))}
+            </nav>
+          )}
+          {rows === null ? (
+            <Text type="supporting" color="secondary">Loading…</Text>
+          ) : rows.length === 0 ? (
+            <Empty title={folder ? "This folder is empty" : empty[0]} body={folder ? "Nothing inside it." : empty[1]} />
+          ) : (
+            <div className="overflow-hidden rounded-[var(--radius-card,1rem)] border border-border">
+              {rows.map((it) => {
+                const w = !folder && tab === "with" ? (it as WithMe) : null;
+                const b = !folder && tab === "by" ? (it as ByMe) : null;
+                return (
+                  <ItemRow
+                    key={it.id}
+                    item={it}
+                    onOpen={() => open(it)}
+                    note={
+                      w ? (
+                        <HStack gap={2} vAlign="center">
+                          <Avatar name={w.owner} src={photo(w)} size="sm" />
+                          <span className="hidden text-[13px] text-secondary sm:inline">{w.owner}</span>
+                        </HStack>
+                      ) : b ? (
+                        <HStack gap={1} vAlign="center">
+                          {(b.people ?? []).slice(0, 4).map((p) => (
+                            <Avatar key={p.username} name={p.name} src={photo(p)} size="sm" />
+                          ))}
+                          <span className="hidden text-[13px] text-secondary sm:inline">{(b.people ?? []).map((p) => p.name.split(" ")[0]).join(", ")}</span>
+                        </HStack>
+                      ) : null
+                    }
+                    actions={b && <Button label={`Change who ${it.name} is shared with`} isIconOnly size="sm" variant="ghost" icon={<Share2 className="size-4" />} onClick={() => setSharing(it)} />}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+      {reading && <NoteReader title={reading.name} body={reading.body} onClose={() => setReading(null)} />}
+      {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} onSaved={() => setTick((t) => t + 1)} />}
+    </FeaturePage>
+  );
+}

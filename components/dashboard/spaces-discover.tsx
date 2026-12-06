@@ -1,0 +1,165 @@
+"use client";
+
+// Discover spaces: clubs and groups, open to everyone or to one university. Joining is a request that an admin or
+// moderator of the space approves; admins and moderators manage requests and members from "Manage".
+import { useCallback, useEffect, useState } from "react";
+import { Check, Plus, Settings2, Users } from "lucide-react";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Card } from "@astryxdesign/core/Card";
+import { Text } from "@astryxdesign/core/Text";
+import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { Selector } from "@astryxdesign/core/Selector";
+import { useToast } from "@astryxdesign/core/Toast";
+import { Chips, Empty, Meta, PostDialog, SearchBox, errorOf } from "@/components/dashboard/feature-ui";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
+import { SPACE_KINDS, SPACE_SCOPES } from "@/lib/space-options";
+
+type Space = {
+  id: string; name: string; description: string; kind: string; scope: string; university: string | null;
+  role: "admin" | "moderator" | "member" | null; status: "pending" | "active" | null; members: number; pending: number | null;
+};
+type Member = { username: string; name: string; university: string; avatarV: string | null; role: string; status: string };
+
+const FILTERS = ["All", "My university", "Cross-university", "Joined"] as const;
+const photo = (m: Member) => (m.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(m.username)}/avatar?v=${m.avatarV}` : undefined);
+
+export function DiscoverSpaces() {
+  const showToast = useToast();
+  const [spaces, setSpaces] = useState<Space[] | null>(null);
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const [creating, setCreating] = useState(false);
+  const [managing, setManaging] = useState<Space | null>(null);
+  const fail = useCallback((e: unknown) => showToast({ body: (e as Error).message }), [showToast]);
+  const load = useCallback(() => api<Space[]>(`/spaces?q=${encodeURIComponent(q)}`).then(setSpaces, fail), [q, fail]);
+  useEffect(() => {
+    if (isDemo) return;
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  if (isDemo) return <Empty title="Discover needs the API" body="Connect the API to find clubs and groups." />;
+  const shown = (spaces ?? []).filter((s) => filter === "All" || (filter === "Joined" ? s.status === "active" : filter === "Cross-university" ? s.scope === "cross" : s.scope === "university"));
+  const ask = (s: Space) => api(`/spaces/${s.id}/join`, { method: "POST" }).then(() => (showToast({ body: `Request sent to ${s.name}. An admin or moderator will review it.` }), load()), fail);
+  const leave = (s: Space) => api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(load, fail);
+
+  return (
+    <VStack gap={4}>
+      <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
+        <div className="min-w-60 flex-1"><SearchBox label="Search spaces" placeholder="Search clubs and groups…" value={q} onChange={setQ} /></div>
+        <Button label="Create space" variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)} />
+      </HStack>
+      <Chips options={FILTERS} value={filter} onChange={setFilter} />
+      {spaces === null ? null : shown.length === 0 ? (
+        <Empty title="No spaces found" body="Try another search, or create the first one." />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {shown.map((s) => {
+            const mod = s.role === "admin" || s.role === "moderator";
+            return (
+              <Card key={s.id} padding={5} width="100%">
+                <VStack gap={3}>
+                  <HStack gap={1.5} wrap="wrap">
+                    <Badge label={SPACE_KINDS.find((k) => k.value === s.kind)?.label ?? s.kind} />
+                    <Badge label={s.scope === "cross" ? "Cross-university" : (s.university ?? "")} variant={s.scope === "cross" ? "blue" : undefined} />
+                    {s.role === "admin" && <Badge label="Admin" variant="green" />}
+                    {s.role === "moderator" && <Badge label="Moderator" variant="green" />}
+                  </HStack>
+                  <span className="text-[17px] font-semibold leading-snug text-primary">{s.name}</span>
+                  <Text type="supporting" color="secondary">{s.description || "No description yet."}</Text>
+                  <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                    <HStack gap={1.5} vAlign="center"><Users className="size-4 text-secondary" aria-hidden /><Meta>{s.members} member{s.members === 1 ? "" : "s"}</Meta></HStack>
+                    <HStack gap={2}>
+                      {mod && <Button label={s.pending ? `Manage · ${s.pending} request${s.pending === 1 ? "" : "s"}` : "Manage"} size="sm" variant="secondary" icon={<Settings2 className="size-3.5" />} onClick={() => setManaging(s)} />}
+                      {s.status === "active" && !mod && <Button label="Joined" size="sm" variant="ghost" icon={<Check className="size-3.5" />} onClick={() => leave(s)} />}
+                      {s.status === "pending" && <Button label="Requested · Cancel" size="sm" variant="ghost" onClick={() => leave(s)} />}
+                      {!s.status && <Button label="Request to join" size="sm" variant="primary" onClick={() => ask(s)} />}
+                    </HStack>
+                  </HStack>
+                </VStack>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+      <CreateDialog open={creating} onOpenChange={setCreating} onDone={load} />
+      {managing && <ManageDialog space={managing} onClose={() => (setManaging(null), load())} />}
+    </VStack>
+  );
+}
+
+function CreateDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const showToast = useToast();
+  const [f, setF] = useState({ name: "", description: "", kind: "club", scope: "university" });
+  const [err, setErr] = useState("");
+  const submit = () => {
+    if (f.name.trim().length < 3) return setErr("Give it a name (3+ letters)."), false;
+    api("/spaces", { method: "POST", body: f }).then(() => (setF({ name: "", description: "", kind: "club", scope: "university" }), onDone(), showToast({ body: "Space created. You are its admin." })), (e) => showToast({ body: (e as Error).message }));
+    return true;
+  };
+  return (
+    <PostDialog isOpen={open} onOpenChange={onOpenChange} title="Create a space" subtitle="You become its admin and approve who joins." submitLabel="Create space" onSubmit={submit}>
+      <TextInput label="Name" placeholder="e.g. BUET Photography Club" value={f.name} onChange={(v) => (setErr(""), setF({ ...f, name: v }))} status={errorOf(err)} />
+      <TextArea label="Description" rows={3} value={f.description} onChange={(v) => setF({ ...f, description: v.slice(0, 500) })} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Selector label="Type" options={[...SPACE_KINDS]} value={f.kind} onChange={(v) => setF({ ...f, kind: v ?? "club" })} />
+        <Selector label="Who can join" options={[...SPACE_SCOPES]} value={f.scope} onChange={(v) => setF({ ...f, scope: v ?? "university" })} />
+      </div>
+    </PostDialog>
+  );
+}
+
+function ManageDialog({ space, onClose }: { space: Space; onClose: () => void }) {
+  const showToast = useToast();
+  const [list, setList] = useState<Member[] | null>(null);
+  const load = useCallback(() => api<Member[]>(`/spaces/${space.id}/members`).then(setList, (e) => showToast({ body: (e as Error).message })), [space.id, showToast]);
+  useEffect(() => { load(); }, [load]);
+  const act = (m: Member, action: string) => api(`/spaces/${space.id}/members/${encodeURIComponent(m.username)}`, { method: "PATCH", body: { action } }).then(load, (e) => showToast({ body: (e as Error).message }));
+  const admin = space.role === "admin";
+  const row = (m: Member) => (
+    <HStack key={m.username} gap={3} vAlign="center" hAlign="between">
+      <HStack gap={2} vAlign="center">
+        <Avatar name={m.name} src={photo(m)} size="md" />
+        <VStack gap={0}><Text type="body">{m.name}</Text><Meta>{m.university}{m.status === "active" && m.role !== "member" ? ` · ${m.role}` : ""}</Meta></VStack>
+      </HStack>
+      <HStack gap={1.5}>
+        {m.status === "pending" ? (
+          <>
+            <Button label="Approve" size="sm" variant="primary" onClick={() => act(m, "approve")} />
+            <Button label="Decline" size="sm" variant="ghost" onClick={() => act(m, "decline")} />
+          </>
+        ) : m.role === "admin" ? null : (
+          <>
+            {admin && <Button label={m.role === "moderator" ? "Demote" : "Make moderator"} size="sm" variant="ghost" onClick={() => act(m, m.role === "moderator" ? "demote" : "promote")} />}
+            {(admin || m.role === "member") && <Button label="Remove" size="sm" variant="ghost" onClick={() => act(m, "remove")} />}
+          </>
+        )}
+      </HStack>
+    </HStack>
+  );
+  const pending = list?.filter((m) => m.status === "pending") ?? [];
+  const active = list?.filter((m) => m.status === "active") ?? [];
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={560}>
+      <DialogHeader title={space.name} subtitle="Requests and members" onOpenChange={onClose} />
+      <div className="max-h-[70vh] overflow-y-auto overscroll-contain pr-2 pt-4">
+        <VStack gap={4}>
+          <VStack gap={2}>
+            <Text type="body">Waiting for approval ({pending.length})</Text>
+            {pending.length ? pending.map(row) : <Meta>No requests right now.</Meta>}
+          </VStack>
+          <VStack gap={2}>
+            <Text type="body">Members ({active.length})</Text>
+            {active.map(row)}
+          </VStack>
+        </VStack>
+      </div>
+    </Dialog>
+  );
+}

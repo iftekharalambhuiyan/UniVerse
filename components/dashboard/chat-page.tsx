@@ -1,0 +1,203 @@
+"use client";
+
+// Messages: your conversations on the left, the open one on the right. Everything is saved on the server.
+import { photoOf } from "@/lib/people";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { ArrowLeft, Send } from "lucide-react";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Button } from "@astryxdesign/core/Button";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { AppFrame } from "@/components/dashboard/app-frame";
+import { Empty } from "@/components/dashboard/feature-ui";
+import { useChats, type Chat } from "@/components/dashboard/use-chats";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
+
+type Message = { id: number; mine: boolean; body: string; createdAt: string };
+type Thread = { person: Omit<Chat, "lastBody" | "lastAt" | "lastMine" | "unread">; messages: Message[] };
+
+const clock = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString([], { day: "numeric", month: "short" });
+};
+
+function Conversation({ username, onBack }: { username: string; onBack: () => void }) {
+  const [thread, setThread] = useState<Thread | null>(null);
+  const [error, setError] = useState("");
+  // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
+  const [text, setText] = useState(() => new URLSearchParams(location.search).get("about") ?? "");
+  const [sending, setSending] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const lastId = useRef(0);
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("about")) history.replaceState(null, "", `/chat?with=${encodeURIComponent(username)}`);
+  }, [username]);
+
+  // Load the history once, then ask only for what came after the last message every 3 seconds
+  useEffect(() => {
+    let live = true;
+    lastId.current = 0;
+    const load = (first: boolean) => {
+      if (document.hidden && !first) return;
+      api<Thread>(`/chats/${encodeURIComponent(username)}?after=${lastId.current}`).then(
+        (t) => {
+          if (!live) return;
+          if (t.messages.length) lastId.current = t.messages[t.messages.length - 1].id;
+          setError("");
+          setThread((old) =>
+            first || !old ? t : t.messages.length ? { person: t.person, messages: [...old.messages, ...t.messages] } : old,
+          );
+        },
+        (e) => live && first && setError(e.message),
+      );
+    };
+    load(true);
+    const t = setInterval(() => load(false), 3000);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [username]);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [thread?.messages.length]);
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    try {
+      const m = await api<Message>(`/chats/${encodeURIComponent(username)}`, { method: "POST", body: { body } });
+      lastId.current = Math.max(lastId.current, m.id);
+      setThread((t) => t && (t.messages.some((x) => x.id === m.id) ? t : { ...t, messages: [...t.messages, m] }));
+      setText("");
+      setError("");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  if (!thread) return <div className="grid flex-1 place-items-center p-6"><Text type="supporting" color="secondary">{error || "Loading…"}</Text></div>;
+  const p = thread.person;
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <button type="button" onClick={onBack} aria-label="Back to all chats" className="md:hidden">
+          <ArrowLeft className="size-5" aria-hidden />
+        </button>
+        <Avatar name={p.name} src={photoOf(p.name)} size="sm" />
+        <div className="min-w-0">
+          <div className="truncate text-[14px] font-semibold text-primary">{p.name}</div>
+          <div className="truncate text-[12px] text-secondary">{p.university} · {p.department} · {p.year}</div>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4" aria-live="polite">
+        {thread.messages.length === 0 && (
+          <Text type="supporting" color="secondary">No messages yet. Say hello to {p.name.split(" ")[0]}.</Text>
+        )}
+        {thread.messages.map((m) => (
+          <div key={m.id} className={m.mine ? "self-end" : "self-start"}>
+            <div
+              className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-snug ${
+                m.mine ? "bg-accent-bg text-on-accent" : "bg-wash text-primary"
+              }`}
+            >
+              {m.body}
+            </div>
+            <div className={`mt-0.5 text-[11px] text-secondary ${m.mine ? "text-right" : ""}`}>{clock(m.createdAt)}</div>
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <form onSubmit={send} className="flex items-end gap-2 border-t border-border p-3">
+        <div className="flex-1">
+          <TextInput label="Message" isLabelHidden placeholder="Write a message" value={text} onChange={setText} width="100%" />
+        </div>
+        <Button label="Send" type="submit" variant="primary" icon={<Send className="size-4" />} isDisabled={!text.trim() || sending} />
+      </form>
+      {error && <div role="alert" className="px-4 pb-3 text-[12px] text-danger">{error}</div>}
+    </div>
+  );
+}
+
+// The open chat is ?with=username in the address bar, so a link or a reload opens the same one
+const WITH = "universe:chat-with";
+const subscribe = (cb: () => void) => {
+  addEventListener("popstate", cb);
+  addEventListener(WITH, cb);
+  return () => {
+    removeEventListener("popstate", cb);
+    removeEventListener(WITH, cb);
+  };
+};
+
+export function ChatPage() {
+  const { chats, signedOut } = useChats();
+  const open = useSyncExternalStore(subscribe, () => new URLSearchParams(location.search).get("with"), () => null);
+  const choose = useCallback((u: string) => {
+    history.replaceState(null, "", `/chat?with=${encodeURIComponent(u)}`);
+    dispatchEvent(new Event(WITH));
+  }, []);
+
+  return (
+    <AppFrame selected="chat">
+      <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">Messages</h1>
+        {isDemo ? (
+          <Empty title="Messages need the API" body="Connect the backend (NEXT_PUBLIC_API_URL) to chat." />
+        ) : signedOut ? (
+          <Empty title="Sign in to see your messages" body="Your chats are saved to your account." />
+        ) : (
+          <div className="flex h-[70vh] min-h-[28rem] overflow-hidden rounded-2xl border border-border bg-surface">
+            <aside className={`${open ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-80 md:border-r`}>
+              <div className="overflow-y-auto">
+                {chats === null && <div className="p-4"><Text type="supporting" color="secondary">Loading…</Text></div>}
+                {chats?.length === 0 && (
+                  <div className="p-4"><Text type="supporting" color="secondary">No chats yet. Open Find Peers and press Message on a student.</Text></div>
+                )}
+                {chats?.map((c) => (
+                  <button
+                    key={c.username}
+                    type="button"
+                    onClick={() => choose(c.username)}
+                    aria-current={open === c.username}
+                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-wash ${open === c.username ? "bg-wash" : ""}`}
+                  >
+                    <Avatar name={c.name} src={photoOf(c.name)} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-[13px] font-semibold text-primary">{c.name}</span>
+                        <span className="shrink-0 text-[11px] text-secondary">{clock(c.lastAt)}</span>
+                      </span>
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[12px] text-secondary">{c.lastMine ? "You: " : ""}{c.lastBody}</span>
+                        {c.unread > 0 && (
+                          <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold text-on-accent">{c.unread}</span>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </aside>
+            <section className={`${open ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
+              {open ? (
+                <Conversation key={open} username={open} onBack={() => { history.replaceState(null, "", "/chat"); dispatchEvent(new Event(WITH)); }} />
+              ) : (
+                <div className="grid flex-1 place-items-center p-6"><Text type="supporting" color="secondary">Choose a chat to read it.</Text></div>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+    </AppFrame>
+  );
+}
