@@ -40,7 +40,7 @@ import { ampm, nextClass, useMinute } from "@/components/dashboard/routine-page"
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { students } from "@/components/dashboard/samples";
-import { usePeers, usePeople } from "@/components/dashboard/use-peers";
+import { resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
 import {
   commuteGroups,
   deadlines,
@@ -198,9 +198,7 @@ export function Dashboard() {
   const [readIds, setReadIds] = useState<string[]>([]);
   const [peers, setPeers] = usePeers();
   const connectionCount = usePeople()?.connections.length;
-  const incomingPeople = peers.incoming
-    .map((id) => students.find((s) => s.id === id))
-    .filter((s): s is (typeof students)[number] => Boolean(s));
+  const incomingPeople = peers.incoming.map((id) => resolveDemoStudent(id));
   const unread = NOTIFICATIONS.filter((n) => !readIds.includes(n.id)).length;
   const reqCount = incomingPeople.length;
   const firstName = profile.name.split(/\s+/)[0];

@@ -27,7 +27,8 @@ import {
 import { isDemo } from "@/lib/auth";
 import { universities } from "@/components/landing/universities";
 import { students, type Student } from "@/components/dashboard/samples";
-import { usePeers } from "@/components/dashboard/use-peers";
+import { resolveDemoStudent, usePeers } from "@/components/dashboard/use-peers";
+import { useProfile } from "@/components/dashboard/profile-store";
 
 const uniName = (short: string) =>
   universities.find((u) => u.short === short)?.name ?? short;
@@ -64,6 +65,7 @@ function UniLogo({ short }: { short: string }) {
 export function PeersPage() {
   const showToast = useToast();
   const router = useRouter();
+  const profile = useProfile();
   const [peers, setPeers] = usePeers();
   const [tab, setTab] = useState<"discover" | "requests" | "connections">(
     "discover",
@@ -73,7 +75,8 @@ export function PeersPage() {
   const [skill, setSkill] = useState("Any skill");
   const [open, setOpen] = useState<Student | null>(null);
 
-  const byId = (id: string) => students.find((s) => s.id === id)!;
+  const byId = (id: string) =>
+    students.find((s) => s.id === id) ?? resolveDemoStudent(id);
   const status = (id: string) =>
     peers.connections.includes(id)
       ? "connected"
@@ -157,6 +160,7 @@ export function PeersPage() {
   const needle = q.trim().toLowerCase();
   const found = students.filter(
     (s) =>
+      s.username.toLowerCase() !== profile.username.toLowerCase() &&
       (uni === "all" || s.university === uni) &&
       (skill === "Any skill" || s.skills.includes(skill)) &&
       (!needle ||
