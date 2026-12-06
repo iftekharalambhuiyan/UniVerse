@@ -31,6 +31,7 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { AppFrame } from "@/components/dashboard/app-frame";
+import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import { universities } from "@/components/landing/universities";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { useChats } from "@/components/dashboard/use-chats";
@@ -208,7 +209,11 @@ export function Dashboard() {
   const upNext = me?.profile.routine?.length && minute ? nextClass(me.profile.routine, minute) : null;
   const [noteCount, setNoteCount] = useState<number>();
   useEffect(() => {
-    if (!isDemo) api<{ n: number }>("/notes/count").then((r) => setNoteCount(r.n), () => {});
+    if (isDemo) {
+      setNoteCount(readDemoNotes().nodes.length);
+      return;
+    }
+    api<{ n: number }>("/notes/count").then((r) => setNoteCount(r.n), () => {});
   }, []);
   const unreadChats = (useChats(15000).chats ?? []).reduce((n, c) => n + c.unread, 0);
 

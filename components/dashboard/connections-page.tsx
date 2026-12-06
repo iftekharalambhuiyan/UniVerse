@@ -13,7 +13,6 @@ import { useStored } from "@/components/dashboard/local-store";
 import { removeConnection, usePeople, type Person } from "@/components/dashboard/use-peers";
 import { initialPeers } from "@/components/dashboard/samples";
 import { universities } from "@/components/landing/universities";
-import { isDemo } from "@/lib/auth";
 
 export function ConnectionsPage() {
   const router = useRouter();
@@ -26,7 +25,7 @@ export function ConnectionsPage() {
   const requests = people?.incoming.length ?? 0;
 
   const message = (p: Person) =>
-    isDemo ? showToast({ body: `Messages open when the API is connected. ${p.name.split(" ")[0]} is in your connections.` }) : router.push(`/chat?with=${encodeURIComponent(p.username)}`);
+    router.push(`/chat?with=${encodeURIComponent(p.username)}`);
   const remove = async (p: Person) => {
     await removeConnection(p.username, setLocal);
     showToast({ body: `Removed ${p.name.split(" ")[0]} from your connections.` });

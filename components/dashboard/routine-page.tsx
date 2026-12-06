@@ -17,6 +17,7 @@ import { useStored } from "@/components/dashboard/local-store";
 import { saveMe, useMe, type Me, type Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
+import { photoOf } from "@/lib/people";
 import { DAYS } from "@/lib/profile-options";
 
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
@@ -152,10 +153,44 @@ export function RoutinePage() {
 function FriendsNow({ now, today }: { now: Date | null; today: string }) {
   const [friends, setFriends] = useState<Friend[] | null>(null);
   useEffect(() => {
-    if (isDemo) return;
+    if (isDemo) {
+      setFriends([
+        {
+          username: "nafisa.r",
+          name: "Nafisa Rahman",
+          avatarV: null,
+          routine: [
+            { id: "fn1", day: today, start: "08:00", end: "10:00", course: "CSE 205 · Data Structures", room: "ECE 302" },
+            { id: "fn2", day: today, start: "11:00", end: "13:00", course: "CSE 207 · Algorithms", room: "ECE 304" },
+            { id: "fn3", day: today, start: "15:00", end: "17:00", course: "CSE 215 · Database Lab", room: "Lab 2" },
+            { id: "fn4", day: today, start: "19:00", end: "21:00", course: "Evening Study Group", room: "Library" },
+          ],
+        },
+        {
+          username: "rafi_h",
+          name: "Rafi Hasan",
+          avatarV: null,
+          routine: [
+            { id: "fr1", day: today, start: "09:00", end: "11:00", course: "EEE 201 · Circuits II", room: "OAB 204" },
+            { id: "fr2", day: today, start: "14:00", end: "16:30", course: "EEE 203 · Signals Lab", room: "Lab 4" },
+            { id: "fr3", day: today, start: "20:00", end: "22:00", course: "Robotics Lab Session", room: "MME 101" },
+          ],
+        },
+        {
+          username: "sadia.islam",
+          name: "Sadia Islam",
+          avatarV: null,
+          routine: [
+            { id: "fs1", day: today, start: "00:00", end: "06:00", course: "Night Lab / Thesis", room: "Arts 401" },
+            { id: "fs2", day: today, start: "10:00", end: "12:00", course: "ECON 301 · Econometrics", room: "FBS 210" },
+            { id: "fs3", day: today, start: "16:00", end: "18:00", course: "Research Seminar", room: "Hall 3" },
+          ],
+        },
+      ]);
+      return;
+    }
     api<Friend[]>("/routine").then(setFriends, () => setFriends([]));
-  }, []);
-  if (isDemo) return <Empty title="Friends' routines" body="Connect the API to see which friends are in class or free right now." />;
+  }, [today]);
   if (!friends || !now) return null;
 
   const t = now.getHours() * 60 + now.getMinutes();
@@ -168,7 +203,10 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
     if (cur) inClass.push({ f, s: cur });
     else if (next && t >= mins(day[0].start)) free.push({ f, next }); // on campus: the day's classes have started, and another is still to come
   }
-  const photo = (f: Friend) => (f.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(f.username)}/avatar?v=${f.avatarV}` : undefined);
+  const photo = (f: Friend) =>
+    f.avatarV
+      ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(f.username)}/avatar?v=${f.avatarV}`
+      : photoOf(f.name);
   const column = (title: string, empty: string, rows: { f: Friend; line: string }[]) => (
     <section className="flex flex-col gap-3 rounded-[var(--radius-card,1rem)] border border-border p-4">
       <span className="text-[16px] font-semibold text-primary">

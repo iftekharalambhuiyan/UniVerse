@@ -12,6 +12,7 @@ import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { photoOf, usernameOf } from "@/lib/people";
+import { students } from "@/components/dashboard/samples";
 
 type Profile = {
   username: string; name: string; university: string; department: string; year: string;
@@ -26,14 +27,33 @@ export function ProfileDialog({ name, onClose }: { name: string; onClose: () => 
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isDemo) return; // no API: only the name can be shown
+    if (isDemo) {
+      const found = students.find(
+        (s) => s.username === username || s.name.toLowerCase() === name.toLowerCase(),
+      );
+      if (found) {
+        setP({
+          username: found.username,
+          name: found.name,
+          university: found.university,
+          department: found.department,
+          year: found.year,
+          headline: `${found.department} · ${found.year}`,
+          bio: found.bio,
+          skills: found.skills,
+          lookingFor: [found.lookingFor],
+          avatarUrl: null,
+        });
+      }
+      return;
+    }
     let live = true;
     api<Profile>(`/profiles/${encodeURIComponent(username)}`).then(
       (r) => live && setP(r),
       (e) => live && setError(e.message === "No such student." ? "This profile isn't visible to you." : e.message),
     );
     return () => { live = false; };
-  }, [username]);
+  }, [username, name]);
 
   const photo = p?.avatarUrl ? `${process.env.NEXT_PUBLIC_API_URL}${p.avatarUrl}` : photoOf(name);
   const group = (title: string, items?: string[]) =>
@@ -64,7 +84,7 @@ export function ProfileDialog({ name, onClose }: { name: string; onClose: () => 
         {group("Languages", p?.languages)}
         <HStack gap={2} hAlign="end">
           <Button label="Close" variant="secondary" onClick={onClose} />
-          {!isDemo && !error && <Button label="Message" variant="primary" onClick={() => router.push(`/chat?with=${encodeURIComponent(username)}`)} />}
+          {!error && <Button label="Message" variant="primary" onClick={() => router.push(`/chat?with=${encodeURIComponent(username)}`)} />}
         </HStack>
       </VStack>
     </Dialog>

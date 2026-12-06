@@ -107,9 +107,7 @@ export function PeersPage() {
     showToast({ body: `Removed ${first(s)} from your connections.` });
   };
   const message = (s: Student) =>
-    isDemo
-      ? showToast({ body: `Messages open when the API is connected. ${first(s)} is in your connections.` })
-      : router.push(`/chat?with=${encodeURIComponent(s.username)}`);
+    router.push(`/chat?with=${encodeURIComponent(s.username)}`);
 
   /** The one right button for where you stand with this student */
   const action = (s: Student, size: "sm" | "md" = "sm") => {

@@ -10,7 +10,13 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import { Empty } from "@/components/dashboard/feature-ui";
-import { useChats, type Chat } from "@/components/dashboard/use-chats";
+import {
+  readDemoThreads,
+  useChats,
+  writeDemoThreads,
+  type Chat,
+} from "@/components/dashboard/use-chats";
+import { students } from "@/components/dashboard/samples";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 
@@ -39,6 +45,29 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
 
   // Load the history once, then ask only for what came after the last message every 3 seconds
   useEffect(() => {
+    if (isDemo) {
+      const s = students.find((x) => x.username === username);
+      const threads = readDemoThreads();
+      setThread({
+        person: s
+          ? {
+              username: s.username,
+              name: s.name,
+              university: s.university,
+              department: s.department,
+              year: s.year,
+            }
+          : {
+              username,
+              name: username,
+              university: "UniVerse",
+              department: "Student",
+              year: "",
+            },
+        messages: threads[username] ?? [],
+      });
+      return;
+    }
     let live = true;
     lastId.current = 0;
     const load = (first: boolean) => {
@@ -71,6 +100,20 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
     e.preventDefault();
     const body = text.trim();
     if (!body || sending) return;
+    if (isDemo) {
+      const m: Message = {
+        id: Date.now(),
+        mine: true,
+        body,
+        createdAt: new Date().toISOString(),
+      };
+      const threads = readDemoThreads();
+      const nextMsgs = [...(threads[username] ?? []), m];
+      writeDemoThreads({ ...threads, [username]: nextMsgs });
+      setThread((t) => (t ? { ...t, messages: nextMsgs } : t));
+      setText("");
+      return;
+    }
     setSending(true);
     try {
       const m = await api<Message>(`/chats/${encodeURIComponent(username)}`, { method: "POST", body: { body } });
@@ -151,9 +194,7 @@ export function ChatPage() {
     <AppFrame selected="chat">
       <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">Messages</h1>
-        {isDemo ? (
-          <Empty title="Messages need the API" body="Connect the backend (NEXT_PUBLIC_API_URL) to chat." />
-        ) : signedOut ? (
+        {!isDemo && signedOut ? (
           <Empty title="Sign in to see your messages" body="Your chats are saved to your account." />
         ) : (
           <div className="flex h-[70vh] min-h-[28rem] overflow-hidden rounded-2xl border border-border bg-surface">

@@ -29,6 +29,72 @@ type Member = { username: string; name: string; university: string; avatarV: str
 const FILTERS = ["All", "My university", "Cross-university", "Joined"] as const;
 const photo = (m: Member) => (m.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(m.username)}/avatar?v=${m.avatarV}` : undefined);
 
+const DEMO_SPACES_KEY = "universe:demo-spaces-v1";
+const INITIAL_DEMO_SPACES: Space[] = [
+  {
+    id: "ds1",
+    name: "BUET Robotics Society",
+    description: "Line-followers, autonomous rovers, PCB workshops, and national robotics contest prep.",
+    kind: "club",
+    scope: "university",
+    university: "BUET",
+    role: "member",
+    status: "active",
+    members: 184,
+    pending: null,
+  },
+  {
+    id: "ds2",
+    name: "Bangladesh Competitive Programming Circle",
+    description: "ICPC regional prep, weekly virtual contests, and editorials shared across campuses.",
+    kind: "study",
+    scope: "cross",
+    university: null,
+    role: null,
+    status: null,
+    members: 412,
+    pending: null,
+  },
+  {
+    id: "ds3",
+    name: "Dhaka University Research & Data Guild",
+    description: "Peer reviews for undergraduate theses, Stata/R/Python clinics, and seminar announcements.",
+    kind: "academic",
+    scope: "university",
+    university: "DU",
+    role: null,
+    status: null,
+    members: 96,
+    pending: null,
+  },
+  {
+    id: "ds4",
+    name: "Campus Founders & Startup Network",
+    description: "Find technical and business co-founders, pitch practice, and startup internship leads.",
+    kind: "interest",
+    scope: "cross",
+    university: null,
+    role: null,
+    status: null,
+    members: 238,
+    pending: null,
+  },
+];
+
+const readDemoSpaces = (): Space[] => {
+  try {
+    const raw = localStorage.getItem(DEMO_SPACES_KEY);
+    return raw ? (JSON.parse(raw) as Space[]) : INITIAL_DEMO_SPACES;
+  } catch {
+    return INITIAL_DEMO_SPACES;
+  }
+};
+const writeDemoSpaces = (next: Space[]) => {
+  try {
+    localStorage.setItem(DEMO_SPACES_KEY, JSON.stringify(next));
+  } catch {}
+};
+
 export function DiscoverSpaces() {
   const showToast = useToast();
   const [spaces, setSpaces] = useState<Space[] | null>(null);
@@ -37,17 +103,50 @@ export function DiscoverSpaces() {
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState<Space | null>(null);
   const fail = useCallback((e: unknown) => showToast({ body: (e as Error).message }), [showToast]);
-  const load = useCallback(() => api<Space[]>(`/spaces?q=${encodeURIComponent(q)}`).then(setSpaces, fail), [q, fail]);
+  const load = useCallback(() => {
+    if (isDemo) {
+      const needle = q.trim().toLowerCase();
+      const list = readDemoSpaces().filter(
+        (s) => !needle || `${s.name} ${s.description} ${s.university ?? ""}`.toLowerCase().includes(needle),
+      );
+      setSpaces(list);
+      return;
+    }
+    api<Space[]>(`/spaces?q=${encodeURIComponent(q)}`).then(setSpaces, fail);
+  }, [q, fail]);
   useEffect(() => {
-    if (isDemo) return;
+    if (isDemo) {
+      load();
+      return;
+    }
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
 
-  if (isDemo) return <Empty title="Discover needs the API" body="Connect the API to find clubs and groups." />;
   const shown = (spaces ?? []).filter((s) => filter === "All" || (filter === "Joined" ? s.status === "active" : filter === "Cross-university" ? s.scope === "cross" : s.scope === "university"));
-  const ask = (s: Space) => api(`/spaces/${s.id}/join`, { method: "POST" }).then(() => (showToast({ body: `Request sent to ${s.name}. An admin or moderator will review it.` }), load()), fail);
-  const leave = (s: Space) => api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(load, fail);
+  const ask = (s: Space) => {
+    if (isDemo) {
+      const next = readDemoSpaces().map((x) =>
+        x.id === s.id ? { ...x, status: "active" as const, role: "member" as const, members: x.members + 1 } : x,
+      );
+      writeDemoSpaces(next);
+      showToast({ body: `Joined ${s.name}.` });
+      load();
+      return;
+    }
+    api(`/spaces/${s.id}/join`, { method: "POST" }).then(() => (showToast({ body: `Request sent to ${s.name}. An admin or moderator will review it.` }), load()), fail);
+  };
+  const leave = (s: Space) => {
+    if (isDemo) {
+      const next = readDemoSpaces().map((x) =>
+        x.id === s.id ? { ...x, status: null, role: null, members: Math.max(0, x.members - (x.status === "active" ? 1 : 0)) } : x,
+      );
+      writeDemoSpaces(next);
+      load();
+      return;
+    }
+    api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(load, fail);
+  };
 
   return (
     <VStack gap={4}>
@@ -100,6 +199,25 @@ function CreateDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenCha
   const [err, setErr] = useState("");
   const submit = () => {
     if (f.name.trim().length < 3) return setErr("Give it a name (3+ letters)."), false;
+    if (isDemo) {
+      const next: Space = {
+        id: `ds-${Date.now()}`,
+        name: f.name.trim(),
+        description: f.description.trim(),
+        kind: f.kind,
+        scope: f.scope,
+        university: f.scope === "university" ? "BUET" : null,
+        role: "admin",
+        status: "active",
+        members: 1,
+        pending: 0,
+      };
+      writeDemoSpaces([next, ...readDemoSpaces()]);
+      setF({ name: "", description: "", kind: "club", scope: "university" });
+      onDone();
+      showToast({ body: "Space created. You are its admin." });
+      return true;
+    }
     api("/spaces", { method: "POST", body: f }).then(() => (setF({ name: "", description: "", kind: "club", scope: "university" }), onDone(), showToast({ body: "Space created. You are its admin." })), (e) => showToast({ body: (e as Error).message }));
     return true;
   };
