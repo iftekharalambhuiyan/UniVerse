@@ -11,12 +11,15 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import { Empty } from "@/components/dashboard/feature-ui";
 import {
+  DEMO_CHATS_EVENT,
   readDemoThreads,
   useChats,
   writeDemoThreads,
   type Chat,
 } from "@/components/dashboard/use-chats";
 import { students } from "@/components/dashboard/samples";
+
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 
@@ -36,11 +39,87 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
   // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
   const [text, setText] = useState(() => new URLSearchParams(location.search).get("about") ?? "");
   const [sending, setSending] = useState(false);
+  const [liveMode, setLiveMode] = useState<"ws" | "channel" | "polling">("channel");
+  const wsRef = useRef<WebSocket | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const lastId = useRef(0);
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has("about")) history.replaceState(null, "", `/chat?with=${encodeURIComponent(username)}`);
+  }, [username]);
+
+  // Real-time WebSocket when NEXT_PUBLIC_WS_URL is configured, with BroadcastChannel + polling fallback
+  useEffect(() => {
+    if (WS_URL) {
+      let active = true;
+      let retry = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const connect = () => {
+        if (!active) return;
+        const ws = new WebSocket(`${WS_URL}?with=${encodeURIComponent(username)}`);
+        wsRef.current = ws;
+        ws.onopen = () => {
+          retry = 0;
+          if (active) setLiveMode("ws");
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const payload = JSON.parse(String(ev.data)) as {
+              type?: string;
+              from?: string;
+              id?: number;
+              body?: string;
+              createdAt?: string;
+            };
+            if (payload.type === "message" && payload.body) {
+              const incoming: Message = {
+                id: payload.id ?? Date.now(),
+                mine: false,
+                body: payload.body,
+                createdAt: payload.createdAt ?? new Date().toISOString(),
+              };
+              setThread((t) =>
+                t && !t.messages.some((m) => m.id === incoming.id)
+                  ? { ...t, messages: [...t.messages, incoming] }
+                  : t,
+              );
+            }
+          } catch {}
+        };
+        ws.onclose = () => {
+          wsRef.current = null;
+          if (!active) return;
+          setLiveMode("polling");
+          const delay = Math.min(10000, 1000 * 2 ** retry++);
+          timer = setTimeout(connect, delay);
+        };
+      };
+      connect();
+      return () => {
+        active = false;
+        if (timer) clearTimeout(timer);
+        wsRef.current?.close();
+        wsRef.current = null;
+      };
+    }
+
+    if (isDemo && typeof BroadcastChannel !== "undefined") {
+      setLiveMode("channel");
+      const sync = () => {
+        const threads = readDemoThreads();
+        setThread((t) => (t ? { ...t, messages: threads[username] ?? [] } : t));
+      };
+      const ch = new BroadcastChannel("universe:chat-ws");
+      ch.onmessage = sync;
+      addEventListener(DEMO_CHATS_EVENT, sync);
+      addEventListener("storage", sync);
+      return () => {
+        ch.close();
+        removeEventListener(DEMO_CHATS_EVENT, sync);
+        removeEventListener("storage", sync);
+      };
+    }
+    setLiveMode("polling");
   }, [username]);
 
   // Load the history once, then ask only for what came after the last message every 3 seconds
@@ -110,12 +189,18 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
       const threads = readDemoThreads();
       const nextMsgs = [...(threads[username] ?? []), m];
       writeDemoThreads({ ...threads, [username]: nextMsgs });
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: "message", to: username, body }));
+      }
       setThread((t) => (t ? { ...t, messages: nextMsgs } : t));
       setText("");
       return;
     }
     setSending(true);
     try {
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: "message", to: username, body }));
+      }
       const m = await api<Message>(`/chats/${encodeURIComponent(username)}`, { method: "POST", body: { body } });
       lastId.current = Math.max(lastId.current, m.id);
       setThread((t) => t && (t.messages.some((x) => x.id === m.id) ? t : { ...t, messages: [...t.messages, m] }));
@@ -137,10 +222,14 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
           <ArrowLeft className="size-5" aria-hidden />
         </button>
         <Avatar name={p.name} src={photoOf(p.name)} size="sm" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="truncate text-[14px] font-semibold text-primary">{p.name}</div>
           <div className="truncate text-[12px] text-secondary">{p.university} · {p.department} · {p.year}</div>
         </div>
+        <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-secondary">
+          <span className={`size-2 rounded-full ${liveMode === "polling" ? "bg-amber-500" : "bg-emerald-500"}`} aria-hidden />
+          {liveMode === "ws" ? "WebSocket live" : liveMode === "channel" ? "Realtime" : "Live"}
+        </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4" aria-live="polite">
         {thread.messages.length === 0 && (

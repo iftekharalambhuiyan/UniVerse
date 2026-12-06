@@ -57,6 +57,11 @@ export function writeDemoThreads(next: Record<string, DemoMessage[]>) {
   try {
     localStorage.setItem(DEMO_CHATS_KEY, JSON.stringify(next));
     dispatchEvent(new Event(DEMO_CHATS_EVENT));
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel("universe:chat-ws");
+      ch.postMessage({ type: "threads-updated" });
+      ch.close();
+    }
   } catch {}
 }
 
