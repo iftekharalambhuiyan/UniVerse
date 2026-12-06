@@ -384,15 +384,7 @@ export function SettingsPage() {
           </nav>
         </header>
 
-        {active === "profile" &&
-          (isDemo ? (
-            <SettingsCard title="Profile" description="How other students see you in Spaces, Find Peers and ride groups.">
-              {/* key: a save elsewhere (another tab) restarts the form from the new profile */}
-              <ProfileForm key={JSON.stringify(profile)} />
-            </SettingsCard>
-          ) : (
-            <ApiProfileForm />
-          ))}
+        {active === "profile" && <ApiProfileForm />}
 
         {active === "security" && (
           <>

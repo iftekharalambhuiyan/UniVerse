@@ -12,6 +12,11 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage } from "@/components/dashboard/feature-ui";
 import { ShareDialog } from "@/components/dashboard/notes-page";
 import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import {
+  DEMO_SHARED_WITH_ME,
+  demoConnections,
+  readDemoNotes,
+} from "@/components/dashboard/notes-demo";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 
@@ -21,7 +26,11 @@ type ByMe = Item & { people: Who[] | null };
 type Crumb = { id: string; name: string };
 
 const photo = (p: { username: string; avatarV: string | null }) =>
-  p.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}` : undefined;
+  !p.avatarV
+    ? undefined
+    : p.avatarV.startsWith("/")
+      ? p.avatarV
+      : `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}`;
 
 export function SharedNotesPage() {
   const showToast = useToast();
@@ -37,13 +46,30 @@ export function SharedNotesPage() {
   const fail = (e: unknown) => showToast({ body: (e as Error).message });
 
   useEffect(() => {
-    if (isDemo) return;
+    if (isDemo) {
+      setWithMe(DEMO_SHARED_WITH_ME);
+      const store = readDemoNotes();
+      const sharedNodes = store.nodes
+        .filter((n) => (n.sharedWith?.length ?? 0) > 0)
+        .map((n) => ({
+          ...n,
+          people: (n.sharedWith ?? [])
+            .map((u) => demoConnections.find((c) => c.username === u))
+            .filter((x): x is Who => Boolean(x)),
+        }));
+      setByMe(sharedNodes);
+      return;
+    }
     api<WithMe[]>("/notes/shared").then(setWithMe, fail);
     api<ByMe[]>("/notes/shared?by=you").then(setByMe, fail);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
   useEffect(() => {
     if (!folder) return;
+    if (isDemo) {
+      setInside(readDemoNotes().nodes.filter((n) => n.parent === folder));
+      return;
+    }
     let live = true;
     api<{ items: Item[] }>(`/notes/nodes/${folder}`).then((r) => live && setInside(r.items), fail);
     return () => {
@@ -56,8 +82,17 @@ export function SharedNotesPage() {
     if (it.kind === "folder") {
       setInside(null);
       setPath((p) => [...p, { id: it.id, name: it.name }]);
-    } else if (it.kind === "pdf") openPdf(it.id);
-    else api<{ body: string }>(`/notes/nodes/${it.id}`).then((n) => setReading({ name: it.name, body: n.body }), fail);
+    } else if (it.kind === "pdf") {
+      if (isDemo) showToast({ body: `${it.name} opened in demo mode.` });
+      else openPdf(it.id);
+    } else if (isDemo) {
+      const fromWithMe = DEMO_SHARED_WITH_ME.find((x) => x.id === it.id);
+      const fromMine = readDemoNotes().nodes.find((x) => x.id === it.id);
+      setReading({
+        name: it.name,
+        body: fromWithMe?.body ?? fromMine?.body ?? "",
+      });
+    } else api<{ body: string }>(`/notes/nodes/${it.id}`).then((n) => setReading({ name: it.name, body: n.body }), fail);
   };
   const rows: Item[] | null = folder ? inside : tab === "with" ? withMe : byMe;
   const empty =
@@ -67,10 +102,7 @@ export function SharedNotesPage() {
 
   return (
     <FeaturePage id="shared-notes" title="Shared Notes" description="Notes, folders and PDFs shared with you, and the ones you shared.">
-      {isDemo ? (
-        <Empty title="Shared notes need the API" body="Connect the API to see what you share and what is shared with you." />
-      ) : (
-        <>
+      <>
           <TabList
             value={tab}
             onChange={(v) => {
@@ -133,7 +165,6 @@ export function SharedNotesPage() {
             </div>
           )}
         </>
-      )}
       {reading && <NoteReader title={reading.name} body={reading.body} onClose={() => setReading(null)} />}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} onSaved={() => setTick((t) => t + 1)} />}
     </FeaturePage>

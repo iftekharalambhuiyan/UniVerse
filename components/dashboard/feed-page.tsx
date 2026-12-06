@@ -29,8 +29,90 @@ type Post = Who & {
 };
 type Comment = Who & { id: string; body: string; createdAt: string };
 
-const photo = (p: Who) => (p.avatarV ? `${API}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}` : undefined);
-const src = (id: string) => `${API}/feed/images/${id}`;
+const photo = (p: Who) =>
+  !p.avatarV
+    ? undefined
+    : p.avatarV.startsWith("/") || p.avatarV.startsWith("data:")
+      ? p.avatarV
+      : `${API}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}`;
+const src = (id: string) =>
+  id.startsWith("/") || id.startsWith("data:") ? id : `${API}/feed/images/${id}`;
+
+const DEMO_POSTS_KEY = "universe:demo-feed-posts";
+const DEMO_COMMENTS_KEY = "universe:demo-feed-comments";
+
+const INITIAL_DEMO_POSTS: Post[] = [
+  {
+    id: "df1",
+    username: "nafisa.r",
+    name: "Nafisa Rahman",
+    avatarV: "/people/nafisa.rahman.jpg",
+    university: "BUET",
+    createdAt: new Date(Date.now() - 35 * 60000).toISOString(),
+    body: "Uploaded our CSE 205 AVL tree & heapify notes to Shared Notes. Good luck to everyone prepping for Thursday's class test!",
+    images: [{ id: "/campus/buet.webp", w: 1200, h: 800 }],
+    reactions: { like: 14, celebrate: 4 },
+    mine: null,
+    comments: 2,
+  },
+  {
+    id: "df2",
+    username: "rafi_h",
+    name: "Rafi Hasan",
+    avatarV: "/people/rafi.hasan.jpg",
+    university: "BUET",
+    createdAt: new Date(Date.now() - 3 * 3600000).toISOString(),
+    body: "Anyone heading from Mirpur 10 towards campus around 8:10 tomorrow? We have 2 seats left in our commute group.",
+    images: null,
+    reactions: { like: 7, helpful: 3 },
+    mine: null,
+    comments: 1,
+  },
+  {
+    id: "df3",
+    username: "sadia.islam",
+    name: "Sadia Islam",
+    avatarV: "/people/sadia.islam.jpg",
+    university: "DU",
+    createdAt: new Date(Date.now() - 22 * 3600000).toISOString(),
+    body: "Finished cleaning the household survey dataset in Stata. Looking for a teammate comfortable with Python or R for the visualization sprint.",
+    images: null,
+    reactions: { like: 11 },
+    mine: null,
+    comments: 0,
+  },
+];
+
+const INITIAL_DEMO_COMMENTS: Record<string, Comment[]> = {
+  df1: [
+    {
+      id: "dc1",
+      username: "rafi_h",
+      name: "Rafi Hasan",
+      avatarV: "/people/rafi.hasan.jpg",
+      body: "These rotation diagrams saved me, thanks Nafisa!",
+      createdAt: new Date(Date.now() - 20 * 60000).toISOString(),
+    },
+    {
+      id: "dc2",
+      username: "sadia.islam",
+      name: "Sadia Islam",
+      avatarV: "/people/sadia.islam.jpg",
+      body: "Shared with our study group too.",
+      createdAt: new Date(Date.now() - 10 * 60000).toISOString(),
+    },
+  ],
+  df2: [
+    {
+      id: "dc3",
+      username: "mahin_c",
+      name: "Mahin Chowdhury",
+      avatarV: "/people/mahin.chowdhury.jpg",
+      body: "I'm in if there's still a spot!",
+      createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
+    },
+  ],
+};
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   if (m < 1) return "Just now";
@@ -68,7 +150,16 @@ export function FeedPage() {
     [fail],
   );
   useEffect(() => {
-    if (!isDemo) load(null);
+    if (isDemo) {
+      try {
+        const raw = localStorage.getItem(DEMO_POSTS_KEY);
+        setPosts(raw ? (JSON.parse(raw) as Post[]) : INITIAL_DEMO_POSTS);
+      } catch {
+        setPosts(INITIAL_DEMO_POSTS);
+      }
+      return;
+    }
+    load(null);
   }, [load]);
 
   // Endless scroll: when the marker under the last post comes into view, fetch the next page
@@ -80,40 +171,58 @@ export function FeedPage() {
     return () => io.disconnect();
   }, [next, load, posts]);
 
+  const saveDemoPosts = (updater: (cur: Post[]) => Post[]) => {
+    setPosts((cur) => {
+      const next = updater(cur ?? INITIAL_DEMO_POSTS);
+      try {
+        localStorage.setItem(DEMO_POSTS_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
   return (
     <FeaturePage id="feed" title="Feed" description="What you and your connections are sharing.">
-      {isDemo ? (
-        <Blank title="The feed needs the API" body="Connect the API to see what your connections post." />
-      ) : (
-        <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5">
-          <Composer me={me} onPosted={() => load(null)} />
-          {posts === null ? (
-            <>
-              <Skeleton />
-              <Skeleton />
-            </>
-          ) : posts.length === 0 ? (
-            <Blank title="Nothing here yet" body="Posts by you and your connections show up here. Connect with students in Find Peers, or share the first post." />
-          ) : (
-            posts.map((p) => (
-              <PostCard
-                key={p.id}
-                post={p}
-                mine={p.username === me?.username}
-                onChange={(patch) => setPosts((l) => l?.map((x) => (x.id === p.id ? { ...x, ...patch } : x)) ?? null)}
-                onDelete={() => api(`/feed/${p.id}`, { method: "DELETE" }).then(() => setPosts((l) => l?.filter((x) => x.id !== p.id) ?? null), fail)}
-              />
-            ))
-          )}
-          <div ref={end} className="py-6 text-center">
-            {loading && posts !== null ? (
-              <Text type="supporting" color="secondary">Loading more…</Text>
-            ) : posts && posts.length > 0 && !next ? (
-              <Text type="supporting" color="secondary">You&apos;re all caught up.</Text>
-            ) : null}
-          </div>
+      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5">
+        <Composer
+          me={me}
+          onPosted={(demoPost) => {
+            if (isDemo && demoPost) saveDemoPosts((l) => [demoPost, ...l]);
+            else load(null);
+          }}
+        />
+        {posts === null ? (
+          <>
+            <Skeleton />
+            <Skeleton />
+          </>
+        ) : posts.length === 0 ? (
+          <Blank title="Nothing here yet" body="Posts by you and your connections show up here. Connect with students in Find Peers, or share the first post." />
+        ) : (
+          posts.map((p) => (
+            <PostCard
+              key={p.id}
+              post={p}
+              mine={isDemo ? p.username === (me?.username ?? "tanvir_01") || p.id.startsWith("demo-") : p.username === me?.username}
+              onChange={(patch) => {
+                if (isDemo) saveDemoPosts((l) => l.map((x) => (x.id === p.id ? { ...x, ...patch } : x)));
+                else setPosts((l) => l?.map((x) => (x.id === p.id ? { ...x, ...patch } : x)) ?? null);
+              }}
+              onDelete={() => {
+                if (isDemo) saveDemoPosts((l) => l.filter((x) => x.id !== p.id));
+                else api(`/feed/${p.id}`, { method: "DELETE" }).then(() => setPosts((l) => l?.filter((x) => x.id !== p.id) ?? null), fail);
+              }}
+            />
+          ))
+        )}
+        <div ref={end} className="py-6 text-center">
+          {loading && posts !== null ? (
+            <Text type="supporting" color="secondary">Loading more…</Text>
+          ) : posts && posts.length > 0 && !next ? (
+            <Text type="supporting" color="secondary">You&apos;re all caught up.</Text>
+          ) : null}
         </div>
-      )}
+      </div>
     </FeaturePage>
   );
 }
@@ -148,7 +257,7 @@ function Skeleton() {
 }
 
 /** Write a post: text, and up to four pictures with previews */
-function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: () => void }) {
+function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (demoPost?: Post) => void }) {
   const showToast = useToast();
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -167,8 +276,35 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: ()
     setFiles((l) => [...l, ...ok].slice(0, MAX_IMAGES));
     if (pick.current) pick.current.value = "";
   };
-  const publish = () => {
+  const publish = async () => {
     setPosting(true);
+    if (isDemo) {
+      const toDataUrl = (f: File) =>
+        new Promise<Pic>((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve({ id: typeof r.result === "string" ? r.result : "", w: 800, h: 600 });
+          r.readAsDataURL(f);
+        });
+      const pics = files.length ? await Promise.all(files.map(toDataUrl)) : null;
+      const demoPost: Post = {
+        id: `demo-${Date.now()}`,
+        username: me?.username ?? "tanvir_01",
+        name: me?.name ?? "Tanvir Ahmed",
+        avatarV: null,
+        university: me?.university ?? "BUET",
+        createdAt: new Date().toISOString(),
+        body: text.trim(),
+        images: pics && pics.length ? pics : null,
+        reactions: null,
+        mine: null,
+        comments: 0,
+      };
+      setText("");
+      setFiles([]);
+      setPosting(false);
+      onPosted(demoPost);
+      return;
+    }
     const form = new FormData();
     form.append("body", text.trim());
     files.forEach((f) => form.append("images", f));
@@ -287,23 +423,69 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
     if (post.mine) counts[post.mine] = (counts[post.mine] ?? 1) - 1;
     if (next) counts[next] = (counts[next] ?? 0) + 1;
     onChange({ reactions: counts, mine: next });
+    if (isDemo) return;
     api(`/feed/${post.id}/reaction`, { method: "PUT", body: { kind: next } }).catch((e) => (onChange(was), fail(e)));
+  };
+  const readDemoComments = (): Record<string, Comment[]> => {
+    try {
+      const raw = localStorage.getItem(DEMO_COMMENTS_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, Comment[]>) : INITIAL_DEMO_COMMENTS;
+    } catch {
+      return INITIAL_DEMO_COMMENTS;
+    }
+  };
+  const writeDemoComments = (map: Record<string, Comment[]>) => {
+    try {
+      localStorage.setItem(DEMO_COMMENTS_KEY, JSON.stringify(map));
+    } catch {}
   };
   const toggle = () => {
     setOpen((o) => !o);
-    if (comments === null) api<Comment[]>(`/feed/${post.id}/comments`).then(setComments, fail);
+    if (comments === null) {
+      if (isDemo) setComments(readDemoComments()[post.id] ?? []);
+      else api<Comment[]>(`/feed/${post.id}/comments`).then(setComments, fail);
+    }
   };
-  const send = () =>
+  const send = () => {
+    if (isDemo) {
+      const c: Comment = {
+        id: `dc-${Date.now()}`,
+        username: me?.username ?? "tanvir_01",
+        name: me?.name ?? "Tanvir Ahmed",
+        avatarV: null,
+        body: text.trim(),
+        createdAt: new Date().toISOString(),
+      };
+      const nextList = [...(comments ?? []), c];
+      setComments(nextList);
+      const map = readDemoComments();
+      map[post.id] = nextList;
+      writeDemoComments(map);
+      onChange({ comments: post.comments + 1 });
+      setText("");
+      return;
+    }
     api<Comment>(`/feed/${post.id}/comments`, { method: "POST", body: { body: text.trim() } }).then((c) => {
       setComments((l) => [...(l ?? []), c]);
       onChange({ comments: post.comments + 1 });
       setText("");
     }, fail);
-  const remove = (c: Comment) =>
+  };
+  const remove = (c: Comment) => {
+    if (isDemo) {
+      const nextList = (comments ?? []).filter((x) => x.id !== c.id);
+      setComments(nextList);
+      const map = readDemoComments();
+      map[post.id] = nextList;
+      writeDemoComments(map);
+      onChange({ comments: Math.max(0, post.comments - 1) });
+      return;
+    }
     api(`/feed/comments/${c.id}`, { method: "DELETE" }).then(() => {
       setComments((l) => l?.filter((x) => x.id !== c.id) ?? null);
       onChange({ comments: Math.max(0, post.comments - 1) });
     }, fail);
+  };
 
   return (
     <article className={`${card} overflow-hidden`}>

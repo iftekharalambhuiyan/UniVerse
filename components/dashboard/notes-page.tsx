@@ -15,6 +15,12 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
 import { ItemRow, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import {
+  demoConnections,
+  readDemoNotes,
+  writeDemoNotes,
+  type DemoNode,
+} from "@/components/dashboard/notes-demo";
 import { api, apiUpload } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 
@@ -39,7 +45,12 @@ export function NotesPage() {
   const reload = () => setTick((t) => t + 1);
 
   useEffect(() => {
-    if (isDemo) return;
+    if (isDemo) {
+      const store = readDemoNotes();
+      setSpaces(store.workspaces);
+      setWsId((cur) => cur ?? store.workspaces[0]?.id ?? null);
+      return;
+    }
     api<Workspace[]>("/notes").then((w) => {
       setSpaces(w);
       setWsId((cur) => cur ?? w[0]?.id ?? null);
@@ -49,6 +60,13 @@ export function NotesPage() {
 
   useEffect(() => {
     if (!wsId) return;
+    if (isDemo) {
+      const store = readDemoNotes();
+      setItems(
+        store.nodes.filter((n) => n.wsId === wsId && n.parent === folder),
+      );
+      return;
+    }
     let live = true;
     api<{ items: Item[] }>(folder ? `/notes/nodes/${folder}` : `/notes/${wsId}`).then((r) => live && setItems(r.items), fail);
     return () => {
@@ -57,14 +75,27 @@ export function NotesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wsId, folder, tick]);
 
-  if (isDemo)
-    return (
-      <FeaturePage id="notes" title="My Notes" description="Workspaces, folders, notes and PDFs you can share.">
-        <Empty title="Notes need the API" body="Connect the API to create a workspace and share notes with your connections." />
-      </FeaturePage>
-    );
-
-  const create = (body: object) => api(`/notes/${wsId}`, { method: "POST", body: { ...body, parent: folder } }).then(reload, fail);
+  const create = (body: { kind: "folder" | "note"; name: string; body?: string }) => {
+    if (isDemo && wsId) {
+      const store = readDemoNotes();
+      const node: DemoNode = {
+        id: `dn-${Date.now()}`,
+        wsId,
+        parent: folder,
+        kind: body.kind,
+        name: body.name,
+        size: null,
+        updated: new Date().toISOString(),
+        body: body.body ?? "",
+        shares: 0,
+        sharedWith: [],
+      };
+      writeDemoNotes({ ...store, nodes: [node, ...store.nodes] });
+      reload();
+      return;
+    }
+    return api(`/notes/${wsId}`, { method: "POST", body: { ...body, parent: folder } }).then(reload, fail);
+  };
   const goTo = (id: string | null) => {
     setItems(null);
     setWsId(id);
@@ -73,18 +104,64 @@ export function NotesPage() {
   const remove = (it: Item) =>
     setAsk({
       text: it.kind === "folder" ? `Delete the folder "${it.name}" and everything in it?` : `Delete "${it.name}"?`,
-      yes: () => api(`/notes/nodes/${it.id}`, { method: "DELETE" }).then(reload, fail),
+      yes: () => {
+        if (isDemo) {
+          const store = readDemoNotes();
+          const drop = new Set<string>([it.id]);
+          let added = true;
+          while (added) {
+            added = false;
+            for (const n of store.nodes) {
+              if (n.parent && drop.has(n.parent) && !drop.has(n.id)) {
+                drop.add(n.id);
+                added = true;
+              }
+            }
+          }
+          writeDemoNotes({
+            ...store,
+            nodes: store.nodes.filter((n) => !drop.has(n.id)),
+          });
+          reload();
+          return;
+        }
+        api(`/notes/nodes/${it.id}`, { method: "DELETE" }).then(reload, fail);
+      },
     });
   const open = async (it: Item) => {
     if (it.kind === "folder") {
       setItems(null);
       setPath((p) => [...p, { id: it.id, name: it.name }]);
-    } else if (it.kind === "pdf") openPdf(it.id);
-    else api<{ body: string }>(`/notes/nodes/${it.id}`).then((n) => setNote({ id: it.id, name: it.name, body: n.body }), fail);
+    } else if (it.kind === "pdf") {
+      if (isDemo) showToast({ body: `${it.name} saved locally in demo mode.` });
+      else openPdf(it.id);
+    } else if (isDemo) {
+      const found = readDemoNotes().nodes.find((n) => n.id === it.id);
+      setNote({ id: it.id, name: it.name, body: found?.body ?? "" });
+    } else api<{ body: string }>(`/notes/nodes/${it.id}`).then((n) => setNote({ id: it.id, name: it.name, body: n.body }), fail);
   };
   const upload = (f?: File) => {
     if (!f) return;
     if (f.size > 10 * 1048576) return showToast({ body: "That PDF is too big (max 10 MB)." });
+    if (isDemo && wsId) {
+      const store = readDemoNotes();
+      const node: DemoNode = {
+        id: `dn-${Date.now()}`,
+        wsId,
+        parent: folder,
+        kind: "pdf",
+        name: f.name,
+        size: f.size,
+        updated: new Date().toISOString(),
+        shares: 0,
+        sharedWith: [],
+      };
+      writeDemoNotes({ ...store, nodes: [node, ...store.nodes] });
+      showToast({ body: "PDF added." });
+      reload();
+      if (file.current) file.current.value = "";
+      return;
+    }
     const form = new FormData();
     form.append("file", f);
     if (folder) form.append("parent", folder);
@@ -99,7 +176,22 @@ export function NotesPage() {
         <div className="flex max-w-[480px] flex-col gap-4 rounded-[var(--radius-card,1rem)] border border-border p-6">
           <span className="text-[18px] font-semibold text-primary">Create your first workspace</span>
           <Text type="body" color="secondary">A workspace holds your folders, notes and PDFs, for example one per semester or course.</Text>
-          <NameForm label="Workspace name" placeholder="e.g. Spring 2026" submit="Create workspace" onSubmit={(name) => api<Workspace>("/notes", { method: "POST", body: { name } }).then((w) => (setSpaces([w]), setWsId(w.id)), fail)} />
+          <NameForm
+            label="Workspace name"
+            placeholder="e.g. Spring 2026"
+            submit="Create workspace"
+            onSubmit={(name) => {
+              if (isDemo) {
+                const store = readDemoNotes();
+                const w = { id: `ws-${Date.now()}`, name };
+                writeDemoNotes({ ...store, workspaces: [...store.workspaces, w] });
+                setSpaces([w]);
+                setWsId(w.id);
+                return;
+              }
+              return api<Workspace>("/notes", { method: "POST", body: { name } }).then((w) => (setSpaces([w]), setWsId(w.id)), fail);
+            }}
+          />
         </div>
       </FeaturePage>
     );
@@ -121,7 +213,25 @@ export function NotesPage() {
                 size="sm"
                 variant="ghost"
                 icon={<Trash2 className="size-4" />}
-                onClick={() => setAsk({ text: `Delete the workspace "${current.name}" and everything in it?`, yes: () => api(`/notes/${current.id}`, { method: "DELETE" }).then(() => (setSpaces((s) => s?.filter((x) => x.id !== current.id) ?? null), goTo(spaces.find((x) => x.id !== current.id)?.id ?? null)), fail) })}
+                onClick={() =>
+                  setAsk({
+                    text: `Delete the workspace "${current.name}" and everything in it?`,
+                    yes: () => {
+                      if (isDemo) {
+                        const store = readDemoNotes();
+                        const nextWs = store.workspaces.filter((x) => x.id !== current.id);
+                        writeDemoNotes({
+                          workspaces: nextWs,
+                          nodes: store.nodes.filter((n) => n.wsId !== current.id),
+                        });
+                        setSpaces(nextWs);
+                        goTo(nextWs[0]?.id ?? null);
+                        return;
+                      }
+                      api(`/notes/${current.id}`, { method: "DELETE" }).then(() => (setSpaces((s) => s?.filter((x) => x.id !== current.id) ?? null), goTo(spaces.find((x) => x.id !== current.id)?.id ?? null)), fail);
+                    },
+                  })
+                }
               />
             )}
           </HStack>
@@ -176,11 +286,20 @@ export function NotesPage() {
           title={naming === "workspace" ? "New workspace" : "New folder"}
           placeholder={naming === "workspace" ? "e.g. Fall 2026" : "e.g. Data Structures"}
           onClose={() => setNaming(null)}
-          onSubmit={(name) =>
-            naming === "workspace"
-              ? api<Workspace>("/notes", { method: "POST", body: { name } }).then((w) => (setSpaces((s) => [...(s ?? []), w]), goTo(w.id)), fail)
-              : create({ kind: "folder", name })
-          }
+          onSubmit={(name) => {
+            if (naming === "workspace") {
+              if (isDemo) {
+                const store = readDemoNotes();
+                const w = { id: `ws-${Date.now()}`, name };
+                writeDemoNotes({ ...store, workspaces: [...store.workspaces, w] });
+                setSpaces((s) => [...(s ?? []), w]);
+                goTo(w.id);
+                return;
+              }
+              return api<Workspace>("/notes", { method: "POST", body: { name } }).then((w) => (setSpaces((s) => [...(s ?? []), w]), goTo(w.id)), fail);
+            }
+            return create({ kind: "folder", name });
+          }}
         />
       )}
       {note && (
@@ -188,7 +307,25 @@ export function NotesPage() {
           key={note.id ?? "new"}
           note={note}
           onClose={() => setNote(null)}
-          onSave={(n) => (n.id ? api(`/notes/nodes/${n.id}`, { method: "PATCH", body: { name: n.name, body: n.body } }).then(reload, fail) : create({ kind: "note", name: n.name, body: n.body }))}
+          onSave={(n) => {
+            if (isDemo) {
+              if (n.id) {
+                const store = readDemoNotes();
+                writeDemoNotes({
+                  ...store,
+                  nodes: store.nodes.map((x) =>
+                    x.id === n.id
+                      ? { ...x, name: n.name, body: n.body, updated: new Date().toISOString() }
+                      : x,
+                  ),
+                });
+                reload();
+                return;
+              }
+              return create({ kind: "note", name: n.name, body: n.body });
+            }
+            return n.id ? api(`/notes/nodes/${n.id}`, { method: "PATCH", body: { name: n.name, body: n.body } }).then(reload, fail) : create({ kind: "note", name: n.name, body: n.body });
+          }}
         />
       )}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} onSaved={reload} />}
@@ -249,17 +386,37 @@ export function ShareDialog({ item, onClose, onSaved }: { item: Item; onClose: (
   const [people, setPeople] = useState<Person[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => {
+    if (isDemo) {
+      setPeople(demoConnections);
+      const found = readDemoNotes().nodes.find((n) => n.id === item.id);
+      setPicked(found?.sharedWith ?? []);
+      return;
+    }
     Promise.all([api<{ connections: Person[] }>("/connections"), api<{ usernames: string[] }>(`/notes/nodes/${item.id}/shares`)]).then(
       ([c, s]) => (setPeople(c.connections), setPicked(s.usernames)),
       (e) => showToast({ body: (e as Error).message }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
-  const save = () =>
+  const save = () => {
+    if (isDemo) {
+      const store = readDemoNotes();
+      writeDemoNotes({
+        ...store,
+        nodes: store.nodes.map((n) =>
+          n.id === item.id ? { ...n, shares: picked.length, sharedWith: picked } : n,
+        ),
+      });
+      showToast({ body: picked.length ? `Shared with ${picked.length}.` : "Not shared with anyone." });
+      onSaved();
+      onClose();
+      return;
+    }
     api(`/notes/nodes/${item.id}/shares`, { method: "PUT", body: { usernames: picked } }).then(
       () => (showToast({ body: picked.length ? `Shared with ${picked.length}.` : "Not shared with anyone." }), onSaved(), onClose()),
       (e) => showToast({ body: (e as Error).message }),
     );
+  };
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={440}>
       <DialogHeader title={`Share "${item.name}"`} subtitle={item.kind === "folder" ? "Everything inside the folder is shared too." : "They can read it, not change it."} onOpenChange={onClose} />
@@ -272,7 +429,17 @@ export function ShareDialog({ item, onClose, onSaved }: { item: Item; onClose: (
           <div className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto overscroll-contain">
             {people.map((p) => (
               <HStack key={p.username} gap={3} vAlign="center">
-                <Avatar name={p.name} src={p.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}` : undefined} size="sm" />
+                <Avatar
+                  name={p.name}
+                  src={
+                    !p.avatarV
+                      ? undefined
+                      : p.avatarV.startsWith("/")
+                        ? p.avatarV
+                        : `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}`
+                  }
+                  size="sm"
+                />
                 <Switch
                   label={p.name}
                   labelSpacing="spread"

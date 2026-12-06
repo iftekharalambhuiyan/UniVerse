@@ -18,13 +18,28 @@ import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useToast } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
 import { departments, YEARS } from "@/components/auth/departments";
-import { saveProfile } from "@/components/dashboard/profile-store";
+import { saveProfile, useProfile } from "@/components/dashboard/profile-store";
 import { PhotoCropper } from "@/components/dashboard/photo-cropper";
 import { SettingsCard } from "@/components/dashboard/settings-ui";
 import { usePeople } from "@/components/dashboard/use-peers";
 import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
 import { profileSteps, type Extra, type Me } from "@/components/dashboard/use-me";
 import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "@/lib/profile-options";
+
+const DEMO_EXTRA_KEY = "universe:demo-profile-extra";
+const readDemoExtra = (): Extra & { demoAvatar?: string } => {
+  try {
+    return JSON.parse(localStorage.getItem(DEMO_EXTRA_KEY) ?? "{}") as Extra & { demoAvatar?: string };
+  } catch {
+    return {};
+  }
+};
+const writeDemoExtra = (next: Extra & { demoAvatar?: string }) => {
+  try {
+    localStorage.setItem(DEMO_EXTRA_KEY, JSON.stringify(next));
+  } catch {}
+};
 
 
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -103,20 +118,54 @@ const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024)
 
 export function ApiProfileForm() {
   const showToast = useToast();
+  const demoBase = useProfile();
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState("");
   const [f, setF] = useState<Me | null>(null);
   const [busy, setBusy] = useState(false);
   const [crop, setCrop] = useState<File | null>(null);
+  const [demoAvatar, setDemoAvatar] = useState<string | undefined>(undefined);
   const connections = usePeople()?.connections.length;
   const photoInput = useRef<HTMLInputElement>(null);
   const cvInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (isDemo) {
+      const extra = readDemoExtra();
+      setDemoAvatar(extra.demoAvatar);
+      const initial: Me = {
+        name: demoBase.name,
+        username: demoBase.username,
+        university: demoBase.university,
+        department: demoBase.department,
+        year: demoBase.year,
+        email: `${demoBase.username}@${demoBase.university.toLowerCase()}.ac.bd`,
+        settings: {},
+        profile: {
+          headline: extra.headline ?? "",
+          bio: extra.bio ?? "",
+          hometown: extra.hometown ?? "",
+          skills: extra.skills ?? [],
+          interests: extra.interests ?? [],
+          languages: extra.languages ?? [],
+          lookingFor: extra.lookingFor ?? [],
+          github: extra.github ?? "",
+          linkedin: extra.linkedin ?? "",
+          portfolio: extra.portfolio ?? "",
+          cvName: extra.cvName,
+          cvSize: extra.cvSize,
+          cvPublic: extra.cvPublic,
+        },
+      };
+      setMe(initial);
+      setF(initial);
+      return;
+    }
     api<Me>("/me").then(
       (m) => (setMe(m), setF(m)),
       (e) => setError(e.status === 401 ? "Sign in to edit your profile." : e.message),
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!me || !f) return <Text type="supporting" color="secondary">{error || "Loading your profile…"}</Text>;
 
@@ -144,6 +193,25 @@ export function ApiProfileForm() {
     if (kind === "avatar" && !PHOTO_TYPES.includes(file.type)) return showToast({ body: "Use a PNG, JPEG or WebP photo." });
     if (kind === "cv" && file.type !== "application/pdf") return showToast({ body: "Upload your CV as a PDF." });
     if (file.size > (kind === "avatar" ? 2 : 5) * 1048576) return showToast({ body: `That file is too big (max ${kind === "avatar" ? 2 : 5} MB).` });
+    if (isDemo) {
+      if (kind === "avatar") {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const url = typeof reader.result === "string" ? reader.result : undefined;
+          setDemoAvatar(url);
+          writeDemoExtra({ ...readDemoExtra(), demoAvatar: url });
+          showToast({ body: "Photo updated." });
+        };
+        reader.readAsDataURL(file);
+      } else {
+        const patch: Extra = { cvName: file.name, cvSize: file.size };
+        writeDemoExtra({ ...readDemoExtra(), ...patch });
+        setMe((m) => m && { ...m, profile: { ...m.profile, ...patch } });
+        setF((x) => x && { ...x, profile: { ...x.profile, ...patch } });
+        showToast({ body: "CV uploaded." });
+      }
+      return;
+    }
     const form = new FormData();
     form.append("file", file);
     try {
@@ -160,6 +228,23 @@ export function ApiProfileForm() {
     }
   };
   const remove = async (kind: "avatar" | "cv") => {
+    if (isDemo) {
+      const cur = readDemoExtra();
+      if (kind === "avatar") {
+        setDemoAvatar(undefined);
+        delete cur.demoAvatar;
+        writeDemoExtra(cur);
+      } else {
+        delete cur.cvName;
+        delete cur.cvSize;
+        delete cur.cvPublic;
+        writeDemoExtra(cur);
+        setMe((m) => m && { ...m, profile: { ...m.profile, cvName: undefined, cvSize: undefined, cvPublic: false } });
+        setF((x) => x && { ...x, profile: { ...x.profile, cvName: undefined, cvSize: undefined, cvPublic: false } });
+      }
+      showToast({ body: kind === "avatar" ? "Photo removed." : "CV removed." });
+      return;
+    }
     try {
       takeServer(await api<Extra>(`/me/${kind}`, { method: "DELETE" }));
       showToast({ body: kind === "avatar" ? "Photo removed." : "CV removed." });
@@ -168,6 +253,12 @@ export function ApiProfileForm() {
     }
   };
   const share = async (cvPublic: boolean) => {
+    if (isDemo) {
+      writeDemoExtra({ ...readDemoExtra(), cvPublic });
+      setP({ cvPublic });
+      setMe((m) => m && { ...m, profile: { ...m.profile, cvPublic } });
+      return;
+    }
     try {
       await api("/me", { method: "PATCH", body: { profile: { cvPublic } } });
       setP({ cvPublic });
@@ -182,6 +273,16 @@ export function ApiProfileForm() {
     try {
       const body: Record<string, unknown> = {};
       for (const k of keys) body[k] = p[k] ?? (["skills", "interests", "languages", "lookingFor"].includes(k) ? [] : "");
+      if (isDemo) {
+        const nextExtra = { ...readDemoExtra(), ...(body as Extra) };
+        writeDemoExtra(nextExtra);
+        const nextMe: Me = { ...f, profile: { ...f.profile, ...(body as Extra) } };
+        setMe(nextMe);
+        setF(nextMe);
+        saveProfile({ name: f.name, username: f.username, university: f.university, department: f.department, year: f.year });
+        showToast({ body: "Profile saved." });
+        return;
+      }
       const saved = await api<Me>("/me", { method: "PATCH", body: { name: f.name, department: f.department, year: f.year, profile: body } });
       setMe(saved);
       setF(saved);
@@ -197,7 +298,11 @@ export function ApiProfileForm() {
   const steps = profileSteps(p);
   const missing = steps.filter(([, done]) => !done).map(([t]) => t);
   const percent = Math.round(((steps.length - missing.length) / steps.length) * 100);
-  const photo = p.avatarV ? `${API}/files/${encodeURIComponent(me.username)}/avatar?v=${p.avatarV}` : undefined;
+  const photo = isDemo
+    ? demoAvatar
+    : p.avatarV
+      ? `${API}/files/${encodeURIComponent(me.username)}/avatar?v=${p.avatarV}`
+      : undefined;
   return (
     <VStack gap={6}>
       {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={(cropped) => { setCrop(null); upload("avatar", cropped); }} />}
