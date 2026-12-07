@@ -89,12 +89,14 @@ export const marketItems = [
     price: "৳1,200",
     where: "BUET",
     time: "2 h ago",
+    photo: "/marketplace/electronics.jpg",
   },
   {
     title: "Engineering Mechanics, Hibbeler (14th ed.)",
     price: "৳450",
     where: "DU",
     time: "5 h ago",
+    photo: "/marketplace/books.jpg",
   },
   {
     title: "Arduino Uno starter kit",

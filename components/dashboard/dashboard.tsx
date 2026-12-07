@@ -599,6 +599,7 @@ export function Dashboard() {
                 {marketItems.slice(0, 2).map((m) => (
                   <ListItem
                     key={m.title}
+                    startContent={<Avatar name={m.title} src={m.photo} size="md" />}
                     label={<Text type="body">{m.title}</Text>}
                     description={`${m.where} · ${m.time}`}
                     endContent={

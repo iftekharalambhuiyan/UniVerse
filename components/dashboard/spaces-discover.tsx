@@ -92,11 +92,13 @@ export function DiscoverSpaces({
     Boolean(s.university && s.university.toLowerCase() === profile.university.toLowerCase());
   const isOfficial = isOfficialSpace;
 
-  const shown = (spaces ?? []).filter(
-    (s) =>
+  const shown = (spaces ?? []).filter((s) => {
+    if (isOfficial(s) && !isInternal(s)) return false;
+    return (
       filter === "All" ||
-      (filter === "Internal" ? isInternal(s) : !isInternal(s)),
-  );
+      (filter === "Internal" ? isInternal(s) : !isInternal(s))
+    );
+  });
 
   const ask = (s: Space) => {
     if (isDemo) {
@@ -211,12 +213,13 @@ export function DiscoverSpaces({
         <Empty title="No spaces found" body="Try another search, or create a new student space." />
       ) : (
         <VStack gap={6}>
-          {renderGroup(
-            "Official Spaces",
-            "Verified university offices, academic departments, and official club authorities.",
-            <ShieldCheck className="size-4 text-blue-600 dark:text-blue-400" />,
-            officialList,
-          )}
+          {filter !== "External" &&
+            renderGroup(
+              "Official Spaces",
+              "Verified university offices, academic departments, and official club authorities.",
+              <ShieldCheck className="size-4 text-blue-600 dark:text-blue-400" />,
+              officialList,
+            )}
           {renderGroup(
             "Regular Spaces",
             "Student-created study circles, batch groups, and campus communities.",
