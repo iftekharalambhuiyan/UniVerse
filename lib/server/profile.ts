@@ -26,6 +26,7 @@ function routine(v: unknown) {
     const start = time(x.start);
     const end = time(x.end);
     if (end <= start) fail(400, "A class must end after it starts.");
+    if (start < "08:00" || end > "17:00") fail(400, "Classes must be between 8:00 AM and 5:00 PM.");
     const course = text(x.course, "course", 60);
     if (!course) fail(400, "Name the course.");
     return { id: text(x.id, "routine id", 20), day, start, end, course, room: text(x.room ?? "", "room", 30) };

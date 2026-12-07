@@ -26,11 +26,13 @@ export const ampm = (t: string) => {
   const h = Math.floor(mins(t) / 60);
   return `${h % 12 || 12}:${t.slice(3)} ${h < 12 ? "AM" : "PM"}`;
 };
-const TIMES = Array.from({ length: 33 }, (_, i) => {
-  const m = 6 * 60 + i * 30;
+const TIMES = Array.from({ length: 19 }, (_, i) => {
+  const m = 8 * 60 + i * 30;
   const value = `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`;
   return { value, label: ampm(value) };
 });
+const START_TIMES = TIMES.slice(0, -1);
+const END_TIMES = TIMES.slice(1);
 
 /** The current minute, read in the browser only (0 while the page is built); ticks so "now" stays right */
 export const useMinute = () =>
@@ -74,9 +76,9 @@ export function RoutinePage() {
     }
   };
 
-  // The time axis covers the earliest to the latest class, but never less than 08:00 to 17:00
-  const from = Math.min(8, ...slots.map((s) => Math.floor(mins(s.start) / 60)));
-  const to = Math.max(17, ...slots.map((s) => Math.ceil(mins(s.end) / 60)));
+  // The routine grid runs strictly from 8:00 AM to 5:00 PM
+  const from = 8;
+  const to = 17;
   const span = (to - from) * 60;
   const pct = (t: string) => `${((mins(t) - from * 60) / span) * 100}%`;
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -247,7 +249,8 @@ function AddDialog({ isOpen, onOpenChange, onAdd, today, slots }: { isOpen: bool
   const submit = () => {
     const e: Record<string, string> = {};
     if (!f.course.trim()) e.course = "Which course?";
-    if (f.end <= f.start) e.end = "Must be after the start.";
+    if (f.start < "08:00" || f.end > "17:00") e.end = "Classes must be between 8:00 AM and 5:00 PM.";
+    else if (f.end <= f.start) e.end = "Must be after the start.";
     else {
       const clash = slots.find((s) => s.day === day && s.start < f.end && f.start < s.end);
       if (clash) e.end = `Overlaps ${clash.course} (${ampm(clash.start)} – ${ampm(clash.end)}).`;
@@ -263,8 +266,8 @@ function AddDialog({ isOpen, onOpenChange, onAdd, today, slots }: { isOpen: bool
       <TextInput label="Course" placeholder="e.g. CSE 205 Data Structures" value={f.course} onChange={set("course")} status={errorOf(errors.course)} />
       <Selector label="Day" options={DAYS} value={day} onChange={set("day")} />
       <div className="grid grid-cols-2 gap-4">
-        <Selector label="From" options={TIMES} value={f.start} onChange={set("start")} />
-        <Selector label="To" options={TIMES} value={f.end} onChange={set("end")} status={errorOf(errors.end)} />
+        <Selector label="From" options={START_TIMES} value={f.start} onChange={set("start")} />
+        <Selector label="To" options={END_TIMES} value={f.end} onChange={set("end")} status={errorOf(errors.end)} />
       </div>
       <TextInput label="Room" isOptional placeholder="e.g. Room 302" value={f.room} onChange={set("room")} />
     </PostDialog>
