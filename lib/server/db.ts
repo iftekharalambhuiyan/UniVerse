@@ -1,8 +1,13 @@
 import { Pool } from "pg";
-import { seedAllData } from "./seed-all";
 
 const g = globalThis as unknown as { pool?: Pool; ready?: Promise<void> };
-const pool = (g.pool ??= new Pool({ connectionString: process.env.DATABASE_URL }));
+const pool = (g.pool ??= new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 1,
+  idleTimeoutMillis: 1000,
+  connectionTimeoutMillis: 8000,
+  allowExitOnIdle: true,
+}));
 
 // shortcut: schema is created on first query (idempotent); switch to real migrations before the schema changes.
 // Feature posts share one table (items.data holds the page-specific fields) instead of one table per feature.
@@ -206,12 +211,23 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 `;
 
-async function seedDemo() {
-  if (process.env.NEXT_PUBLIC_DEMO_LOGIN !== "1") return;
-  await seedAllData(pool);
+async function ensureReady() {
+  try {
+    const { rows } = await pool.query<{ ok: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM users WHERE username='tanvir_01') AND EXISTS (SELECT 1 FROM items) AS ok`,
+    );
+    if (rows[0]?.ok) return;
+  } catch {
+    // Tables missing on a blank database — initialize schema below.
+  }
+  await pool.query(SCHEMA);
+  if (process.env.NEXT_PUBLIC_DEMO_LOGIN === "1") {
+    const { seedAllData } = await import("./seed-all");
+    await seedAllData(pool);
+  }
 }
 
 export async function q<T = Record<string, unknown>>(text: string, params: unknown[] = []) {
-  await (g.ready ??= pool.query(SCHEMA).then(seedDemo, (e) => { g.ready = undefined; throw e; }));
+  await (g.ready ??= ensureReady().catch((e) => { g.ready = undefined; throw e; }));
   return (await pool.query(text, params)).rows as T[];
 }

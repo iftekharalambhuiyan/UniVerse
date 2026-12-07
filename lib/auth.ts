@@ -53,6 +53,7 @@ async function post(path: string, body: Record<string, string>) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
+    signal: AbortSignal.timeout(15000),
     body: JSON.stringify(body),
   });
   if (!res.ok) {

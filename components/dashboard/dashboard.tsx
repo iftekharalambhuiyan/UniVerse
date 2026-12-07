@@ -42,7 +42,6 @@ import type { Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
-import { useItemKind } from "@/components/dashboard/use-items";
 import type { DeadlineItem } from "@/lib/data/platform-data";
 import type { SpacePost } from "@/components/dashboard/spaces-store";
 import type { CommuteGroup, Product } from "@/components/dashboard/samples";
@@ -212,9 +211,17 @@ export function Dashboard() {
   const routine = isDemo ? localRoutine : (me?.profile.routine ?? []);
   const minute = useMinute();
   const upNext = routine.length && minute ? nextClass(routine, minute) : null;
-  const [apiNoteCount, setApiNoteCount] = useState<number>();
+  const [dashData, setDashData] = useState<{
+    noteCount: number;
+    spaces: SpacePost[];
+    deadlines: DeadlineItem[];
+    commuteGroups: CommuteGroup[];
+    marketplace: Product[];
+  } | null>(null);
   useEffect(() => {
-    if (!isDemo) api<{ n: number }>("/notes/count").then((r) => setApiNoteCount(r.n), () => {});
+    if (!isDemo) {
+      api<typeof dashData>("/dashboard").then(setDashData, () => {});
+    }
   }, []);
   const demoNoteCount = useSyncExternalStore(
     (cb) => {
@@ -224,30 +231,20 @@ export function Dashboard() {
     () => readDemoNotes().nodes.length,
     () => undefined,
   );
-  const noteCount = isDemo ? demoNoteCount : apiNoteCount;
+  const noteCount = isDemo ? demoNoteCount : dashData?.noteCount;
   const unreadChats = (useChats(15000).chats ?? []).reduce((n, c) => n + c.unread, 0);
-  const apiSpaces = useItemKind<SpacePost>("spaces");
-  const apiDeadlines = useItemKind<DeadlineItem>("deadlines");
-  const apiGroups = useItemKind<CommuteGroup>("commute-groups");
-  const apiMarket = useItemKind<Product>("marketplace");
 
-  const homeSpaces = isDemo
-    ? spacePosts.slice(0, 3)
-    : (apiSpaces.rows ?? []).slice(0, 3);
+  const homeSpaces = isDemo ? spacePosts.slice(0, 3) : (dashData?.spaces ?? []);
   const homeDeadlines = isDemo
     ? deadlines
-    : (apiDeadlines.rows ?? [])
-        .slice()
-        .sort((a, b) => a.inDays - b.inDays)
-        .slice(0, 3)
-        .map((d) => ({
-          date: d.date,
-          title: d.title,
-          inDays: d.inDays,
-        }));
+    : (dashData?.deadlines ?? []).map((d) => ({
+        date: d.date,
+        title: d.title,
+        inDays: d.inDays,
+      }));
   const homeCommute = isDemo
     ? commuteGroups
-    : (apiGroups.rows ?? []).slice(0, 2).map((g) => ({
+    : (dashData?.commuteGroups ?? []).map((g) => ({
         route: `${g.from} to ${g.to}`,
         when: `${g.days}, ${g.time}`,
         seats: `${g.seatsLeft} of ${g.seats} seats left`,
@@ -256,7 +253,7 @@ export function Dashboard() {
       }));
   const homeMarket = isDemo
     ? marketItems.slice(0, 2)
-    : (apiMarket.rows ?? []).slice(0, 2).map((p) => ({
+    : (dashData?.marketplace ?? []).map((p) => ({
         title: p.title,
         price: `৳${p.price.toLocaleString("en-IN")}`,
         where: p.university,
