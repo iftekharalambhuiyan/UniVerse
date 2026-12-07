@@ -265,3 +265,22 @@ input:-webkit-autofill:focus {
 .astryx-app-shell-sidenav *::-webkit-scrollbar { display: none; }
 /* The side panel's menu does not scroll at all */
 .astryx-side-nav :has(> .astryx-side-nav-section) { overflow-y: hidden !important; }
+
+/* Selected tabs, filter chips, and segmented controls use Campus Blue instead of grey */
+[role="tab"][aria-selected="true"] {
+  color: var(--color-accent) !important;
+  border-bottom-color: var(--color-accent) !important;
+}
+[role="tab"][aria-selected="true"] svg {
+  color: var(--color-accent) !important;
+}
+[aria-pressed="true"],
+[role="radiogroup"] [role="radio"][aria-checked="true"] {
+  background: var(--color-accent) !important;
+  border-color: var(--color-accent) !important;
+  color: var(--color-on-accent) !important;
+}
+[aria-pressed="true"] *,
+[role="radiogroup"] [role="radio"][aria-checked="true"] * {
+  color: var(--color-on-accent) !important;
+}

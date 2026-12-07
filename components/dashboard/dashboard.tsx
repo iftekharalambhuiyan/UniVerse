@@ -230,7 +230,9 @@ export function Dashboard() {
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
           <div className="contents sm:flex sm:items-center sm:gap-4">
             <span className="col-start-1 row-start-1 sm:contents">
-              <Avatar name={me?.name ?? profile.name} src={avatarUrl(me)} size={72} />
+              <span className="inline-flex rounded-full ring-2 ring-accent-bg ring-offset-2 ring-offset-surface">
+                <Avatar name={me?.name ?? profile.name} src={avatarUrl(me)} size={72} />
+              </span>
             </span>
             <div className="col-span-2 row-start-2 sm:contents">
           <VStack gap={2}>

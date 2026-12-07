@@ -115,20 +115,32 @@ export function Chips<T extends string>({
 }) {
   return (
     <div className="flex flex-wrap gap-2" role="group">
-      {options.map((o) => (
-        <ToggleButton
-          key={o}
-          size="sm"
-          label={counts?.[o] !== undefined ? `${o} ${counts[o]}` : o}
-          isPressed={value === o}
-          onPressedChange={() => onChange(o)}
-        >
-          {o}
-          {counts?.[o] !== undefined && (
-            <span className="ml-1.5 tabular-nums opacity-60">{counts[o]}</span>
-          )}
-        </ToggleButton>
-      ))}
+      {options.map((o) => {
+        const active = value === o;
+        return (
+          <ToggleButton
+            key={o}
+            size="sm"
+            label={counts?.[o] !== undefined ? `${o} ${counts[o]}` : o}
+            isPressed={active}
+            onPressedChange={() => onChange(o)}
+            className={
+              active
+                ? "!border-accent-bg !bg-accent-bg !text-on-accent hover:!bg-accent-bg/90 [&_*]:!text-on-accent"
+                : undefined
+            }
+          >
+            {o}
+            {counts?.[o] !== undefined && (
+              <span
+                className={`ml-1.5 tabular-nums ${active ? "text-on-accent/80" : "opacity-60"}`}
+              >
+                {counts[o]}
+              </span>
+            )}
+          </ToggleButton>
+        );
+      })}
     </div>
   );
 }
