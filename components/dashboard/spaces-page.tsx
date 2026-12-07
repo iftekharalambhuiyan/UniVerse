@@ -46,7 +46,7 @@ import {
   type SpaceScope,
 } from "@/components/dashboard/spaces-store";
 
-const SOURCES = ["All", "Official authorities", "Student spaces", "Saved"] as const;
+const SOURCES = ["All", "Official Spaces", "Regular Spaces", "Saved"] as const;
 const KINDS = [
   "All",
   "Notice",
@@ -74,15 +74,12 @@ export function SpacesPage() {
   const myIds = new Set(mine.map((p) => p.id));
   const all = [...mine, ...INITIAL_SPACE_POSTS];
 
-  const officialCount = all.filter((p) => p.official).length;
-  const studentCount = all.filter((p) => !p.official).length;
-
   const filtered = all.filter((p) => {
     const matchesSource =
       source === "All" ||
-      (source === "Official authorities"
+      (source === "Official Spaces"
         ? p.official
-        : source === "Student spaces"
+        : source === "Regular Spaces"
           ? !p.official
           : saved.includes(p.id));
     const matchesKind = kind === "All" || p.kind === kind;
@@ -117,53 +114,6 @@ export function SpacesPage() {
       }
     >
       <VStack gap={5}>
-        {/* Overview strip distinguishing Official vs Unofficial Spaces */}
-        <div className="grid gap-3 md:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => {
-              setView("posts");
-              setSource("Official authorities");
-            }}
-            className="flex items-start gap-3 rounded-xl border border-border bg-surface/60 p-4 text-left transition hover:border-blue-500/40 hover:bg-surface"
-          >
-            <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-              <ShieldCheck className="size-5" aria-hidden />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-primary">Official Spaces</span>
-                <Badge label={`${officialCount} updates`} variant="blue" />
-              </div>
-              <Text type="supporting" color="secondary">
-                University offices, academic departments, and recognized club authorities.
-              </Text>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setView("posts");
-              setSource("Student spaces");
-            }}
-            className="flex items-start gap-3 rounded-xl border border-border bg-surface/60 p-4 text-left transition hover:border-primary/30 hover:bg-surface"
-          >
-            <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Sparkles className="size-5" aria-hidden />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[14px] font-semibold text-primary">Unofficial Spaces</span>
-                <Badge label={`${studentCount} updates`} />
-              </div>
-              <Text type="supporting" color="secondary">
-                Spaces created by students for study circles, batch updates, and shared notes.
-              </Text>
-            </div>
-          </button>
-        </div>
-
         <TabList value={view} onChange={(v) => setView(v as "posts" | "discover")} hasDivider>
           <Tab
             value="discover"

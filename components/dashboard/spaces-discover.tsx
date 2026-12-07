@@ -39,7 +39,7 @@ type Member = {
   status: string;
 };
 
-const FILTERS = ["All", "Internal", "External", "Joined"] as const;
+const FILTERS = ["All", "Internal", "External"] as const;
 const photo = (m: Member) =>
   m.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(m.username)}/avatar?v=${m.avatarV}` : undefined;
 
@@ -95,11 +95,7 @@ export function DiscoverSpaces({
   const shown = (spaces ?? []).filter(
     (s) =>
       filter === "All" ||
-      (filter === "Joined"
-        ? s.status === "active"
-        : filter === "Internal"
-          ? isInternal(s)
-          : !isInternal(s)),
+      (filter === "Internal" ? isInternal(s) : !isInternal(s)),
   );
 
   const ask = (s: Space) => {
@@ -190,39 +186,8 @@ export function DiscoverSpaces({
 
         {list.length === 0 ? (
           <Meta>No spaces match this filter.</Meta>
-        ) : filter === "All" ? (
-          <div className="grid gap-4 md:grid-cols-2">{list.map(renderCard)}</div>
         ) : (
-          <div className="flex flex-col gap-5">
-            {(filter === "Joined" || filter === "Internal") && (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2 text-[12px] font-semibold tracking-wider text-secondary uppercase">
-                  <Building2 className="size-3.5" aria-hidden />
-                  <span>
-                    Internal ({profile.university}) · {internal.length}
-                  </span>
-                </div>
-                {internal.length ? (
-                  <div className="grid gap-4 md:grid-cols-2">{internal.map(renderCard)}</div>
-                ) : (
-                  <Meta>No internal spaces for {profile.university} yet.</Meta>
-                )}
-              </div>
-            )}
-            {(filter === "Joined" || filter === "External") && (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2 text-[12px] font-semibold tracking-wider text-secondary uppercase">
-                  <Globe className="size-3.5" aria-hidden />
-                  <span>External (Other campuses) · {external.length}</span>
-                </div>
-                {external.length ? (
-                  <div className="grid gap-4 md:grid-cols-2">{external.map(renderCard)}</div>
-                ) : (
-                  <Meta>No external spaces match.</Meta>
-                )}
-              </div>
-            )}
-          </div>
+          <div className="grid gap-4 md:grid-cols-2">{list.map(renderCard)}</div>
         )}
       </section>
     );
@@ -253,7 +218,7 @@ export function DiscoverSpaces({
             officialList,
           )}
           {renderGroup(
-            "Unofficial Spaces",
+            "Regular Spaces",
             "Student-created study circles, batch groups, and campus communities.",
             <Sparkles className="size-4 text-primary" />,
             unofficialList,
