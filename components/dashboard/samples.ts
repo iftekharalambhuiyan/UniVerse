@@ -599,7 +599,7 @@ export const productsAll: Product[] = [
     8,
     "Local print, clean pages.",
     false,
-    "/marketplace/books.jpg",
+    "/marketplace/books-clrs.jpg",
   ),
   p(
     "m9",
@@ -742,7 +742,7 @@ export const productsAll: Product[] = [
     18,
     "BBA first year text. Some notes in pencil.",
     true,
-    "/marketplace/books.jpg",
+    "/marketplace/books-acct.jpg",
   ),
   p(
     "m20",
