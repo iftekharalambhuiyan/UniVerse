@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email         String    @unique
+  username      String    @unique
+  name          String
+  university    String
+  department    String
+  year          String
+  password_hash String
+  verified_at   DateTime? @db.Timestamptz()
+  settings      Json      @default("{}")
+  profile       Json      @default("{}")
+  created_at    DateTime  @default(now()) @db.Timestamptz()
+
+  sessions             Session[]
+  items                Item[]
+  responses            Response[]
+  sentConnections      Connection[]   @relation("ConnectionRequester")
+  receivedConnections  Connection[]   @relation("ConnectionAddressee")
+  files                File[]
+  sentMessages         Message[]      @relation("MessageSender")
+  receivedMessages     Message[]      @relation("MessageRecipient")
+  workspaces           Workspace[]
+  noteShares           NoteShare[]
+  posts                Post[]
+  postReactions        PostReaction[]
+  postComments         PostComment[]
+  createdSpaces        Space[]
+  spaceMemberships     SpaceMember[]
+
+  @@map("users")
+}
+
+model OtpCode {
+  email      String   @id
+  code_hash  String
+  attempts   Int      @default(0)
+  expires_at DateTime @db.Timestamptz()
+
+  @@map("otp_codes")
+}
+
+model Session {
+  token_hash String   @id
+  user_id    String   @db.Uuid
+  expires_at DateTime @db.Timestamptz()
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Item {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind       String
+  owner_id   String   @db.Uuid
+  university String
+  data       Json
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  owner     User       @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  responses Response[]
+
+  @@index([kind, created_at(sort: Desc)], map: "items_kind")
+  @@map("items")
+}
+
+model Response {
+  item_id    String   @db.Uuid
+  user_id    String   @db.Uuid
+  type       String
+  data       Json     @default("{}")
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  item Item @relation(fields: [item_id], references: [id], onDelete: Cascade)
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([item_id, user_id, type])
+  @@map("responses")
+}
+
+model Connection {
+  requester_id String   @db.Uuid
+  addressee_id String   @db.Uuid
+  status       String   @default("pending")
+  created_at   DateTime @default(now()) @db.Timestamptz()
+
+  requester User @relation("ConnectionRequester", fields: [requester_id], references: [id], onDelete: Cascade)
+  addressee User @relation("ConnectionAddressee", fields: [addressee_id], references: [id], onDelete: Cascade)
+
+  @@id([requester_id, addressee_id])
+  @@map("connections")
+}
+
+model File {
+  owner_id   String   @db.Uuid
+  kind       String
+  mime       String
+  data       Bytes
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  owner User @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+
+  @@id([owner_id, kind])
+  @@map("files")
+}
+
+model Message {
+  id           Int       @id @default(autoincrement())
+  sender_id    String    @db.Uuid
+  recipient_id String    @db.Uuid
+  body         String
+  read_at      DateTime? @db.Timestamptz()
+  created_at   DateTime  @default(now()) @db.Timestamptz()
+
+  sender    User @relation("MessageSender", fields: [sender_id], references: [id], onDelete: Cascade)
+  recipient User @relation("MessageRecipient", fields: [recipient_id], references: [id], onDelete: Cascade)
+
+  @@index([sender_id, recipient_id, id], map: "messages_pair")
+  @@map("messages")
+}
+
+model Workspace {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id   String   @db.Uuid
+  name       String
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  owner User       @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  nodes NoteNode[]
+
+  @@map("workspaces")
+}
+
+model NoteNode {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspace_id String   @db.Uuid
+  parent_id    String?  @db.Uuid
+  kind         String
+  name         String
+  body         String   @default("")
+  mime         String?
+  data         Bytes?
+  size         Int?
+  created_at   DateTime @default(now()) @db.Timestamptz()
+  updated_at   DateTime @default(now()) @updatedAt @db.Timestamptz()
+
+  workspace Workspace   @relation(fields: [workspace_id], references: [id], onDelete: Cascade)
+  parent    NoteNode?   @relation("NoteTree", fields: [parent_id], references: [id], onDelete: Cascade)
+  children  NoteNode[]  @relation("NoteTree")
+  shares    NoteShare[]
+
+  @@index([workspace_id, parent_id], map: "note_nodes_parent")
+  @@map("note_nodes")
+}
+
+model NoteShare {
+  node_id    String   @db.Uuid
+  user_id    String   @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  node NoteNode @relation(fields: [node_id], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([node_id, user_id])
+  @@index([user_id], map: "note_shares_user")
+  @@map("note_shares")
+}
+
+model Post {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seq        BigInt   @unique @default(autoincrement())
+  author_id  String   @db.Uuid
+  body       String   @default("")
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  author    User           @relation(fields: [author_id], references: [id], onDelete: Cascade)
+  images    PostImage[]
+  reactions PostReaction[]
+  comments  PostComment[]
+
+  @@index([author_id, seq(sort: Desc)], map: "posts_author")
+  @@map("posts")
+}
+
+model PostImage {
+  id       String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  post_id  String @db.Uuid
+  position Int
+  data     Bytes
+  width    Int
+  height   Int
+
+  post Post @relation(fields: [post_id], references: [id], onDelete: Cascade)
+
+  @@index([post_id, position], map: "post_images_post")
+  @@map("post_images")
+}
+
+model PostReaction {
+  post_id String @db.Uuid
+  user_id String @db.Uuid
+  kind    String
+
+  post Post @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([post_id, user_id])
+  @@map("post_reactions")
+}
+
+model PostComment {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  post_id    String   @db.Uuid
+  author_id  String   @db.Uuid
+  body       String
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  post   Post @relation(fields: [post_id], references: [id], onDelete: Cascade)
+  author User @relation(fields: [author_id], references: [id], onDelete: Cascade)
+
+  @@index([post_id, created_at], map: "post_comments_post")
+  @@map("post_comments")
+}
+
+model Space {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  description String   @default("")
+  kind        String
+  scope       String
+  university  String?
+  created_by  String?  @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz()
+
+  creator User?         @relation(fields: [created_by], references: [id], onDelete: SetNull)
+  members SpaceMember[]
+
+  @@map("spaces")
+}
+
+model SpaceMember {
+  space_id   String   @db.Uuid
+  user_id    String   @db.Uuid
+  role       String   @default("member")
+  status     String   @default("pending")
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  space Space @relation(fields: [space_id], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([space_id, user_id])
+  @@index([user_id], map: "space_members_user")
+  @@map("space_members")
+}
