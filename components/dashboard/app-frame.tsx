@@ -22,6 +22,7 @@ import {
   Newspaper,
   PackageSearch,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   Users,
   type LucideIcon,
@@ -70,6 +71,7 @@ const COLORS: Record<string, string> = {
   "lost-found": "text-yellow-500",
   jobs: "text-indigo-500",
   plans: "text-cyan-500",
+  admin: "text-red-500",
 };
 
 // "page" items open their own page; the rest are sections of the dashboard
@@ -160,6 +162,7 @@ const nav: {
     page: "/jobs",
   },
   { id: "plans", label: "Plans", icon: Gem, section: "Account", page: "/plans" },
+  { id: "admin", label: "Admin Panel", icon: ShieldCheck, section: "Account", page: "/admin" },
 ];
 
 const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));
