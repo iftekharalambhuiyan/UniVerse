@@ -102,7 +102,11 @@ function Panel({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6">
-      <Card padding={5} width="100%">
+      <Card
+        padding={5}
+        width="100%"
+        className="!border-accent-bg/45 dark:!border-accent/45"
+      >
         <VStack gap={4}>
           <HStack hAlign="between" vAlign="center" gap={3}>
             <VStack gap={0.5}>
@@ -145,7 +149,12 @@ function Stat({
       href={href}
       className="group @container block h-full rounded-[var(--radius-card,1rem)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
-      <Card padding={4} width="100%" height="100%">
+      <Card
+        padding={4}
+        width="100%"
+        height="100%"
+        className="!border-accent-bg/45 transition-colors group-hover:!border-accent-bg dark:!border-accent/45 dark:group-hover:!border-accent"
+      >
         {/* Icon above the text while the tile is narrow (two to a row on a phone), beside it once there is room */}
         <div className="flex flex-col items-start gap-2 @[200px]:flex-row @[200px]:gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-bg/12 text-accent">
