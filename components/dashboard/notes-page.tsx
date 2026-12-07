@@ -2,7 +2,7 @@
 
 // My Notes: you make a workspace first, then folders, typed notes and PDFs inside it, and can share any of them with people
 // you are connected to (they show up under Shared Notes). Everything is stored on the server.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Download, FilePlus2, FolderPlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -16,12 +16,11 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
 import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
 import {
-  dataUrlToBytes,
-  downloadFolderAsZip,
   downloadNoteAsMd,
-  downloadPdfBytes,
+  downloadNoteNode,
 } from "@/components/dashboard/notes-download";
 import {
+  DEMO_NOTES_EVENT,
   demoConnections,
   readDemoNotes,
   writeDemoNotes,
@@ -29,17 +28,27 @@ import {
 } from "@/components/dashboard/notes-demo";
 import { api, apiUpload } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
+import { fileAvatarUrl } from "@/lib/people";
 
 type Workspace = { id: string; name: string };
 type Crumb = { id: string; name: string };
 type Person = { username: string; name: string; avatarV: string | null };
 
+const subscribeDemoNotes = (cb: () => void) => {
+  addEventListener(DEMO_NOTES_EVENT, cb);
+  addEventListener("storage", cb);
+  return () => {
+    removeEventListener(DEMO_NOTES_EVENT, cb);
+    removeEventListener("storage", cb);
+  };
+};
+
 export function NotesPage() {
   const showToast = useToast();
-  const [spaces, setSpaces] = useState<Workspace[] | null>(null);
-  const [wsId, setWsId] = useState<string | null>(null);
+  const [apiSpaces, setApiSpaces] = useState<Workspace[] | null>(null);
+  const [pickedWsId, setPickedWsId] = useState<string | null>(null);
   const [path, setPath] = useState<Crumb[]>([]); // the folders you are inside, outermost first
-  const [items, setItems] = useState<Item[] | null>(null);
+  const [apiItems, setApiItems] = useState<Item[] | null>(null);
   const [tick, setTick] = useState(0); // bump to reload the list
   const [naming, setNaming] = useState<"workspace" | "folder" | null>(null);
   const [renaming, setRenaming] = useState<Item | null>(null);
@@ -52,36 +61,46 @@ export function NotesPage() {
   const fail = (e: unknown) => showToast({ body: (e as Error).message });
   const reload = () => setTick((t) => t + 1);
 
+  const demoRaw = useSyncExternalStore(
+    subscribeDemoNotes,
+    () => (isDemo ? JSON.stringify(readDemoNotes()) : null),
+    () => null,
+  );
+  const demoStore = demoRaw ? (JSON.parse(demoRaw) as ReturnType<typeof readDemoNotes>) : null;
+
   useEffect(() => {
-    if (isDemo) {
-      const store = readDemoNotes();
-      setSpaces(store.workspaces);
-      setWsId((cur) => cur ?? store.workspaces[0]?.id ?? null);
-      return;
-    }
+    if (isDemo) return;
     api<Workspace[]>("/notes").then((w) => {
-      setSpaces(w);
-      setWsId((cur) => cur ?? w[0]?.id ?? null);
+      setApiSpaces(w);
+      setPickedWsId((cur) => cur ?? w[0]?.id ?? null);
     }, fail);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const spaces = isDemo ? (demoStore?.workspaces ?? null) : apiSpaces;
+  const wsId = pickedWsId ?? spaces?.[0]?.id ?? null;
+
   useEffect(() => {
-    if (!wsId) return;
-    if (isDemo) {
-      const store = readDemoNotes();
-      setItems(
-        store.nodes.filter((n) => n.wsId === wsId && n.parent === folder),
-      );
-      return;
-    }
+    if (isDemo || !wsId) return;
     let live = true;
-    api<{ items: Item[] }>(folder ? `/notes/nodes/${folder}` : `/notes/${wsId}`).then((r) => live && setItems(r.items), fail);
+    api<{ items: Item[] }>(folder ? `/notes/nodes/${folder}` : `/notes/${wsId}`).then(
+      (r) => live && setApiItems(r.items),
+      fail,
+    );
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wsId, folder, tick]);
+
+  const items: Item[] | null = isDemo
+    ? demoStore && wsId
+      ? demoStore.nodes.filter((n) => n.wsId === wsId && n.parent === folder)
+      : null
+    : apiItems;
+  const setSpaces = setApiSpaces;
+  const setWsId = setPickedWsId;
+  const setItems = setApiItems;
 
   const create = (body: { kind: "folder" | "note"; name: string; body?: string }) => {
     if (isDemo && wsId) {
@@ -158,42 +177,10 @@ export function NotesPage() {
   const editNote = (it: Item) => {
     loadNote(it).then(setNote, fail);
   };
-  const fetchPdfBytes = async (it: Item): Promise<Uint8Array | null> => {
-    if (isDemo) {
-      const found = readDemoNotes().nodes.find((n) => n.id === it.id);
-      return found?.fileData ? dataUrlToBytes(found.fileData) : null;
-    }
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/notes/nodes/${it.id}/file`, {
-      credentials: "include",
-    });
-    if (!res.ok) throw new Error("Failed to download PDF.");
-    return new Uint8Array(await res.arrayBuffer());
-  };
   const downloadItem = async (it: Item) => {
     try {
-      if (it.kind === "folder") {
-        await downloadFolderAsZip(
-          it,
-          async (folderId) => {
-            if (isDemo) return readDemoNotes().nodes.filter((n) => n.parent === folderId);
-            const r = await api<{ items: Item[] }>(`/notes/nodes/${folderId}`);
-            return r.items;
-          },
-          async (noteItem) => (await loadNote(noteItem)).body,
-          fetchPdfBytes,
-        );
-        showToast({ body: `Downloaded ${it.name}.zip` });
-      } else if (it.kind === "note") {
-        const n = await loadNote(it);
-        downloadNoteAsMd(it.name, n.body);
-      } else {
-        const bytes = await fetchPdfBytes(it);
-        if (!bytes) {
-          showToast({ body: "Upload this PDF again to download it in demo mode." });
-          return;
-        }
-        await downloadPdfBytes(it.name, bytes);
-      }
+      const msg = await downloadNoteNode(it, async (n) => (await loadNote(n)).body);
+      if (msg) showToast({ body: msg });
     } catch (e) {
       fail(e);
     }
@@ -521,21 +508,19 @@ function NoteEditor({ note, onClose, onSave }: { note: { id?: string; name: stri
 /** Pick which of your connections can see this note, folder or PDF (a folder shares what is inside it too) */
 export function ShareDialog({ item, onClose, onSaved }: { item: Item; onClose: () => void; onSaved: () => void }) {
   const showToast = useToast();
-  const [people, setPeople] = useState<Person[] | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
+  const [apiPeople, setApiPeople] = useState<Person[] | null>(null);
+  const [picked, setPicked] = useState<string[]>(() =>
+    isDemo ? (readDemoNotes().nodes.find((n) => n.id === item.id)?.sharedWith ?? []) : [],
+  );
   useEffect(() => {
-    if (isDemo) {
-      setPeople(demoConnections);
-      const found = readDemoNotes().nodes.find((n) => n.id === item.id);
-      setPicked(found?.sharedWith ?? []);
-      return;
-    }
+    if (isDemo) return;
     Promise.all([api<{ connections: Person[] }>("/connections"), api<{ usernames: string[] }>(`/notes/nodes/${item.id}/shares`)]).then(
-      ([c, s]) => (setPeople(c.connections), setPicked(s.usernames)),
+      ([c, s]) => (setApiPeople(c.connections), setPicked(s.usernames)),
       (e) => showToast({ body: (e as Error).message }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id]);
+  const people = isDemo ? demoConnections : apiPeople;
   const save = () => {
     if (isDemo) {
       const store = readDemoNotes();
@@ -569,13 +554,7 @@ export function ShareDialog({ item, onClose, onSaved }: { item: Item; onClose: (
               <HStack key={p.username} gap={3} vAlign="center">
                 <Avatar
                   name={p.name}
-                  src={
-                    !p.avatarV
-                      ? undefined
-                      : p.avatarV.startsWith("/")
-                        ? p.avatarV
-                        : `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}`
-                  }
+                  src={fileAvatarUrl(p.username, p.avatarV)}
                   size="sm"
                 />
                 <Switch

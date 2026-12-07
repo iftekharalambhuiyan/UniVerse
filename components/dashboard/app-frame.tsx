@@ -2,7 +2,7 @@
 
 // The signed-in frame shared by the dashboard and settings: Astryx AppShell + SideNav, toasts,
 // and the light/dark switch.
-import { forwardRef, useEffect, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   BedDouble,
@@ -184,18 +184,22 @@ export function AppFrame({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [authed, setAuthed] = useState(false);
+  const [apiAuthed, setApiAuthed] = useState(false);
   const { isDark, toggle } = useColorMode();
   const [peers] = usePeers();
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
+  const demoAuthed = useSyncExternalStore(
+    (cb) => {
+      addEventListener("storage", cb);
+      return () => removeEventListener("storage", cb);
+    },
+    () => (isDemo ? hasDemoSession() : null),
+    () => null,
+  );
 
   useEffect(() => {
     if (isDemo) {
-      if (hasDemoSession()) {
-        setAuthed(true);
-      } else {
-        router.replace("/auth/sign-in");
-      }
+      if (demoAuthed === false) router.replace("/auth/sign-in");
       return;
     }
     let live = true;
@@ -203,7 +207,7 @@ export function AppFrame({
       (m) => {
         if (!live) return;
         saveMe(m);
-        setAuthed(true);
+        setApiAuthed(true);
       },
       () => {
         if (!live) return;
@@ -215,9 +219,9 @@ export function AppFrame({
     return () => {
       live = false;
     };
-  }, [router]);
+  }, [router, demoAuthed]);
 
-  if (!authed) return null;
+  if (isDemo ? !demoAuthed : !apiAuthed) return null;
 
   const sideNav = (
     <SideNav

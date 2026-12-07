@@ -9,12 +9,13 @@ export const personSlug = (name: string) => name.toLowerCase().replace(/[^a-z]+/
 /** The photo for a person's name, or undefined when there isn't one (the caller then shows initials) */
 export const photoOf = (name: string) => (PHOTOS.has(personSlug(name)) ? `/people/${personSlug(name)}.jpg` : undefined);
 
-// Company marks for the Job Board (public/companies): each company's own site icon, fetched from its website
-const LOGOS = new Set(["brain-station-23", "10-minute-school", "shikho", "buet-cse-ai-lab", "shopup", "authlab", "pathao", "chaldal"]);
-const companySlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-
-/** The logo for a company name, or undefined for a company without one (the caller then shows initials) */
-export const logoOf = (company: string) => (LOGOS.has(companySlug(company)) ? `/companies/${companySlug(company)}.png` : undefined);
+/** URL for an uploaded API avatar when avatarV is present, supporting local "/" paths */
+export const fileAvatarUrl = (username: string, avatarV?: string | number | null) =>
+  !avatarV
+    ? undefined
+    : typeof avatarV === "string" && avatarV.startsWith("/")
+      ? avatarV
+      : `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(username)}/avatar?v=${avatarV}`;
 
 /** The username for a name shown on a post. Sample students have their own usernames; everyone else's is made from the name */
 export const usernameOf = (name: string) => students.find((s) => s.name === name)?.username ?? personSlug(name);

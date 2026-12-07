@@ -41,7 +41,6 @@ import { ampm, nextClass, useMinute } from "@/components/dashboard/routine-page"
 import type { Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
-import { students } from "@/components/dashboard/samples";
 import { resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
 import {
   commuteGroups,
@@ -209,14 +208,19 @@ export function Dashboard() {
   const routine = isDemo ? localRoutine : (me?.profile.routine ?? []);
   const minute = useMinute();
   const upNext = routine.length && minute ? nextClass(routine, minute) : null;
-  const [noteCount, setNoteCount] = useState<number>();
+  const [apiNoteCount, setApiNoteCount] = useState<number>();
   useEffect(() => {
-    if (isDemo) {
-      setNoteCount(readDemoNotes().nodes.length);
-      return;
-    }
-    api<{ n: number }>("/notes/count").then((r) => setNoteCount(r.n), () => {});
+    if (!isDemo) api<{ n: number }>("/notes/count").then((r) => setApiNoteCount(r.n), () => {});
   }, []);
+  const demoNoteCount = useSyncExternalStore(
+    (cb) => {
+      addEventListener("storage", cb);
+      return () => removeEventListener("storage", cb);
+    },
+    () => readDemoNotes().nodes.length,
+    () => undefined,
+  );
+  const noteCount = isDemo ? demoNoteCount : apiNoteCount;
   const unreadChats = (useChats(15000).chats ?? []).reduce((n, c) => n + c.unread, 0);
 
 

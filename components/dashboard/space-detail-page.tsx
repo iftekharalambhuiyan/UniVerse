@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft,
   Bookmark,
   Check,
   Megaphone,
   Plus,
-  ShieldCheck,
-  Sparkles,
+  Settings2,
   ThumbsUp,
   Users,
 } from "lucide-react";
@@ -19,6 +18,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
@@ -47,40 +47,68 @@ import {
 } from "@/components/dashboard/spaces-store";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
-import { photoOf } from "@/lib/people";
+import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { SPACE_KINDS } from "@/lib/space-options";
 
 const KINDS = ["All", "Notice", "Class update", "Event", "Resource"] as const;
+const DEMO_SPACES_EVENT = "universe:demo-spaces-changed";
+
+const subscribeDemo = (cb: () => void) => {
+  addEventListener(DEMO_SPACES_EVENT, cb);
+  addEventListener("storage", cb);
+  return () => {
+    removeEventListener(DEMO_SPACES_EVENT, cb);
+    removeEventListener("storage", cb);
+  };
+};
+
+type Member = {
+  username: string;
+  name: string;
+  university: string;
+  avatarV: string | null;
+  role: string;
+  status: string;
+};
 
 export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
   const profile = useProfile();
   const showToast = useToast();
-  const [space, setSpace] = useState<Space | null | undefined>(undefined);
+  const [apiSpace, setApiSpace] = useState<Space | null | undefined>(undefined);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<(typeof KINDS)[number]>("All");
   const [mine, setMine] = useStored<SpacePost[]>("spaces-mine", []);
   const [helpful, setHelpful] = useStored<string[]>("spaces-helpful", []);
   const [saved, setSaved] = useStored<string[]>("spaces-saved", []);
   const [openPost, setOpenPost] = useState(false);
+  const [managing, setManaging] = useState(false);
 
-  const loadSpace = useCallback(() => {
-    if (isDemo) {
-      const found = readDemoSpaces().find((s) => s.id === spaceId) ?? null;
-      setSpace(found);
-      return;
-    }
+  const demoRaw = useSyncExternalStore(
+    subscribeDemo,
+    () => (isDemo ? JSON.stringify(readDemoSpaces()) : null),
+    () => null,
+  );
+
+  const loadApiSpace = useCallback(() => {
+    if (isDemo) return;
     api<Space[]>("/spaces").then(
-      (list) => setSpace(list.find((s) => s.id === spaceId) ?? null),
+      (list) => setApiSpace(list.find((s) => s.id === spaceId) ?? null),
       (e) => {
         showToast({ body: (e as Error).message });
-        setSpace(null);
+        setApiSpace(null);
       },
     );
   }, [spaceId, showToast]);
 
   useEffect(() => {
-    loadSpace();
-  }, [loadSpace]);
+    if (!isDemo) loadApiSpace();
+  }, [loadApiSpace]);
+
+  const space: Space | null | undefined = isDemo
+    ? demoRaw === null
+      ? undefined
+      : ((JSON.parse(demoRaw) as Space[]).find((s) => s.id === spaceId) ?? null)
+    : apiSpace;
 
   const joinSpace = (s: Space) => {
     if (isDemo) {
@@ -90,14 +118,14 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           : x,
       );
       writeDemoSpaces(next);
+      dispatchEvent(new Event(DEMO_SPACES_EVENT));
       showToast({ body: `Joined ${s.name}.` });
-      loadSpace();
       return;
     }
     api(`/spaces/${s.id}/join`, { method: "POST" }).then(
       () => {
         showToast({ body: `Request sent to ${s.name}.` });
-        loadSpace();
+        loadApiSpace();
       },
       (e) => showToast({ body: (e as Error).message }),
     );
@@ -116,10 +144,10 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           : x,
       );
       writeDemoSpaces(next);
-      loadSpace();
+      dispatchEvent(new Event(DEMO_SPACES_EVENT));
       return;
     }
-    api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(loadSpace, (e) =>
+    api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(loadApiSpace, (e) =>
       showToast({ body: (e as Error).message }),
     );
   };
@@ -158,20 +186,32 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
 
   if (space === null) {
     return (
-      <FeaturePage id="spaces" title="Space not found" description="This space may have been removed or is unavailable.">
+      <FeaturePage
+        id="spaces"
+        title="Space not found"
+        description="This space may have been removed or is unavailable."
+      >
         <VStack gap={4}>
           <div>
             <Link href="/spaces" className="inline-flex">
-              <Button label="Back to Spaces" variant="secondary" icon={<ArrowLeft className="size-4" />} />
+              <Button
+                label="Back to Spaces"
+                variant="secondary"
+                icon={<ArrowLeft className="size-4" />}
+              />
             </Link>
           </div>
-          <Empty title="Space not found" body="Return to Spaces to browse official authorities and student spaces." />
+          <Empty
+            title="Space not found"
+            body="Return to Spaces to browse official authorities and student spaces."
+          />
         </VStack>
       </FeaturePage>
     );
   }
 
   const official = isOfficialSpace(space);
+  const mod = space.role === "admin" || space.role === "moderator";
   const isInternal = Boolean(
     space.university && space.university.toLowerCase() === profile.university.toLowerCase(),
   );
@@ -241,10 +281,19 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                 <HStack gap={1.5} vAlign="center">
                   <Users className="size-4 text-secondary" aria-hidden />
                   <Meta>
-                    {space.members} member{space.members === 1 ? "" : "s"}
+                    {space.members} follower{space.members === 1 ? "" : "s"}
                   </Meta>
                 </HStack>
-                {space.status === "active" && space.role !== "admin" && space.role !== "moderator" && (
+                {mod && !isDemo && (
+                  <Button
+                    label={space.pending ? `Manage · ${space.pending}` : "Manage"}
+                    size="sm"
+                    variant="secondary"
+                    icon={<Settings2 className="size-3.5" />}
+                    onClick={() => setManaging(true)}
+                  />
+                )}
+                {space.status === "active" && !mod && (
                   <Button
                     label="Joined"
                     size="sm"
@@ -391,7 +440,84 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           showToast({ body: `Posted to ${space.name}.` });
         }}
       />
+      {managing && <ManageDialog space={space} onClose={() => (setManaging(false), loadApiSpace())} />}
     </FeaturePage>
+  );
+}
+
+function ManageDialog({ space, onClose }: { space: Space; onClose: () => void }) {
+  const showToast = useToast();
+  const [list, setList] = useState<Member[] | null>(null);
+  const load = useCallback(
+    () =>
+      api<Member[]>(`/spaces/${space.id}/members`).then(setList, (e) =>
+        showToast({ body: (e as Error).message }),
+      ),
+    [space.id, showToast],
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+  const act = (m: Member, action: string) =>
+    api(`/spaces/${space.id}/members/${encodeURIComponent(m.username)}`, {
+      method: "PATCH",
+      body: { action },
+    }).then(load, (e) => showToast({ body: (e as Error).message }));
+  const admin = space.role === "admin";
+  const row = (m: Member) => (
+    <HStack key={m.username} gap={3} vAlign="center" hAlign="between">
+      <HStack gap={2} vAlign="center">
+        <Avatar name={m.name} src={fileAvatarUrl(m.username, m.avatarV)} size="md" />
+        <VStack gap={0}>
+          <Text type="body">{m.name}</Text>
+          <Meta>
+            {m.university}
+            {m.status === "active" && m.role !== "member" ? ` · ${m.role}` : ""}
+          </Meta>
+        </VStack>
+      </HStack>
+      <HStack gap={1.5}>
+        {m.status === "pending" ? (
+          <>
+            <Button label="Approve" size="sm" variant="primary" onClick={() => act(m, "approve")} />
+            <Button label="Decline" size="sm" variant="ghost" onClick={() => act(m, "decline")} />
+          </>
+        ) : m.role === "admin" ? null : (
+          <>
+            {admin && (
+              <Button
+                label={m.role === "moderator" ? "Demote" : "Make moderator"}
+                size="sm"
+                variant="ghost"
+                onClick={() => act(m, m.role === "moderator" ? "demote" : "promote")}
+              />
+            )}
+            {(admin || m.role === "member") && (
+              <Button label="Remove" size="sm" variant="ghost" onClick={() => act(m, "remove")} />
+            )}
+          </>
+        )}
+      </HStack>
+    </HStack>
+  );
+  const pending = list?.filter((m) => m.status === "pending") ?? [];
+  const active = list?.filter((m) => m.status === "active") ?? [];
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={560}>
+      <DialogHeader title={space.name} subtitle="Requests and members" onOpenChange={onClose} />
+      <div className="max-h-[70vh] overflow-y-auto overscroll-contain pr-2 pt-4">
+        <VStack gap={4}>
+          <VStack gap={2}>
+            <Text type="body">Waiting for approval ({pending.length})</Text>
+            {pending.length ? pending.map(row) : <Meta>No requests right now.</Meta>}
+          </VStack>
+          <VStack gap={2}>
+            <Text type="body">Members ({active.length})</Text>
+            {active.map(row)}
+          </VStack>
+        </VStack>
+      </div>
+    </Dialog>
   );
 }
 

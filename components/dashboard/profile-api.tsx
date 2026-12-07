@@ -2,7 +2,7 @@
 
 // The profile section of Settings when the API is connected: photo, basics, about, skills, links and CV.
 // Photo and CV upload as soon as they are chosen; everything else saves with "Save profile".
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { FileText, Upload, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -27,14 +27,15 @@ import { profileSteps, type Extra, type Me } from "@/components/dashboard/use-me
 import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "@/lib/profile-options";
 
 const DEMO_EXTRA_KEY = "universe:demo-profile-extra";
-const readDemoExtra = (): Extra & { demoAvatar?: string } => {
+type DemoExtra = Extra & { demoAvatar?: string };
+const readDemoExtra = (): DemoExtra => {
   try {
-    return JSON.parse(localStorage.getItem(DEMO_EXTRA_KEY) ?? "{}") as Extra & { demoAvatar?: string };
+    return JSON.parse(localStorage.getItem(DEMO_EXTRA_KEY) ?? "{}") as DemoExtra;
   } catch {
     return {};
   }
 };
-const writeDemoExtra = (next: Extra & { demoAvatar?: string }) => {
+const writeDemoExtra = (next: DemoExtra) => {
   try {
     localStorage.setItem(DEMO_EXTRA_KEY, JSON.stringify(next));
   } catch {}
@@ -118,53 +119,69 @@ const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024)
 export function ApiProfileForm() {
   const showToast = useToast();
   const demoBase = useProfile();
-  const [me, setMe] = useState<Me | null>(null);
+  const [apiMe, setApiMe] = useState<Me | null>(null);
   const [error, setError] = useState("");
-  const [f, setF] = useState<Me | null>(null);
+  const [draft, setDraft] = useState<Me | null>(null);
   const [busy, setBusy] = useState(false);
   const [crop, setCrop] = useState<File | null>(null);
-  const [demoAvatar, setDemoAvatar] = useState<string | undefined>(undefined);
+  const [pickedDemoAvatar, setPickedDemoAvatar] = useState<string | undefined>(undefined);
   const photoInput = useRef<HTMLInputElement>(null);
   const cvInput = useRef<HTMLInputElement>(null);
 
+  const demoExtraRaw = useSyncExternalStore(
+    (cb) => {
+      addEventListener("storage", cb);
+      return () => removeEventListener("storage", cb);
+    },
+    () => (isDemo ? JSON.stringify(readDemoExtra()) : null),
+    () => null,
+  );
+
+  const demoMe = useMemo<Me | null>(() => {
+    if (!isDemo || demoExtraRaw === null) return null;
+    const extra = JSON.parse(demoExtraRaw) as DemoExtra;
+    return {
+      name: demoBase.name,
+      username: demoBase.username,
+      university: demoBase.university,
+      department: demoBase.department,
+      year: demoBase.year,
+      email: `${demoBase.username}@${demoBase.university.toLowerCase()}.ac.bd`,
+      settings: {},
+      profile: {
+        headline: extra.headline ?? "",
+        bio: extra.bio ?? "",
+        hometown: extra.hometown ?? "",
+        skills: extra.skills ?? [],
+        interests: extra.interests ?? [],
+        languages: extra.languages ?? [],
+        lookingFor: extra.lookingFor ?? [],
+        github: extra.github ?? "",
+        linkedin: extra.linkedin ?? "",
+        portfolio: extra.portfolio ?? "",
+        cvName: extra.cvName,
+        cvSize: extra.cvSize,
+        cvPublic: extra.cvPublic,
+      },
+    };
+  }, [demoExtraRaw, demoBase]);
+
   useEffect(() => {
-    if (isDemo) {
-      const extra = readDemoExtra();
-      setDemoAvatar(extra.demoAvatar);
-      const initial: Me = {
-        name: demoBase.name,
-        username: demoBase.username,
-        university: demoBase.university,
-        department: demoBase.department,
-        year: demoBase.year,
-        email: `${demoBase.username}@${demoBase.university.toLowerCase()}.ac.bd`,
-        settings: {},
-        profile: {
-          headline: extra.headline ?? "",
-          bio: extra.bio ?? "",
-          hometown: extra.hometown ?? "",
-          skills: extra.skills ?? [],
-          interests: extra.interests ?? [],
-          languages: extra.languages ?? [],
-          lookingFor: extra.lookingFor ?? [],
-          github: extra.github ?? "",
-          linkedin: extra.linkedin ?? "",
-          portfolio: extra.portfolio ?? "",
-          cvName: extra.cvName,
-          cvSize: extra.cvSize,
-          cvPublic: extra.cvPublic,
-        },
-      };
-      setMe(initial);
-      setF(initial);
-      return;
-    }
+    if (isDemo) return;
     api<Me>("/me").then(
-      (m) => (setMe(m), setF(m)),
+      (m) => (setApiMe(m), setDraft(m)),
       (e) => setError(e.status === 401 ? "Sign in to edit your profile." : e.message),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [demoBase.username, demoBase.name, demoBase.university, demoBase.department, demoBase.year]);
+  }, []);
+
+  const me = isDemo ? demoMe : apiMe;
+  const f = draft ?? me;
+  const setMe = setApiMe;
+  const setF = setDraft;
+  const setDemoAvatar = setPickedDemoAvatar;
+  const demoAvatar =
+    pickedDemoAvatar ??
+    (demoExtraRaw ? (JSON.parse(demoExtraRaw) as DemoExtra).demoAvatar : undefined);
   if (!me || !f) return <Text type="supporting" color="secondary">{error || "Loading your profile…"}</Text>;
 
   const p = f.profile;

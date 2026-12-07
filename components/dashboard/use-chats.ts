@@ -18,7 +18,7 @@ export type Chat = {
   unread: number;
 };
 
-export type StoredDemoMessage = {
+type StoredDemoMessage = {
   id: number;
   from: string;
   to: string;

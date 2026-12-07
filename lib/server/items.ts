@@ -3,7 +3,7 @@ import { fail } from "./http";
 // One table backs every feature page; `kind` is the page's list and `data` its page-specific fields.
 export const KINDS = ["jobs", "deadlines", "spaces", "commute-groups", "rides", "listings", "wanted", "lost-found", "marketplace"];
 // What a user can do to someone else's post (apply, ask, join, reply) or to any post (helpful, save, done)
-export const RESPONSES = ["apply", "ask", "join", "reply", "helpful", "save", "done"];
+const RESPONSES = ["apply", "ask", "join", "reply", "helpful", "save", "done"];
 export const TO_OWNER = ["apply", "ask", "join", "reply"];
 
 export const kind = (k: string) => (KINDS.includes(k) ? k : fail(404, "Not found."));

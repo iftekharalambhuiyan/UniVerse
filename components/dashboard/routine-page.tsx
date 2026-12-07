@@ -3,7 +3,7 @@
 // Your weekly class routine, one row per day with the free time between classes left empty, and below it which of your
 // friends are in class or free on campus right now. With the API the routine is saved on your profile (so friends can see
 // it); in demo mode it stays in this browser and there are no friends to show.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Plus, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -12,7 +12,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@astryxdesign/core/Toast";
-import { Empty, FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
+import { FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
 import { saveMe, useMe, type Me, type Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
@@ -151,44 +151,46 @@ export function RoutinePage() {
 
 /** Friends in class now, and friends on campus today (between their first and last class) who are free */
 function FriendsNow({ now, today }: { now: Date | null; today: string }) {
-  const [friends, setFriends] = useState<Friend[] | null>(null);
-  useEffect(() => {
-    if (isDemo) {
-      setFriends([
-        {
-          username: "nafisa.r",
-          name: "Nafisa Rahman",
-          avatarV: null,
-          routine: [
-            { id: "fn1", day: today, start: "08:30", end: "10:30", course: "CSE 205 · Data Structures", room: "ECE 302" },
-            { id: "fn2", day: today, start: "11:00", end: "13:00", course: "CSE 207 · Algorithms", room: "ECE 304" },
-            { id: "fn3", day: today, start: "14:00", end: "16:30", course: "CSE 215 · Database Lab", room: "Lab 2" },
-          ],
-        },
-        {
-          username: "rafi_h",
-          name: "Rafi Hasan",
-          avatarV: null,
-          routine: [
-            { id: "fr1", day: today, start: "09:00", end: "11:00", course: "EEE 201 · Circuits II", room: "OAB 204" },
-            { id: "fr2", day: today, start: "13:30", end: "16:00", course: "EEE 203 · Signals Lab", room: "Lab 4" },
-          ],
-        },
-        {
-          username: "sadia.islam",
-          name: "Sadia Islam",
-          avatarV: null,
-          routine: [
-            { id: "fs1", day: today, start: "09:30", end: "11:30", course: "ECON 301 · Econometrics", room: "FBS 210" },
-            { id: "fs2", day: today, start: "12:30", end: "14:30", course: "STAT 204 · Applied Stats", room: "Arts 401" },
-            { id: "fs3", day: today, start: "15:00", end: "17:00", course: "Research Seminar", room: "Hall 3" },
-          ],
-        },
-      ]);
-      return;
-    }
-    api<Friend[]>("/routine").then(setFriends, () => setFriends([]));
+  const [apiFriends, setApiFriends] = useState<Friend[] | null>(null);
+  const demoFriends = useMemo<Friend[] | null>(() => {
+    if (!isDemo) return null;
+    return [
+      {
+        username: "nafisa.r",
+        name: "Nafisa Rahman",
+        avatarV: null,
+        routine: [
+          { id: "fn1", day: today, start: "08:30", end: "10:30", course: "CSE 205 · Data Structures", room: "ECE 302" },
+          { id: "fn2", day: today, start: "11:00", end: "13:00", course: "CSE 207 · Algorithms", room: "ECE 304" },
+          { id: "fn3", day: today, start: "14:00", end: "16:30", course: "CSE 215 · Database Lab", room: "Lab 2" },
+        ],
+      },
+      {
+        username: "rafi_h",
+        name: "Rafi Hasan",
+        avatarV: null,
+        routine: [
+          { id: "fr1", day: today, start: "09:00", end: "11:00", course: "EEE 201 · Circuits II", room: "OAB 204" },
+          { id: "fr2", day: today, start: "13:30", end: "16:00", course: "EEE 203 · Signals Lab", room: "Lab 4" },
+        ],
+      },
+      {
+        username: "sadia.islam",
+        name: "Sadia Islam",
+        avatarV: null,
+        routine: [
+          { id: "fs1", day: today, start: "09:30", end: "11:30", course: "ECON 301 · Econometrics", room: "FBS 210" },
+          { id: "fs2", day: today, start: "12:30", end: "14:30", course: "STAT 204 · Applied Stats", room: "Arts 401" },
+          { id: "fs3", day: today, start: "15:00", end: "17:00", course: "Research Seminar", room: "Hall 3" },
+        ],
+      },
+    ];
   }, [today]);
+  useEffect(() => {
+    if (isDemo) return;
+    api<Friend[]>("/routine").then(setApiFriends, () => setApiFriends([]));
+  }, []);
+  const friends = isDemo ? demoFriends : apiFriends;
   if (!friends || !now) return null;
 
   const t = now.getHours() * 60 + now.getMinutes();

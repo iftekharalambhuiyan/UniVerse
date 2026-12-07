@@ -1,17 +1,15 @@
 "use client";
 
 // Discover spaces: Official Spaces (university, department, and club authorities)
-// vs Unofficial Spaces (created by students), each split into Internal and External.
+// vs Regular Spaces (created by students), with Internal and External filtering.
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, Building2, Check, Globe, Plus, Settings2, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Plus, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
-import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
-import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
@@ -28,20 +26,17 @@ import {
   type Space,
 } from "@/components/dashboard/spaces-store";
 
-export type { Space };
-
-type Member = {
-  username: string;
-  name: string;
-  university: string;
-  avatarV: string | null;
-  role: string;
-  status: string;
-};
-
 const FILTERS = ["All", "Internal", "External"] as const;
-const photo = (m: Member) =>
-  m.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(m.username)}/avatar?v=${m.avatarV}` : undefined;
+const DEMO_SPACES_EVENT = "universe:demo-spaces-changed";
+
+const subscribeDemo = (cb: () => void) => {
+  addEventListener(DEMO_SPACES_EVENT, cb);
+  addEventListener("storage", cb);
+  return () => {
+    removeEventListener(DEMO_SPACES_EVENT, cb);
+    removeEventListener("storage", cb);
+  };
+};
 
 export function DiscoverSpaces({
   createOpenExternal,
@@ -52,86 +47,57 @@ export function DiscoverSpaces({
 } = {}) {
   const profile = useProfile();
   const showToast = useToast();
-  const [spaces, setSpaces] = useState<Space[] | null>(null);
+  const [apiSpaces, setApiSpaces] = useState<Space[] | null>(null);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [creatingInternal, setCreatingInternal] = useState(false);
-  const [managing, setManaging] = useState<Space | null>(null);
 
   const creating = createOpenExternal ?? creatingInternal;
   const setCreating = onCreateOpenChange ?? setCreatingInternal;
 
   const fail = useCallback((e: unknown) => showToast({ body: (e as Error).message }), [showToast]);
 
-  const load = useCallback(() => {
-    if (isDemo) {
-      const needle = q.trim().toLowerCase();
-      const list = readDemoSpaces().filter(
-        (s) =>
-          !needle ||
-          `${s.name} ${s.description} ${s.university ?? ""} ${s.authority ?? ""}`
-            .toLowerCase()
-            .includes(needle),
-      );
-      setSpaces(list);
-      return;
-    }
-    api<Space[]>(`/spaces?q=${encodeURIComponent(q)}`).then(setSpaces, fail);
+  const demoRaw = useSyncExternalStore(
+    subscribeDemo,
+    () => (isDemo ? JSON.stringify(readDemoSpaces()) : null),
+    () => null,
+  );
+
+  const loadApi = useCallback(() => {
+    if (isDemo) return;
+    api<Space[]>(`/spaces?q=${encodeURIComponent(q)}`).then(setApiSpaces, fail);
   }, [q, fail]);
 
   useEffect(() => {
-    if (isDemo) {
-      load();
-      return;
-    }
-    const t = setTimeout(load, 250);
+    if (isDemo) return;
+    const t = setTimeout(loadApi, 250);
     return () => clearTimeout(t);
-  }, [load]);
+  }, [loadApi]);
+
+  const spaces: Space[] | null = isDemo
+    ? demoRaw === null
+      ? null
+      : (JSON.parse(demoRaw) as Space[]).filter((s) => {
+          const needle = q.trim().toLowerCase();
+          return (
+            !needle ||
+            `${s.name} ${s.description} ${s.university ?? ""} ${s.authority ?? ""}`
+              .toLowerCase()
+              .includes(needle)
+          );
+        })
+    : apiSpaces;
 
   const isInternal = (s: Space) =>
     Boolean(s.university && s.university.toLowerCase() === profile.university.toLowerCase());
-  const isOfficial = isOfficialSpace;
 
   const shown = (spaces ?? []).filter((s) => {
-    if (isOfficial(s) && !isInternal(s)) return false;
-    return (
-      filter === "All" ||
-      (filter === "Internal" ? isInternal(s) : !isInternal(s))
-    );
+    if (isOfficialSpace(s) && !isInternal(s)) return false;
+    return filter === "All" || (filter === "Internal" ? isInternal(s) : !isInternal(s));
   });
 
-  const ask = (s: Space) => {
-    if (isDemo) {
-      const next = readDemoSpaces().map((x) =>
-        x.id === s.id ? { ...x, status: "active" as const, role: "member" as const, members: x.members + 1 } : x,
-      );
-      writeDemoSpaces(next);
-      showToast({ body: `Joined ${s.name}.` });
-      load();
-      return;
-    }
-    api(`/spaces/${s.id}/join`, { method: "POST" }).then(
-      () => (showToast({ body: `Request sent to ${s.name}. An admin or moderator will review it.` }), load()),
-      fail,
-    );
-  };
-
-  const leave = (s: Space) => {
-    if (isDemo) {
-      const next = readDemoSpaces().map((x) =>
-        x.id === s.id
-          ? { ...x, status: null, role: null, members: Math.max(0, x.members - (x.status === "active" ? 1 : 0)) }
-          : x,
-      );
-      writeDemoSpaces(next);
-      load();
-      return;
-    }
-    api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(load, fail);
-  };
-
   const renderCard = (s: Space) => {
-    const official = isOfficial(s);
+    const official = isOfficialSpace(s);
     const kindLabel =
       SPACE_KINDS.find((k) => k.value === s.kind)?.label ??
       (s.kind === "official" ? "Authority" : s.kind);
@@ -171,43 +137,49 @@ export function DiscoverSpaces({
     subtitle: string,
     icon: React.ReactNode,
     list: Space[],
-  ) => {
-    const internal = list.filter(isInternal);
-    const external = list.filter((s) => !isInternal(s));
-    return (
-      <section className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-surface/40 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 pb-3">
-          <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-primary">
-              {icon}
-            </div>
-            <div className="flex flex-col">
-              <h2 className="text-[17px] font-semibold text-primary">{title}</h2>
-              <Meta>{subtitle}</Meta>
-            </div>
+  ) => (
+    <section className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-surface/40 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 pb-3">
+        <div className="flex items-start gap-2.5">
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-primary">
+            {icon}
           </div>
-          <Badge label={`${list.length} ${list.length === 1 ? "space" : "spaces"}`} />
+          <div className="flex flex-col">
+            <h2 className="text-[17px] font-semibold text-primary">{title}</h2>
+            <Meta>{subtitle}</Meta>
+          </div>
         </div>
+        <Badge label={`${list.length} ${list.length === 1 ? "space" : "spaces"}`} />
+      </div>
 
-        {list.length === 0 ? (
-          <Meta>No spaces match this filter.</Meta>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2">{list.map(renderCard)}</div>
-        )}
-      </section>
-    );
-  };
+      {list.length === 0 ? (
+        <Meta>No spaces match this filter.</Meta>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">{list.map(renderCard)}</div>
+      )}
+    </section>
+  );
 
-  const officialList = shown.filter(isOfficial);
-  const unofficialList = shown.filter((s) => !isOfficial(s));
+  const officialList = shown.filter(isOfficialSpace);
+  const unofficialList = shown.filter((s) => !isOfficialSpace(s));
 
   return (
     <VStack gap={4}>
       <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
         <div className="min-w-60 flex-1">
-          <SearchBox label="Search spaces" placeholder="Search official authorities or student spaces…" value={q} onChange={setQ} />
+          <SearchBox
+            label="Search spaces"
+            placeholder="Search official authorities or student spaces…"
+            value={q}
+            onChange={setQ}
+          />
         </div>
-        <Button label="Create student space" variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)} />
+        <Button
+          label="Create student space"
+          variant="primary"
+          icon={<Plus className="size-4" />}
+          onClick={() => setCreating(true)}
+        />
       </HStack>
 
       <Chips options={FILTERS} value={filter} onChange={setFilter} />
@@ -232,8 +204,15 @@ export function DiscoverSpaces({
         </VStack>
       )}
 
-      <CreateDialog open={creating} onOpenChange={setCreating} onDone={load} university={profile.university} />
-      {managing && <ManageDialog space={managing} onClose={() => (setManaging(null), load())} />}
+      <CreateDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onDone={() => {
+          if (isDemo) dispatchEvent(new Event(DEMO_SPACES_EVENT));
+          else loadApi();
+        }}
+        university={profile.university}
+      />
     </VStack>
   );
 }
@@ -304,7 +283,7 @@ function CreateDialog({
       isOpen={open}
       onOpenChange={onOpenChange}
       title="Create a student space"
-      subtitle="Unofficial spaces are created by students. You become its admin and approve who joins."
+      subtitle="Regular spaces are created by students. You become its admin and approve who joins."
       submitLabel="Create space"
       onSubmit={submit}
     >
@@ -340,78 +319,5 @@ function CreateDialog({
         <Selector label="Who can join" options={[...SPACE_SCOPES]} value={f.scope} onChange={(v) => setF({ ...f, scope: v ?? "university" })} />
       </div>
     </PostDialog>
-  );
-}
-
-function ManageDialog({ space, onClose }: { space: Space; onClose: () => void }) {
-  const showToast = useToast();
-  const [list, setList] = useState<Member[] | null>(null);
-  const load = useCallback(
-    () => api<Member[]>(`/spaces/${space.id}/members`).then(setList, (e) => showToast({ body: (e as Error).message })),
-    [space.id, showToast],
-  );
-  useEffect(() => {
-    load();
-  }, [load]);
-  const act = (m: Member, action: string) =>
-    api(`/spaces/${space.id}/members/${encodeURIComponent(m.username)}`, { method: "PATCH", body: { action } }).then(
-      load,
-      (e) => showToast({ body: (e as Error).message }),
-    );
-  const admin = space.role === "admin";
-  const row = (m: Member) => (
-    <HStack key={m.username} gap={3} vAlign="center" hAlign="between">
-      <HStack gap={2} vAlign="center">
-        <Avatar name={m.name} src={photo(m)} size="md" />
-        <VStack gap={0}>
-          <Text type="body">{m.name}</Text>
-          <Meta>
-            {m.university}
-            {m.status === "active" && m.role !== "member" ? ` · ${m.role}` : ""}
-          </Meta>
-        </VStack>
-      </HStack>
-      <HStack gap={1.5}>
-        {m.status === "pending" ? (
-          <>
-            <Button label="Approve" size="sm" variant="primary" onClick={() => act(m, "approve")} />
-            <Button label="Decline" size="sm" variant="ghost" onClick={() => act(m, "decline")} />
-          </>
-        ) : m.role === "admin" ? null : (
-          <>
-            {admin && (
-              <Button
-                label={m.role === "moderator" ? "Demote" : "Make moderator"}
-                size="sm"
-                variant="ghost"
-                onClick={() => act(m, m.role === "moderator" ? "demote" : "promote")}
-              />
-            )}
-            {(admin || m.role === "member") && (
-              <Button label="Remove" size="sm" variant="ghost" onClick={() => act(m, "remove")} />
-            )}
-          </>
-        )}
-      </HStack>
-    </HStack>
-  );
-  const pending = list?.filter((m) => m.status === "pending") ?? [];
-  const active = list?.filter((m) => m.status === "active") ?? [];
-  return (
-    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={560}>
-      <DialogHeader title={space.name} subtitle="Requests and members" onOpenChange={onClose} />
-      <div className="max-h-[70vh] overflow-y-auto overscroll-contain pr-2 pt-4">
-        <VStack gap={4}>
-          <VStack gap={2}>
-            <Text type="body">Waiting for approval ({pending.length})</Text>
-            {pending.length ? pending.map(row) : <Meta>No requests right now.</Meta>}
-          </VStack>
-          <VStack gap={2}>
-            <Text type="body">Members ({active.length})</Text>
-            {active.map(row)}
-          </VStack>
-        </VStack>
-      </div>
-    </Dialog>
   );
 }

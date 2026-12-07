@@ -6,3 +6,4 @@ export const metadata: Metadata = { title: "Admin Panel · UniVerse BD" };
 export default function Page() {
   return <AdminPage />;
 }
+

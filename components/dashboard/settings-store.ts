@@ -16,7 +16,7 @@ export type Settings = {
 };
 export type NotifyKey = "notices" | "rides" | "teams" | "market" | "deadlines" | "messages" | "requests";
 
-export const defaultSettings: Settings = {
+const defaultSettings: Settings = {
   visibility: "university",
   inFindPeers: true,
   showDepartment: true,

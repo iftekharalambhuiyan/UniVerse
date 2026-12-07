@@ -1,7 +1,7 @@
 "use client";
 
 // Shared Notes, in two tabs: what your connections shared with you (read-only), and what you shared (with who, and change it).
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Download, Share2 } from "lucide-react";
 import { HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -13,76 +13,83 @@ import { Empty, FeaturePage } from "@/components/dashboard/feature-ui";
 import { ShareDialog } from "@/components/dashboard/notes-page";
 import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
 import {
-  dataUrlToBytes,
-  downloadFolderAsZip,
   downloadNoteAsMd,
-  downloadPdfBytes,
+  downloadNoteNode,
 } from "@/components/dashboard/notes-download";
 import {
+  DEMO_NOTES_EVENT,
   DEMO_SHARED_WITH_ME,
   demoConnections,
   readDemoNotes,
 } from "@/components/dashboard/notes-demo";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
+import { fileAvatarUrl } from "@/lib/people";
 
 type Who = { username: string; name: string; avatarV: string | null };
 type WithMe = Item & { username: string; owner: string; avatarV: string | null };
 type ByMe = Item & { people: Who[] | null };
 type Crumb = { id: string; name: string };
 
-const photo = (p: { username: string; avatarV: string | null }) =>
-  !p.avatarV
-    ? undefined
-    : p.avatarV.startsWith("/")
-      ? p.avatarV
-      : `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(p.username)}/avatar?v=${p.avatarV}`;
+const subscribeDemoNotes = (cb: () => void) => {
+  addEventListener(DEMO_NOTES_EVENT, cb);
+  addEventListener("storage", cb);
+  return () => {
+    removeEventListener(DEMO_NOTES_EVENT, cb);
+    removeEventListener("storage", cb);
+  };
+};
 
 export function SharedNotesPage() {
   const showToast = useToast();
   const [tab, setTab] = useState<"with" | "by">("with");
-  const [withMe, setWithMe] = useState<WithMe[] | null>(null);
-  const [byMe, setByMe] = useState<ByMe[] | null>(null);
+  const [apiWithMe, setApiWithMe] = useState<WithMe[] | null>(null);
+  const [apiByMe, setApiByMe] = useState<ByMe[] | null>(null);
   const [tick, setTick] = useState(0);
   const [path, setPath] = useState<Crumb[]>([]); // the folders you opened, outermost first
-  const [inside, setInside] = useState<Item[] | null>(null);
+  const [apiInside, setApiInside] = useState<Item[] | null>(null);
   const [reading, setReading] = useState<{ name: string; body: string } | null>(null);
   const [sharing, setSharing] = useState<Item | null>(null);
   const folder = path.at(-1)?.id ?? null;
   const fail = (e: unknown) => showToast({ body: (e as Error).message });
 
+  const demoRaw = useSyncExternalStore(
+    subscribeDemoNotes,
+    () => (isDemo ? JSON.stringify(readDemoNotes()) : null),
+    () => null,
+  );
+  const demoStore = demoRaw ? (JSON.parse(demoRaw) as ReturnType<typeof readDemoNotes>) : null;
+
   useEffect(() => {
-    if (isDemo) {
-      setWithMe(DEMO_SHARED_WITH_ME);
-      const store = readDemoNotes();
-      const sharedNodes = store.nodes
+    if (isDemo) return;
+    api<WithMe[]>("/notes/shared").then(setApiWithMe, fail);
+    api<ByMe[]>("/notes/shared?by=you").then(setApiByMe, fail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick]);
+
+  useEffect(() => {
+    if (isDemo || !folder) return;
+    let live = true;
+    api<{ items: Item[] }>(`/notes/nodes/${folder}`).then((r) => live && setApiInside(r.items), fail);
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folder]);
+
+  const withMe = isDemo ? DEMO_SHARED_WITH_ME : apiWithMe;
+  const byMe: ByMe[] | null = isDemo
+    ? (demoStore?.nodes
         .filter((n) => (n.sharedWith?.length ?? 0) > 0)
         .map((n) => ({
           ...n,
           people: (n.sharedWith ?? [])
             .map((u) => demoConnections.find((c) => c.username === u))
             .filter((x): x is Who => Boolean(x)),
-        }));
-      setByMe(sharedNodes);
-      return;
-    }
-    api<WithMe[]>("/notes/shared").then(setWithMe, fail);
-    api<ByMe[]>("/notes/shared?by=you").then(setByMe, fail);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick]);
-  useEffect(() => {
-    if (!folder) return;
-    if (isDemo) {
-      setInside(readDemoNotes().nodes.filter((n) => n.parent === folder));
-      return;
-    }
-    let live = true;
-    api<{ items: Item[] }>(`/notes/nodes/${folder}`).then((r) => live && setInside(r.items), fail);
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folder]);
+        })) ?? null)
+    : apiByMe;
+  const inside = isDemo && folder ? (demoStore?.nodes.filter((n) => n.parent === folder) ?? null) : apiInside;
+  const setInside = setApiInside;
 
   const loadNoteBody = async (it: Item): Promise<string> => {
     if (isDemo) {
@@ -94,43 +101,10 @@ export function SharedNotesPage() {
     return n.body;
   };
 
-  const fetchPdfBytes = async (it: Item): Promise<Uint8Array | null> => {
-    if (isDemo) {
-      const found = readDemoNotes().nodes.find((n) => n.id === it.id);
-      return found?.fileData ? dataUrlToBytes(found.fileData) : null;
-    }
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/notes/nodes/${it.id}/file`, {
-      credentials: "include",
-    });
-    if (!res.ok) throw new Error("Failed to download PDF.");
-    return new Uint8Array(await res.arrayBuffer());
-  };
-
   const downloadItem = async (it: Item) => {
     try {
-      if (it.kind === "folder") {
-        await downloadFolderAsZip(
-          it,
-          async (folderId) => {
-            if (isDemo) return readDemoNotes().nodes.filter((n) => n.parent === folderId);
-            const r = await api<{ items: Item[] }>(`/notes/nodes/${folderId}`);
-            return r.items;
-          },
-          loadNoteBody,
-          fetchPdfBytes,
-        );
-        showToast({ body: `Downloaded ${it.name}.zip` });
-      } else if (it.kind === "note") {
-        const body = await loadNoteBody(it);
-        downloadNoteAsMd(it.name, body);
-      } else {
-        const bytes = await fetchPdfBytes(it);
-        if (!bytes) {
-          showToast({ body: "Upload this PDF in My Notes to download it in demo mode." });
-          return;
-        }
-        await downloadPdfBytes(it.name, bytes);
-      }
+      const msg = await downloadNoteNode(it, loadNoteBody);
+      if (msg) showToast({ body: msg });
     } catch (e) {
       fail(e);
     }
@@ -204,13 +178,13 @@ export function SharedNotesPage() {
                     note={
                       w ? (
                         <HStack gap={2} vAlign="center">
-                          <Avatar name={w.owner} src={photo(w)} size="sm" />
+                          <Avatar name={w.owner} src={fileAvatarUrl(w.username, w.avatarV)} size="sm" />
                           <span className="hidden text-[13px] text-secondary sm:inline">{w.owner}</span>
                         </HStack>
                       ) : b ? (
                         <HStack gap={1} vAlign="center">
                           {(b.people ?? []).slice(0, 4).map((p) => (
-                            <Avatar key={p.username} name={p.name} src={photo(p)} size="sm" />
+                            <Avatar key={p.username} name={p.name} src={fileAvatarUrl(p.username, p.avatarV)} size="sm" />
                           ))}
                           <span className="hidden text-[13px] text-secondary sm:inline">{(b.people ?? []).map((p) => p.name.split(" ")[0]).join(", ")}</span>
                         </HStack>

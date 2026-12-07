@@ -1,7 +1,7 @@
 "use client";
 
 // A student's profile in a popup, as the API shows it to you (their privacy settings apply: a hidden profile says so).
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -23,37 +23,40 @@ type Profile = {
 export function ProfileDialog({ name, onClose }: { name: string; onClose: () => void }) {
   const router = useRouter();
   const username = usernameOf(name);
-  const [p, setP] = useState<Profile | null>(null);
+  const [apiProfile, setApiProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
 
+  const demoProfile = useMemo<Profile | null>(() => {
+    if (!isDemo) return null;
+    const found = students.find(
+      (s) => s.username === username || s.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (!found) return null;
+    return {
+      username: found.username,
+      name: found.name,
+      university: found.university,
+      department: found.department,
+      year: found.year,
+      headline: `${found.department} · ${found.year}`,
+      bio: found.bio,
+      skills: found.skills,
+      lookingFor: [found.lookingFor],
+      avatarUrl: null,
+    };
+  }, [username, name]);
+
   useEffect(() => {
-    if (isDemo) {
-      const found = students.find(
-        (s) => s.username === username || s.name.toLowerCase() === name.toLowerCase(),
-      );
-      if (found) {
-        setP({
-          username: found.username,
-          name: found.name,
-          university: found.university,
-          department: found.department,
-          year: found.year,
-          headline: `${found.department} · ${found.year}`,
-          bio: found.bio,
-          skills: found.skills,
-          lookingFor: [found.lookingFor],
-          avatarUrl: null,
-        });
-      }
-      return;
-    }
+    if (isDemo) return;
     let live = true;
     api<Profile>(`/profiles/${encodeURIComponent(username)}`).then(
-      (r) => live && setP(r),
+      (r) => live && setApiProfile(r),
       (e) => live && setError(e.message === "No such student." ? "This profile isn't visible to you." : e.message),
     );
     return () => { live = false; };
-  }, [username, name]);
+  }, [username]);
+
+  const p = isDemo ? demoProfile : apiProfile;
 
   const photo = p?.avatarUrl ? `${process.env.NEXT_PUBLIC_API_URL}${p.avatarUrl}` : photoOf(name);
   const group = (title: string, items?: string[]) =>

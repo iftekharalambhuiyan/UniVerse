@@ -1,7 +1,7 @@
 "use client";
 
 // Split screen: a Campus Blue brand panel with the steps on the left, the form on the right (form only on small screens).
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { VStack } from "@astryxdesign/core/Layout";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -246,19 +246,24 @@ function NetworkMotif() {
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const [step, setStep] = useState<"form" | "code" | "done">("form");
-  const [university, setUniversity] = useState<Uni | null>(null);
-
-  useEffect(() => {
-    if (mode !== "sign-up") return;
-    const u = new URLSearchParams(window.location.search).get("university");
-    if (!u) return;
-    const match = universities.find(
-      (x) => x.short.toLowerCase() === u.trim().toLowerCase(),
-    );
-    if (match) {
-      setUniversity((cur) => cur ?? { id: match.short, label: match.name });
-    }
-  }, [mode]);
+  const [pickedUniversity, setPickedUniversity] = useState<Uni | null>(null);
+  const prefilledShort = useSyncExternalStore(
+    () => () => {},
+    () =>
+      mode === "sign-up"
+        ? (new URLSearchParams(window.location.search).get("university") ?? "")
+        : "",
+    () => "",
+  );
+  const prefilledMatch = prefilledShort
+    ? universities.find(
+        (x) => x.short.toLowerCase() === prefilledShort.trim().toLowerCase(),
+      )
+    : undefined;
+  const university =
+    pickedUniversity ??
+    (prefilledMatch ? { id: prefilledMatch.short, label: prefilledMatch.name } : null);
+  const setUniversity = (u: Uni | null) => setPickedUniversity(u);
   const [f, setF] = useState({
     name: "",
     username: "",

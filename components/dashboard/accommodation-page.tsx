@@ -83,7 +83,6 @@ function PlacePhoto({ listing }: { listing: Listing }) {
 /** Opens a chat with whoever posted it, with the first message already written about the post (you read it, add to it, send it) */
 function AskButton({ label, by, about }: { label: string; by: string; about: string }) {
   const router = useRouter();
-  const showToast = useToast();
   return (
     <Button
       label={label}

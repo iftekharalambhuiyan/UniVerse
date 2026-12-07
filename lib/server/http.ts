@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { q } from "./db";
 
 // The frontend (lib/auth.ts) reads the reason from `detail`, like FastAPI.
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }

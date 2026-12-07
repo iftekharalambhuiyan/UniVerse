@@ -2,7 +2,7 @@
 
 // Feed: posts (text and pictures) by you and your connections, newest first, loading more as you scroll. One reaction
 // each, comments, and a larger view of the pictures. Everything is stored on the server.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronLeft, ChevronRight, ImagePlus, MessageCircle, Newspaper, Send, Trash2, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -122,15 +122,44 @@ const ago = (iso: string) => {
 };
 const card = "rounded-3xl border border-border/70 bg-surface shadow-[0_8px_30px_-12px_rgba(10,22,51,0.35)] transition-shadow hover:shadow-[0_14px_40px_-12px_rgba(10,22,51,0.5)]";
 
+const DEMO_POSTS_EVENT = "universe:demo-feed-changed";
+const subscribeDemoPosts = (cb: () => void) => {
+  addEventListener(DEMO_POSTS_EVENT, cb);
+  addEventListener("storage", cb);
+  return () => {
+    removeEventListener(DEMO_POSTS_EVENT, cb);
+    removeEventListener("storage", cb);
+  };
+};
+
 export function FeedPage() {
   const showToast = useToast();
   const me = useMe();
-  const [posts, setPosts] = useState<Post[] | null>(null);
+  const [apiPosts, setApiPosts] = useState<Post[] | null>(null);
   const [next, setNext] = useState<string | null>(null); // cursor for the next page; null = no more
   const [loading, setLoading] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const fail = useCallback((e: unknown) => showToast({ body: (e as Error).message }), [showToast]);
+
+  const demoRaw = useSyncExternalStore(
+    subscribeDemoPosts,
+    () => (isDemo ? (localStorage.getItem(DEMO_POSTS_KEY) ?? "__init__") : null),
+    () => null,
+  );
+  const demoPosts: Post[] | null = isDemo
+    ? demoRaw === null
+      ? null
+      : demoRaw === "__init__"
+        ? INITIAL_DEMO_POSTS
+        : (() => {
+            try {
+              return JSON.parse(demoRaw) as Post[];
+            } catch {
+              return INITIAL_DEMO_POSTS;
+            }
+          })()
+    : null;
 
   const load = useCallback(
     (cursor: string | null) => {
@@ -139,7 +168,7 @@ export function FeedPage() {
       setLoading(true);
       api<{ posts: Post[]; next: string | null }>(`/feed${cursor ? `?before=${cursor}` : ""}`)
         .then((r) => {
-          setPosts((p) => [...(cursor ? (p ?? []) : []), ...r.posts]);
+          setApiPosts((p) => [...(cursor ? (p ?? []) : []), ...r.posts]);
           setNext(r.next);
         }, fail)
         .finally(() => {
@@ -150,17 +179,11 @@ export function FeedPage() {
     [fail],
   );
   useEffect(() => {
-    if (isDemo) {
-      try {
-        const raw = localStorage.getItem(DEMO_POSTS_KEY);
-        setPosts(raw ? (JSON.parse(raw) as Post[]) : INITIAL_DEMO_POSTS);
-      } catch {
-        setPosts(INITIAL_DEMO_POSTS);
-      }
-      return;
-    }
+    if (isDemo) return;
     load(null);
   }, [load]);
+
+  const posts = isDemo ? demoPosts : apiPosts;
 
   // Endless scroll: when the marker under the last post comes into view, fetch the next page
   useEffect(() => {
@@ -172,14 +195,13 @@ export function FeedPage() {
   }, [next, load, posts]);
 
   const saveDemoPosts = (updater: (cur: Post[]) => Post[]) => {
-    setPosts((cur) => {
-      const next = updater(cur ?? INITIAL_DEMO_POSTS);
-      try {
-        localStorage.setItem(DEMO_POSTS_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    const nextPosts = updater(demoPosts ?? INITIAL_DEMO_POSTS);
+    try {
+      localStorage.setItem(DEMO_POSTS_KEY, JSON.stringify(nextPosts));
+      dispatchEvent(new Event(DEMO_POSTS_EVENT));
+    } catch {}
   };
+  const setPosts = setApiPosts;
 
   return (
     <FeaturePage id="feed" title="Feed" description="What you and your connections are sharing.">

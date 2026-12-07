@@ -26,7 +26,7 @@ export function IntroLoader() {
       } catch {}
       root.classList.add("ready");
       lenis?.start();
-      setGone(true);
+      queueMicrotask(() => setGone(true));
       return;
     }
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

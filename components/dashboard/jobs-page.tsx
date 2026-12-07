@@ -33,7 +33,6 @@ import {
 import { useStored } from "@/components/dashboard/local-store";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
-import { logoOf } from "@/lib/people";
 
 const JOB_TYPES = ["All", "Full-time", "Part-time", "Remote"] as const;
 type JobType = Exclude<(typeof JOB_TYPES)[number], "All">;
@@ -322,7 +321,7 @@ export function JobsPage() {
                     <VStack gap={3}>
                       <HStack hAlign="between" vAlign="start" gap={3}>
                         <HStack gap={3} vAlign="center">
-                          <Avatar name={job.company} src={logoOf(job.company)} size="md" />
+                          <Avatar name={job.company} size="md" />
                           <VStack gap={0}>
                             <span className="text-[17px] font-semibold leading-snug text-primary">
                               {job.title}
@@ -688,7 +687,7 @@ function JobDetailsDialog({
           <div className="slim-scroll max-h-[70vh] overflow-y-auto overscroll-contain pr-3">
           <VStack gap={5}>
             <HStack gap={3} vAlign="center" wrap="wrap">
-              <Avatar name={job.company} src={logoOf(job.company)} size="lg" />
+              <Avatar name={job.company} size="lg" />
               <Badge label={job.type} variant={TYPE_BADGE[job.type]} />
               <span className="flex items-center gap-1 text-[13px] text-secondary">
                 <MapPin className="size-3.5" aria-hidden />

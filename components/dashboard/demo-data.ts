@@ -60,23 +60,6 @@ export const commuteGroups = [
   },
 ];
 
-export const peerRequests = [
-  {
-    id: "byte",
-    team: "Team Byte",
-    from: "NSU",
-    need: "Frontend developer for a hackathon at NSU Tech Fest",
-    skills: ["React", "Figma"],
-  },
-  {
-    id: "solar",
-    team: "Solar Sprint",
-    from: "BUET",
-    need: "Someone for embedded work on a solar car project",
-    skills: ["C", "Arduino"],
-  },
-];
-
 export const deadlines = [
   { date: "12 Dec", title: "Course registration closes", inDays: 4 },
   { date: "18 Dec", title: "Tuition fee, second instalment", inDays: 10 },
@@ -117,10 +100,4 @@ export const rooms = [
     price: "৳7,000 / month",
     detail: "Female students only · visible to BUET students",
   },
-];
-
-export const dishariSuggestions = [
-  "What happens if I miss the course registration deadline?",
-  "How many credits can I take in one term?",
-  "How do I apply for a semester drop?",
 ];

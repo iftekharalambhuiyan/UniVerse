@@ -1,7 +1,7 @@
 import type { Item } from "@/components/dashboard/notes-ui";
 import { students } from "@/components/dashboard/samples";
 
-export type DemoWorkspace = { id: string; name: string };
+type DemoWorkspace = { id: string; name: string };
 export type DemoNode = Item & {
   wsId: string;
   parent: string | null;
@@ -10,12 +10,13 @@ export type DemoNode = Item & {
   sharedWith?: string[];
 };
 
-export type DemoNotesStore = {
+type DemoNotesStore = {
   workspaces: DemoWorkspace[];
   nodes: DemoNode[];
 };
 
 const KEY = "universe:demo-notes-v1";
+export const DEMO_NOTES_EVENT = "universe:demo-notes-changed";
 const now = new Date().toISOString();
 
 const INITIAL_STORE: DemoNotesStore = {
@@ -83,6 +84,7 @@ export function readDemoNotes(): DemoNotesStore {
 export function writeDemoNotes(next: DemoNotesStore) {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
+    dispatchEvent(new Event(DEMO_NOTES_EVENT));
   } catch {}
 }
 

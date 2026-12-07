@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
 import { Menu, X } from "lucide-react";
@@ -31,11 +31,14 @@ export function SiteNav() {
   const [active, setActive] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
-
-  useEffect(() => {
-    setSignedIn(isDemo ? hasDemoSession() : Boolean(localStorage.getItem("universe:me")));
-  }, []);
+  const signedIn = useSyncExternalStore(
+    (cb) => {
+      addEventListener("storage", cb);
+      return () => removeEventListener("storage", cb);
+    },
+    () => (isDemo ? hasDemoSession() : Boolean(localStorage.getItem("universe:me"))),
+    () => false,
+  );
 
   useEffect(() => {
     const onScroll = () => {

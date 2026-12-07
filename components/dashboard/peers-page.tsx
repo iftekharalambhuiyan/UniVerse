@@ -24,7 +24,6 @@ import {
   SearchBox,
   usePaged,
 } from "@/components/dashboard/feature-ui";
-import { isDemo } from "@/lib/auth";
 import { universities } from "@/components/landing/universities";
 import { students, type Student } from "@/components/dashboard/samples";
 import { resolveDemoStudent, usePeers } from "@/components/dashboard/use-peers";

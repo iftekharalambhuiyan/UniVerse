@@ -10,7 +10,6 @@ import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
@@ -25,7 +24,6 @@ import { useMe } from "@/components/dashboard/use-me";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import {
   clearProfile,
-  saveProfile,
   useProfile,
 } from "@/components/dashboard/profile-store";
 import {
@@ -34,10 +32,8 @@ import {
   type NotifyKey,
   type Settings as Prefs,
 } from "@/components/dashboard/settings-store";
-import { departments, YEARS } from "@/components/auth/departments";
-import { universities } from "@/components/landing/universities";
 import { api, ApiFail, signOut } from "@/lib/api";
-import { isDemo, MIN_PASSWORD, USERNAME } from "@/lib/auth";
+import { isDemo, MIN_PASSWORD } from "@/lib/auth";
 import { ApiProfileForm } from "@/components/dashboard/profile-api";
 import { removeConnection, usePeople } from "@/components/dashboard/use-peers";
 import { SearchBox } from "@/components/dashboard/feature-ui";
@@ -90,114 +86,6 @@ const notifications: { key: NotifyKey; label: string; description: string }[] =
       description: "When a student asks to connect with you",
     },
   ];
-
-function ProfileForm() {
-  const profile = useProfile();
-  const showToast = useToast();
-  const uni = universities.find((u) => u.short === profile.university);
-  // Edits start from the saved profile; "key" on the parent resets them when it changes
-  const [f, setF] = useState(profile);
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof f, string>>>(
-    {},
-  );
-  const changed = (Object.keys(f) as (keyof typeof f)[]).some(
-    (k) => f[k] !== profile[k],
-  );
-  const set = (k: keyof typeof f) => (v: string | null) => {
-    setF((p) => ({ ...p, [k]: v ?? "" }));
-    setErrors((e) => ({ ...e, [k]: undefined }));
-  };
-  const status = (k: keyof typeof f) =>
-    errors[k] ? { type: "error" as const, message: errors[k] } : undefined;
-
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    const next = { ...f, name: f.name.trim(), username: f.username.trim() };
-    const found: typeof errors = {};
-    if (!next.name) found.name = "Enter your full name.";
-    if (!USERNAME.test(next.username))
-      found.username = "3 to 20 characters: letters, numbers, _ or .";
-    setErrors(found);
-    if (Object.keys(found).length) return;
-    saveProfile(next);
-    showToast({ body: "Profile saved." });
-  };
-
-  return (
-    <form onSubmit={save} noValidate>
-      <VStack gap={5}>
-        <HStack gap={3} vAlign="center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- 160px webp logos */}
-          <img
-            src={`/logos/${profile.university.toLowerCase()}.webp`}
-            alt=""
-            width={160}
-            height={160}
-            className="size-11 rounded-full bg-logo-plate object-contain p-1.5"
-          />
-          <VStack gap={0.5}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Text type="body">{uni?.name ?? profile.university}</Text>
-              <Badge
-                variant="success"
-                label="Verified"
-                icon={<BadgeCheck className="size-3.5" />}
-              />
-            </HStack>
-            <Text type="supporting" color="secondary">
-              Set by your verified student email. Moving universities means
-              verifying the new one&apos;s email.
-            </Text>
-          </VStack>
-        </HStack>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput
-            label="Full name"
-            value={f.name}
-            onChange={set("name")}
-            autoComplete="name"
-            status={status("name")}
-          />
-          <TextInput
-            label="Username"
-            value={f.username}
-            onChange={(v) => set("username")(v.toLowerCase())}
-            autoComplete="username"
-            status={status("username")}
-          />
-          <Selector
-            label="Department"
-            options={departments}
-            hasSearch
-            searchPlaceholder="Search departments"
-            value={f.department || undefined}
-            onChange={set("department")}
-          />
-          <Selector
-            label="Year of study"
-            options={YEARS}
-            value={f.year || undefined}
-            onChange={set("year")}
-          />
-        </div>
-        {changed && (
-        <HStack gap={2}>
-          <Button type="submit" label="Save profile" variant="primary" />
-          <Button
-            label="Discard changes"
-            variant="ghost"
-            onClick={() => {
-              setF(profile);
-              setErrors({});
-            }}
-          />
-        </HStack>
-        )}
-      </VStack>
-    </form>
-  );
-}
-
 
 function PasswordForm() {
   const showToast = useToast();

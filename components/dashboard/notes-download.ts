@@ -3,14 +3,17 @@
 // - PDFs -> .pdf file
 // - Folders (recursively) -> .zip archive
 
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
+import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import type { Item } from "@/components/dashboard/notes-ui";
 
-export function sanitizeFileName(name: string, fallback = "untitled") {
+function sanitizeFileName(name: string, fallback = "untitled") {
   const cleaned = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim();
   return cleaned || fallback;
 }
 
-export function triggerDownload(blob: Blob, filename: string) {
+function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -21,7 +24,7 @@ export function triggerDownload(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function noteToMarkdown(name: string, body: string) {
+function noteToMarkdown(name: string, body: string) {
   const trimmed = body.trim();
   if (trimmed.startsWith("# ")) return `${body}\n`;
   return `# ${name}\n\n${body}`;
@@ -33,7 +36,7 @@ export function downloadNoteAsMd(name: string, body: string) {
   triggerDownload(blob, `${sanitizeFileName(name, "note")}.md`);
 }
 
-export function dataUrlToBytes(dataUrl: string): Uint8Array {
+function dataUrlToBytes(dataUrl: string): Uint8Array {
   const comma = dataUrl.indexOf(",");
   const b64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
   const bin = atob(b64);
@@ -42,7 +45,7 @@ export function dataUrlToBytes(dataUrl: string): Uint8Array {
   return out;
 }
 
-export async function downloadPdfBytes(name: string, bytes: Uint8Array) {
+async function downloadPdfBytes(name: string, bytes: Uint8Array) {
   const safe = sanitizeFileName(name, "document");
   const filename = safe.toLowerCase().endsWith(".pdf") ? safe : `${safe}.pdf`;
   const copy = new Uint8Array(bytes.byteLength);
@@ -70,7 +73,7 @@ function crc32(bytes: Uint8Array): number {
 }
 
 /** Minimal Store (method 0) ZIP builder with zero external dependencies. */
-export function buildZip(entries: { path: string; data: Uint8Array }[]): Blob {
+function buildZip(entries: { path: string; data: Uint8Array }[]): Blob {
   const enc = new TextEncoder();
   const localParts: Uint8Array[] = [];
   const centralParts: Uint8Array[] = [];
@@ -144,7 +147,7 @@ export function buildZip(entries: { path: string; data: Uint8Array }[]): Blob {
   return new Blob(blobParts, { type: "application/zip" });
 }
 
-export async function downloadFolderAsZip(
+async function downloadFolderAsZip(
   folder: Item,
   getChildren: (folderId: string) => Promise<Item[]>,
   getNoteBody: (item: Item) => Promise<string>,
@@ -184,3 +187,44 @@ export async function downloadFolderAsZip(
   const zip = buildZip(entries);
   triggerDownload(zip, `${rootName}.zip`);
 }
+
+async function fetchPdfBytes(it: Item): Promise<Uint8Array | null> {
+  if (isDemo) {
+    const found = readDemoNotes().nodes.find((n) => n.id === it.id);
+    return found?.fileData ? dataUrlToBytes(found.fileData) : null;
+  }
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/notes/nodes/${it.id}/file`, {
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error("Failed to download PDF.");
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Downloads a folder (.zip), note (.md), or PDF (.pdf) using demo storage or the API. */
+export async function downloadNoteNode(
+  it: Item,
+  getNoteBody: (item: Item) => Promise<string>,
+): Promise<string | null> {
+  if (it.kind === "folder") {
+    await downloadFolderAsZip(
+      it,
+      async (folderId) => {
+        if (isDemo) return readDemoNotes().nodes.filter((n) => n.parent === folderId);
+        const r = await api<{ items: Item[] }>(`/notes/nodes/${folderId}`);
+        return r.items;
+      },
+      getNoteBody,
+      fetchPdfBytes,
+    );
+    return `Downloaded ${it.name}.zip`;
+  }
+  if (it.kind === "note") {
+    downloadNoteAsMd(it.name, await getNoteBody(it));
+    return null;
+  }
+  const bytes = await fetchPdfBytes(it);
+  if (!bytes) return "Upload this PDF again to download it in demo mode.";
+  await downloadPdfBytes(it.name, bytes);
+  return null;
+}
+

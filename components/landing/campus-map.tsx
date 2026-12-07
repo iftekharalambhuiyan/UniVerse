@@ -112,7 +112,9 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap>(null);
   const isDarkRef = useRef(isDark);
-  isDarkRef.current = isDark;
+  useEffect(() => {
+    isDarkRef.current = isDark;
+  }, [isDark]);
   const [selected, setSelected] = useState<University>();
   // The searched campus the map has flown to
   const [focus, setFocus] = useState<University>();

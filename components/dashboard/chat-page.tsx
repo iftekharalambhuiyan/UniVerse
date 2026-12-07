@@ -2,7 +2,7 @@
 
 // Messages: your conversations on the left, the open one on the right. Everything is saved on the server.
 import { photoOf } from "@/lib/people";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ArrowLeft, Send } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -37,15 +37,69 @@ const clock = (iso: string) => {
 
 function Conversation({ username, onBack }: { username: string; onBack: () => void }) {
   const profile = useProfile();
-  const [thread, setThread] = useState<Thread | null>(null);
+  const [apiThread, setApiThread] = useState<Thread | null>(null);
   const [error, setError] = useState("");
   // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
   const [text, setText] = useState(() => new URLSearchParams(location.search).get("about") ?? "");
   const [sending, setSending] = useState(false);
-  const [liveMode, setLiveMode] = useState<"ws" | "channel" | "polling">("channel");
+  const [liveMode, setLiveMode] = useState<"ws" | "channel" | "polling">(
+    isDemo ? "channel" : "polling",
+  );
   const wsRef = useRef<WebSocket | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const lastId = useRef(0);
+
+  const demoMsgRaw = useSyncExternalStore(
+    (cb) => {
+      if (!isDemo) return () => {};
+      const ch = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("universe:chat-ws") : null;
+      if (ch) ch.onmessage = cb;
+      addEventListener(DEMO_CHATS_EVENT, cb);
+      addEventListener("storage", cb);
+      return () => {
+        ch?.close();
+        removeEventListener(DEMO_CHATS_EVENT, cb);
+        removeEventListener("storage", cb);
+      };
+    },
+    () => (isDemo ? JSON.stringify(getThreadMessages(profile.username, username)) : null),
+    () => null,
+  );
+
+  const demoThread = useMemo<Thread | null>(() => {
+    if (!isDemo || demoMsgRaw === null) return null;
+    const uLower = username.toLowerCase();
+    const s =
+      uLower === "tanvir_01"
+        ? {
+            username: "tanvir_01",
+            name: "Tanvir Ahmed",
+            university: "BUET",
+            department: "Computer Science and Engineering (CSE)",
+            year: "2nd year",
+          }
+        : students.find((x) => x.username.toLowerCase() === uLower);
+    return {
+      person: s
+        ? {
+            username: s.username,
+            name: s.name,
+            university: s.university,
+            department: s.department,
+            year: s.year,
+          }
+        : {
+            username,
+            name: username,
+            university: "UniVerse",
+            department: "Student",
+            year: "",
+          },
+      messages: JSON.parse(demoMsgRaw) as Message[],
+    };
+  }, [username, demoMsgRaw]);
+
+  const thread = isDemo ? demoThread : apiThread;
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has("about")) history.replaceState(null, "", `/chat?with=${encodeURIComponent(username)}`);
@@ -81,7 +135,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
                 body: payload.body,
                 createdAt: payload.createdAt ?? new Date().toISOString(),
               };
-              setThread((t) =>
+              setApiThread((t) =>
                 t && !t.messages.some((m) => m.id === incoming.id)
                   ? { ...t, messages: [...t.messages, incoming] }
                   : t,
@@ -105,61 +159,11 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
         wsRef.current = null;
       };
     }
-
-    if (isDemo && typeof BroadcastChannel !== "undefined") {
-      setLiveMode("channel");
-      const sync = () => {
-        setThread((t) =>
-          t ? { ...t, messages: getThreadMessages(profile.username, username) } : t,
-        );
-      };
-      const ch = new BroadcastChannel("universe:chat-ws");
-      ch.onmessage = sync;
-      addEventListener(DEMO_CHATS_EVENT, sync);
-      addEventListener("storage", sync);
-      return () => {
-        ch.close();
-        removeEventListener(DEMO_CHATS_EVENT, sync);
-        removeEventListener("storage", sync);
-      };
-    }
-    setLiveMode("polling");
   }, [username, profile.username]);
 
   // Load the history once, then ask only for what came after the last message every 3 seconds
   useEffect(() => {
-    if (isDemo) {
-      const uLower = username.toLowerCase();
-      const s =
-        uLower === "tanvir_01"
-          ? {
-              username: "tanvir_01",
-              name: "Tanvir Ahmed",
-              university: "BUET",
-              department: "Computer Science and Engineering (CSE)",
-              year: "2nd year",
-            }
-          : students.find((x) => x.username.toLowerCase() === uLower);
-      setThread({
-        person: s
-          ? {
-              username: s.username,
-              name: s.name,
-              university: s.university,
-              department: s.department,
-              year: s.year,
-            }
-          : {
-              username,
-              name: username,
-              university: "UniVerse",
-              department: "Student",
-              year: "",
-            },
-        messages: getThreadMessages(profile.username, username),
-      });
-      return;
-    }
+    if (isDemo) return;
     let live = true;
     lastId.current = 0;
     const load = (first: boolean) => {
@@ -169,7 +173,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
           if (!live) return;
           if (t.messages.length) lastId.current = t.messages[t.messages.length - 1].id;
           setError("");
-          setThread((old) =>
+          setApiThread((old) =>
             first || !old ? t : t.messages.length ? { person: t.person, messages: [...old.messages, ...t.messages] } : old,
           );
         },
@@ -205,14 +209,6 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
           JSON.stringify({ type: "message", from: profile.username, to: username, body }),
         );
       }
-      setThread((t) =>
-        t
-          ? {
-              ...t,
-              messages: [...t.messages, { id, mine: true, body, createdAt: now }],
-            }
-          : t,
-      );
       setText("");
       return;
     }
@@ -223,7 +219,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
       }
       const m = await api<Message>(`/chats/${encodeURIComponent(username)}`, { method: "POST", body: { body } });
       lastId.current = Math.max(lastId.current, m.id);
-      setThread((t) => t && (t.messages.some((x) => x.id === m.id) ? t : { ...t, messages: [...t.messages, m] }));
+      setApiThread((t) => t && (t.messages.some((x) => x.id === m.id) ? t : { ...t, messages: [...t.messages, m] }));
       setText("");
       setError("");
     } catch (err) {

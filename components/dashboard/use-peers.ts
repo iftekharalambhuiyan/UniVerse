@@ -18,7 +18,7 @@ export type Person = {
   year: string;
   photo?: string;
 };
-export type PeopleLists = {
+type PeopleLists = {
   connections: Person[];
   incoming: Person[];
   sent: Person[];
@@ -269,7 +269,7 @@ const toPerson = (p: ApiPerson): Person => ({
 });
 
 let inflight: Promise<void> | null = null;
-export const refreshPeers = () =>
+const refreshPeers = () =>
   (inflight ??= api<{ [K in keyof PeopleLists]: ApiPerson[] }>("/connections")
     .then((d) => {
       people = {

@@ -11,8 +11,6 @@ import {
   Compass,
   Megaphone,
   Plus,
-  ShieldCheck,
-  Sparkles,
   ThumbsUp,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
