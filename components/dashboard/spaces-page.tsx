@@ -35,6 +35,8 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { useItemKind } from "@/components/dashboard/use-items";
+import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { DiscoverSpaces } from "@/components/dashboard/spaces-discover";
 import {
@@ -67,10 +69,25 @@ export function SpacesPage() {
   const [mine, setMine] = useStored<SpacePost[]>("spaces-mine", []);
   const [helpful, setHelpful] = useStored<string[]>("spaces-helpful", []);
   const [saved, setSaved] = useStored<string[]>("spaces-saved", []);
+  const apiPosts = useItemKind<SpacePost>("spaces");
   const [openPost, setOpenPost] = useState(false);
 
-  const myIds = new Set(mine.map((p) => p.id));
-  const all = [...mine, ...INITIAL_SPACE_POSTS];
+  const all: SpacePost[] = isDemo ? [...mine, ...INITIAL_SPACE_POSTS] : (apiPosts.rows ?? []);
+  const myIds = new Set(
+    isDemo
+      ? mine.map((p) => p.id)
+      : (apiPosts.rows ?? []).filter((p) => p._mine).map((p) => p.id),
+  );
+  const helpfulIds = new Set(
+    isDemo
+      ? helpful
+      : (apiPosts.rows ?? []).filter((p) => p._responded.includes("helpful")).map((p) => p.id),
+  );
+  const savedIds = new Set(
+    isDemo
+      ? saved
+      : (apiPosts.rows ?? []).filter((p) => p._responded.includes("save")).map((p) => p.id),
+  );
 
   const filtered = all.filter((p) => {
     const matchesSource =
@@ -79,7 +96,7 @@ export function SpacesPage() {
         ? p.official
         : source === "Regular Spaces"
           ? !p.official
-          : saved.includes(p.id));
+          : savedIds.has(p.id));
     const matchesKind = kind === "All" || p.kind === kind;
     const needle = q.trim().toLowerCase();
     const matchesQuery =
@@ -147,8 +164,8 @@ export function SpacesPage() {
               <>
                 <div className="grid gap-4 md:grid-cols-2">
                   {pages.page.map((p) => {
-                    const isHelpful = helpful.includes(p.id);
-                    const isSaved = saved.includes(p.id);
+                    const isHelpful = helpfulIds.has(p.id);
+                    const isSaved = savedIds.has(p.id);
                     const isInternal =
                       Boolean(p.university && p.university.toLowerCase() === profile.university.toLowerCase());
                     return (
@@ -207,7 +224,10 @@ export function SpacesPage() {
                                 size="sm"
                                 variant={isHelpful ? "secondary" : "ghost"}
                                 icon={<ThumbsUp className="size-3.5" />}
-                                onClick={() => setHelpful((h) => toggle(h, p.id))}
+                                onClick={() => {
+                                  if (isDemo) setHelpful((h) => toggle(h, p.id));
+                                  else void (isHelpful ? apiPosts.unrespond(p.id, "helpful") : apiPosts.respond(p.id, "helpful"));
+                                }}
                               />
                               <Button
                                 label={isSaved ? "Saved" : "Save"}
@@ -221,7 +241,8 @@ export function SpacesPage() {
                                   )
                                 }
                                 onClick={() => {
-                                  setSaved((s) => toggle(s, p.id));
+                                  if (isDemo) setSaved((s) => toggle(s, p.id));
+                                  else void (isSaved ? apiPosts.unrespond(p.id, "save") : apiPosts.respond(p.id, "save"));
                                   if (!isSaved) {
                                     showToast({ body: "Saved to your Space bookmarks." });
                                   }
@@ -233,7 +254,10 @@ export function SpacesPage() {
                                 label="Remove"
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => setMine((m) => m.filter((x) => x.id !== p.id))}
+                                onClick={() => {
+                                  if (isDemo) setMine((m) => m.filter((x) => x.id !== p.id));
+                                  else void apiPosts.remove(p.id);
+                                }}
                               />
                             )}
                           </HStack>
@@ -260,7 +284,8 @@ export function SpacesPage() {
         university={profile.university}
         author={profile.name}
         onAdd={(post) => {
-          setMine((m) => [post, ...m]);
+          if (isDemo) setMine((m) => [post, ...m]);
+          else void apiPosts.create(post);
           showToast({ body: `Posted to ${post.spaceName}.` });
         }}
       />

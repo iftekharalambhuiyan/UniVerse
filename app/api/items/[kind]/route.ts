@@ -11,7 +11,7 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
   const k = kind((await params).kind);
   const uni = req.nextUrl.searchParams.get("university");
   return q(
-    `SELECT i.id, i.data, i.university, i.created_at AS "createdAt", o.username AS owner,
+    `SELECT i.id, i.data, i.university, i.created_at AS "createdAt", o.username AS owner, o.name AS "ownerName",
             i.owner_id = $2 AS mine,
             COALESCE((SELECT array_agg(type) FROM responses r WHERE r.item_id=i.id AND r.user_id=$2), '{}') AS responded
      FROM items i JOIN users o ON o.id=i.owner_id
@@ -30,5 +30,5 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
      RETURNING id, data, university, created_at AS "createdAt"`,
     [k, u.id, u.university, JSON.stringify(data((await body(req)).data))],
   );
-  return Response.json({ ...row, owner: u.username, mine: true, responded: [] }, { status: 201 });
+  return Response.json({ ...row, owner: u.username, ownerName: u.name, mine: true, responded: [] }, { status: 201 });
 });

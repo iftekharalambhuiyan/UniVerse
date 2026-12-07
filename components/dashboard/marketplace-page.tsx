@@ -28,6 +28,8 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { useItemKind } from "@/components/dashboard/use-items";
+import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import {
   CATEGORIES,
@@ -97,10 +99,16 @@ export function MarketplacePage() {
   const [condition, setCondition] = useState("any");
   const [sort, setSort] = useState("new");
   const [mine, setMine] = useStored<Product[]>("market-mine", []);
+  const apiProducts = useItemKind<Product>("marketplace");
   const router = useRouter();
   const [open, setOpen] = useState<Product | null>(null);
   const [selling, setSelling] = useState(false);
-  const myIds = new Set(mine.map((m) => m.id));
+  const all: Product[] = isDemo ? [...mine, ...productsAll] : (apiProducts.rows ?? []);
+  const myIds = new Set(
+    isDemo
+      ? mine.map((m) => m.id)
+      : (apiProducts.rows ?? []).filter((m) => m._mine).map((m) => m.id),
+  );
 
   const messageSeller = (p: Product) => {
     const about = `Hi ${p.by.split(" ")[0]}, I'm interested in your "${p.title}" (${p.category} · ${p.condition} · ${taka(p.price)}${p.negotiable ? ", negotiable" : ""}). Is it still available?`;
@@ -109,7 +117,6 @@ export function MarketplacePage() {
     );
   };
 
-  const all = [...mine, ...productsAll];
   const search = all.filter(
     (p) =>
       (condition === "any" || p.condition === condition) &&
@@ -282,7 +289,11 @@ export function MarketplacePage() {
                     label="Mark as sold"
                     variant="secondary"
                     onClick={() => {
-                      setMine((m) => m.filter((x) => x.id !== open.id));
+                      if (isDemo) {
+                        setMine((m) => m.filter((x) => x.id !== open.id));
+                      } else {
+                        void apiProducts.remove(open.id);
+                      }
                       setOpen(null);
                       showToast({ body: "Marked as sold and taken down." });
                     }}
@@ -306,7 +317,11 @@ export function MarketplacePage() {
         by={profile.name}
         university={profile.university}
         onPost={(p) => {
-          setMine((m) => [p, ...m]);
+          if (isDemo) {
+            setMine((m) => [p, ...m]);
+          } else {
+            void apiProducts.create(p);
+          }
           setCat("All");
         }}
       />

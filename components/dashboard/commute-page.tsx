@@ -33,6 +33,8 @@ import {
 import { ProfileDialog } from "@/components/dashboard/profile-dialog";
 import { RouteDialog, type RouteInfo } from "@/components/dashboard/route-dialog";
 import { useStored } from "@/components/dashboard/local-store";
+import { useItemKind } from "@/components/dashboard/use-items";
+import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import {
   MODES,
@@ -60,7 +62,15 @@ function Route({ from, to }: { from: string; to: string }) {
   );
 }
 
-function JoinButton(props: { id: string; label: string; isMine: boolean; onRemove: () => void; onDetails: () => void }) {
+function JoinButton(props: {
+  id: string;
+  label: string;
+  isMine: boolean;
+  isAsked?: boolean;
+  onToggleAsk?: (next: boolean) => void;
+  onRemove: () => void;
+  onDetails: () => void;
+}) {
   return (
     <HStack gap={2}>
       <Button label="Details" size="sm" variant="secondary" onClick={props.onDetails} />
@@ -73,11 +83,15 @@ function JoinAction({
   id,
   label,
   isMine,
+  isAsked,
+  onToggleAsk,
   onRemove,
 }: {
   id: string;
   label: string;
   isMine: boolean;
+  isAsked?: boolean;
+  onToggleAsk?: (next: boolean) => void;
   onRemove: () => void;
   onDetails?: () => void;
 }) {
@@ -92,13 +106,16 @@ function JoinAction({
         onClick={onRemove}
       />
     );
-  const has = asked.includes(id);
+  const has = isDemo ? asked.includes(id) : Boolean(isAsked);
   return has ? (
     <Button
       label="Requested · Cancel"
       size="sm"
       variant="secondary"
-      onClick={() => setAsked((a) => a.filter((x) => x !== id))}
+      onClick={() => {
+        if (isDemo) setAsked((a) => a.filter((x) => x !== id));
+        else onToggleAsk?.(false);
+      }}
     />
   ) : (
     <Button
@@ -106,7 +123,8 @@ function JoinAction({
       size="sm"
       variant="primary"
       onClick={() => {
-        setAsked((a) => [...a, id]);
+        if (isDemo) setAsked((a) => [...a, id]);
+        else onToggleAsk?.(true);
         showToast({
           body: "Request sent. You'll see their reply in your notifications.",
         });
@@ -124,21 +142,43 @@ export function CommutePage() {
     "commute-mine",
     { groups: [], rides: [] },
   );
+  const apiGroups = useItemKind<CommuteGroup>("commute-groups");
+  const apiRides = useItemKind<Ride>("rides");
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<RouteInfo | null>(null);
   const [person, setPerson] = useState<string | null>(null);
 
+  const allGroups: CommuteGroup[] = isDemo
+    ? [...mine.groups, ...commuteGroupsAll]
+    : (apiGroups.rows ?? []);
+  const allRides: Ride[] = isDemo ? [...mine.rides, ...ridesAll] : (apiRides.rows ?? []);
+  const myIds = new Set(
+    isDemo
+      ? [...mine.groups, ...mine.rides].map((x) => x.id)
+      : [
+          ...(apiGroups.rows ?? []).filter((x) => x._mine).map((x) => x.id),
+          ...(apiRides.rows ?? []).filter((x) => x._mine).map((x) => x.id),
+        ],
+  );
+  const askedIds = new Set(
+    isDemo
+      ? []
+      : [
+          ...(apiGroups.rows ?? []).filter((x) => x._responded.includes("join")).map((x) => x.id),
+          ...(apiRides.rows ?? []).filter((x) => x._responded.includes("join")).map((x) => x.id),
+        ],
+  );
+
   const fitsWho = (g: Gender) =>
     who === "Everyone" || g === who || g === "Anyone";
-  const groups = [...mine.groups, ...commuteGroupsAll].filter(
+  const groups = allGroups.filter(
     (g) => fitsWho(g.gender) && matches(q, g.from, g.to, g.mode, g.university),
   );
-  const rides = [...mine.rides, ...ridesAll].filter(
+  const rides = allRides.filter(
     (r) =>
       fitsWho(r.gender) &&
       matches(q, r.from, r.to, r.mode, r.university, r.when),
   );
-  const myIds = new Set([...mine.groups, ...mine.rides].map((x) => x.id));
   const groupPages = usePaged(groups, 4, `${q}|${who}`);
   const ridePages = usePaged(rides, 4, `${q}|${who}`);
 
@@ -244,12 +284,20 @@ export function CommutePage() {
                           }
                           label="Ask to join"
                           isMine={myIds.has(g.id)}
-                          onRemove={() =>
-                            setMine((m) => ({
-                              ...m,
-                              groups: m.groups.filter((x) => x.id !== g.id),
-                            }))
+                          isAsked={askedIds.has(g.id)}
+                          onToggleAsk={(next) =>
+                            void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))
                           }
+                          onRemove={() => {
+                            if (isDemo) {
+                              setMine((m) => ({
+                                ...m,
+                                groups: m.groups.filter((x) => x.id !== g.id),
+                              }));
+                            } else {
+                              void apiGroups.remove(g.id);
+                            }
+                          }}
                         />
                       </HStack>
                     </VStack>
@@ -318,12 +366,20 @@ export function CommutePage() {
                         }
                         label="Join this ride"
                         isMine={myIds.has(r.id)}
-                        onRemove={() =>
-                          setMine((m) => ({
-                            ...m,
-                            rides: m.rides.filter((x) => x.id !== r.id),
-                          }))
+                        isAsked={askedIds.has(r.id)}
+                        onToggleAsk={(next) =>
+                          void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))
                         }
+                        onRemove={() => {
+                          if (isDemo) {
+                            setMine((m) => ({
+                              ...m,
+                              rides: m.rides.filter((x) => x.id !== r.id),
+                            }));
+                          } else {
+                            void apiRides.remove(r.id);
+                          }
+                        }}
                       />
                     </HStack>
                   </VStack>
@@ -346,11 +402,17 @@ export function CommutePage() {
         isOpen={open}
         onOpenChange={setOpen}
         onPost={(post) => {
-          setMine((m) =>
-            post.kind === "group"
-              ? { ...m, groups: [post.group, ...m.groups] }
-              : { ...m, rides: [post.ride, ...m.rides] },
-          );
+          if (isDemo) {
+            setMine((m) =>
+              post.kind === "group"
+                ? { ...m, groups: [post.group, ...m.groups] }
+                : { ...m, rides: [post.ride, ...m.rides] },
+            );
+          } else if (post.kind === "group") {
+            void apiGroups.create(post.group);
+          } else {
+            void apiRides.create(post.ride);
+          }
           setTab(post.kind === "group" ? "groups" : "rides");
         }}
         by={profile.name}

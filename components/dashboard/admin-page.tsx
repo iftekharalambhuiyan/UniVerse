@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   BadgeCheck,
@@ -38,180 +38,48 @@ import {
   isOfficialSpace,
   type Space,
 } from "@/components/dashboard/spaces-store";
+import { lostFoundAll, productsAll, students } from "@/components/dashboard/samples";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
+import { fileAvatarUrl, photoOf } from "@/lib/people";
 import {
-  lostFoundAll,
-  productsAll,
-  students,
-} from "@/components/dashboard/samples";
-import { photoOf } from "@/lib/people";
+  INITIAL_AUDIT,
+  INITIAL_MODERATION,
+  INITIAL_VERIFICATIONS,
+  type AuditEntry,
+  type IdVerification,
+  type ModerationItem,
+} from "@/lib/data/platform-data";
 
 type AdminTab = "overview" | "audit" | "verifications" | "content" | "spaces" | "users";
 
-type IdVerification = {
+type AdminUser = {
   id: string;
-  name: string;
   username: string;
+  name: string;
   university: string;
   department: string;
   year: string;
-  studentIdNo: string;
-  submittedAt: string;
-  note: string;
-  status: "pending" | "approved" | "rejected";
+  avatar: string;
+  suspended: boolean;
 };
 
-type ModerationItem = {
-  id: string;
-  module: "Feed" | "Marketplace" | "Accommodation" | "Lost & Found" | "Job Board";
-  title: string;
-  author: string;
-  university: string;
-  reason: string;
-  flagged: boolean;
-  status: "active" | "approved" | "removed";
-  createdAt: string;
+type AdminApiResponse = {
+  verifications: IdVerification[];
+  moderation: ModerationItem[];
+  audit: AuditEntry[];
+  spaces: Space[];
+  users: {
+    username: string;
+    name: string;
+    university: string;
+    department: string;
+    year: string;
+    avatarV: string | null;
+    suspended: boolean;
+  }[];
+  byKind: Record<string, number>;
 };
-
-type AuditEntry = {
-  id: string;
-  actor: string;
-  action: string;
-  target: string;
-  time: string;
-};
-
-const INITIAL_VERIFICATIONS: IdVerification[] = [
-  {
-    id: "ver-1",
-    name: "Farhana Yasmin",
-    username: "farhana.y",
-    university: "NU",
-    department: "Computer Science",
-    year: "3rd year",
-    studentIdNo: "NU-2022-4189",
-    submittedAt: "18 min ago",
-    note: "National University student without institutional email; uploaded front/back ID scan.",
-    status: "pending",
-  },
-  {
-    id: "ver-2",
-    name: "Tariqul Islam",
-    username: "tariq_ruet",
-    university: "RUET",
-    department: "Electrical & Electronic Engineering",
-    year: "2nd year",
-    studentIdNo: "2201045",
-    submittedAt: "1 h ago",
-    note: "RUET ID card verified against department roll sheet.",
-    status: "pending",
-  },
-  {
-    id: "ver-3",
-    name: "Mehedi Hasan",
-    username: "mehedi.ku",
-    university: "KU",
-    department: "Mathematics",
-    year: "4th year",
-    studentIdNo: "211208",
-    submittedAt: "3 h ago",
-    note: "Khulna University student ID card.",
-    status: "pending",
-  },
-  {
-    id: "ver-4",
-    name: "Samira Chowdhury",
-    username: "samira.c",
-    university: "CUET",
-    department: "Civil Engineering",
-    year: "2nd year",
-    studentIdNo: "2201112",
-    submittedAt: "Yesterday",
-    note: "Verified via university portal screenshot + ID.",
-    status: "approved",
-  },
-];
-
-const INITIAL_MODERATION: ModerationItem[] = [
-  {
-    id: "mod-1",
-    module: "Marketplace",
-    title: "Casio fx-991EX calculator — ৳1,200",
-    author: "Nabil Karim",
-    university: "BUET",
-    reason: "Reported: duplicate price inquiry in comments",
-    flagged: true,
-    status: "active",
-    createdAt: "25 min ago",
-  },
-  {
-    id: "mod-2",
-    module: "Accommodation",
-    title: "Single seat near Polashi Gate — ৳4,500/mo",
-    author: "Tanvir Ahmed",
-    university: "BUET",
-    reason: "Auto-check: external phone number detected in description",
-    flagged: true,
-    status: "active",
-    createdAt: "1 h ago",
-  },
-  {
-    id: "mod-3",
-    module: "Feed",
-    title: "Looking for 2 teammates for ICPC Dhaka Regional",
-    author: "Nafisa Rahman",
-    university: "BUET",
-    reason: "Routine post check",
-    flagged: false,
-    status: "approved",
-    createdAt: "3 h ago",
-  },
-  {
-    id: "mod-4",
-    module: "Lost & Found",
-    title: "Student ID card — Central library, 3rd floor",
-    author: "Rafi Hasan",
-    university: "BUET",
-    reason: "Contains ID photo — verify personal info is blurred",
-    flagged: true,
-    status: "active",
-    createdAt: "4 h ago",
-  },
-  {
-    id: "mod-5",
-    module: "Job Board",
-    title: "Junior Frontend Developer · KiteWorks Tech (Sample)",
-    author: "Sample Employer",
-    university: "All",
-    reason: "Employer badge verification check",
-    flagged: false,
-    status: "approved",
-    createdAt: "Yesterday",
-  },
-];
-
-const INITIAL_AUDIT: AuditEntry[] = [
-  {
-    id: "aud-1",
-    actor: "Admin",
-    action: "Approved ID verification",
-    target: "Samira Chowdhury (CUET)",
-    time: "Yesterday",
-  },
-  {
-    id: "aud-2",
-    actor: "Admin",
-    action: "Verified Official Space",
-    target: "BUET CSE Department",
-    time: "2 days ago",
-  },
-  {
-    id: "aud-3",
-    actor: "Admin",
-    action: "Approved listing",
-    target: "Junior Frontend Developer (Sample)",
-    time: "2 days ago",
-  },
-];
 
 const CONTENT_FILTERS = [
   "All",
@@ -237,12 +105,62 @@ export function AdminPage() {
   const [suspended, setSuspended] = useStored<string[]>("admin-suspended-v1", []);
   const [audit, setAudit] = useStored<AuditEntry[]>("admin-audit-v1", INITIAL_AUDIT);
   const [spaces, setSpaces] = useState<Space[]>(() => readDemoSpaces());
+  const [apiUsers, setApiUsers] = useState<AdminUser[] | null>(null);
+  const [byKind, setByKind] = useState<Record<string, number>>({});
   const [contentFilter, setContentFilter] =
     useState<(typeof CONTENT_FILTERS)[number]>("All");
   const [contentQ, setContentQ] = useState("");
   const [userQ, setUserQ] = useState("");
   const [spaceQ, setSpaceQ] = useState("");
   const [auditQ, setAuditQ] = useState("");
+
+  const loadAdmin = useCallback(() => {
+    if (isDemo) return;
+    api<AdminApiResponse>("/admin").then(
+      (d) => {
+        setVerifications(d.verifications);
+        setModItems(d.moderation);
+        setAudit(d.audit);
+        setSpaces(d.spaces);
+        setByKind(d.byKind);
+        setApiUsers(
+          d.users.map((u) => ({
+            id: u.username,
+            username: u.username,
+            name: u.name,
+            university: u.university,
+            department: u.department,
+            year: u.year,
+            avatar: fileAvatarUrl(u.username, u.avatarV) ?? photoOf(u.name) ?? "",
+            suspended: u.suspended,
+          })),
+        );
+        setSuspended(d.users.filter((u) => u.suspended).map((u) => u.username));
+      },
+      () => {},
+    );
+  }, [setVerifications, setModItems, setAudit, setSuspended]);
+
+  useEffect(() => {
+    if (!isDemo) loadAdmin();
+  }, [loadAdmin]);
+
+  const adminUsers: AdminUser[] = useMemo(
+    () =>
+      isDemo
+        ? students.map((s) => ({
+            id: s.id,
+            username: s.username,
+            name: s.name,
+            university: s.university,
+            department: s.department,
+            year: s.year,
+            avatar: s.avatar,
+            suspended: suspended.includes(s.username),
+          }))
+        : (apiUsers ?? []),
+    [apiUsers, suspended],
+  );
 
   const logAction = (action: string, target: string) => {
     setAudit((prev) => [
@@ -259,15 +177,21 @@ export function AdminPage() {
 
   const uniStats = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const s of students) {
+    for (const s of adminUsers) {
       counts.set(s.university, (counts.get(s.university) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .map(([uni, count]) => ({ uni, count }))
       .sort((a, b) => b.count - a.count);
-  }, []);
+  }, [adminUsers]);
 
   const maxUniCount = Math.max(1, ...uniStats.map((u) => u.count));
+
+  const postAdmin = (payload: Record<string, unknown>) =>
+    api("/admin", { method: "POST", body: payload }).then(
+      () => loadAdmin(),
+      (e) => showToast({ body: (e as Error).message }),
+    );
 
   const reviewVerification = (v: IdVerification, status: "approved" | "rejected") => {
     setVerifications((prev) =>
@@ -277,6 +201,7 @@ export function AdminPage() {
       status === "approved" ? "Approved ID verification" : "Rejected ID verification",
       `${v.name} (${v.university})`,
     );
+    if (!isDemo) void postAdmin({ action: "verify", id: v.id, decision: status });
     showToast({
       body: `${v.name} ${status === "approved" ? "approved and verified" : "rejected"}.`,
     });
@@ -292,6 +217,7 @@ export function AdminPage() {
       status === "approved" ? "Cleared flagged content" : `Removed ${item.module} item`,
       item.title,
     );
+    if (!isDemo) void postAdmin({ action: "moderate", id: item.id, decision: status });
     showToast({
       body: status === "approved" ? "Marked safe and cleared." : "Removed from platform.",
     });
@@ -309,7 +235,8 @@ export function AdminPage() {
         : x,
     );
     setSpaces(next);
-    writeDemoSpaces(next);
+    if (isDemo) writeDemoSpaces(next);
+    else void postAdmin({ action: "toggle_space_official", id: s.id });
     logAction(
       nextOfficial ? "Marked space as Official" : "Moved space to Regular",
       s.name,
@@ -322,7 +249,8 @@ export function AdminPage() {
   const deleteSpace = (s: Space) => {
     const next = spaces.filter((x) => x.id !== s.id);
     setSpaces(next);
-    writeDemoSpaces(next);
+    if (isDemo) writeDemoSpaces(next);
+    else void postAdmin({ action: "delete_space", id: s.id });
     logAction("Deleted space", s.name);
     showToast({ body: `Removed ${s.name}.` });
   };
@@ -332,6 +260,7 @@ export function AdminPage() {
     setSuspended((prev) =>
       isSusp ? prev.filter((u) => u !== username) : [...prev, username],
     );
+    if (!isDemo) void postAdmin({ action: "toggle_suspend", username });
     logAction(isSusp ? "Reinstated user" : "Suspended user", `${name} (@${username})`);
     showToast({
       body: isSusp ? `${name} reinstated.` : `${name} suspended.`,
@@ -350,7 +279,7 @@ export function AdminPage() {
     return matchFilter && matchQ;
   });
 
-  const filteredUsers = students.filter((s) => {
+  const filteredUsers = adminUsers.filter((s) => {
     const needle = userQ.trim().toLowerCase();
     return (
       !needle ||
@@ -405,7 +334,7 @@ export function AdminPage() {
                 <Users className="size-4 text-blue-500" aria-hidden />
               </HStack>
               <span className="text-[26px] font-semibold tracking-tight text-primary">
-                {students.length - suspended.length}
+                {adminUsers.filter((u) => !u.suspended).length}
               </span>
               <Meta>
                 {pendingVerifications.length} ID review{pendingVerifications.length === 1 ? "" : "s"} pending
@@ -439,10 +368,14 @@ export function AdminPage() {
                 <Activity className="size-4 text-violet-500" aria-hidden />
               </HStack>
               <span className="text-[26px] font-semibold tracking-tight text-primary">
-                {productsAll.length + lostFoundAll.length + 8}
+                {isDemo
+                  ? productsAll.length + lostFoundAll.length + 8
+                  : (byKind.marketplace ?? 0) + (byKind["lost-found"] ?? 0) + (byKind.jobs ?? 0)}
               </span>
               <Meta>
-                {productsAll.length} Market · {lostFoundAll.length} Lost & Found · 8 Jobs
+                {isDemo ? productsAll.length : (byKind.marketplace ?? 0)} Market ·{" "}
+                {isDemo ? lostFoundAll.length : (byKind["lost-found"] ?? 0)} Lost & Found ·{" "}
+                {isDemo ? 8 : (byKind.jobs ?? 0)} Jobs
               </Meta>
             </VStack>
           </Card>
@@ -575,7 +508,8 @@ export function AdminPage() {
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    setAudit(INITIAL_AUDIT);
+                    if (isDemo) setAudit(INITIAL_AUDIT);
+                    else void postAdmin({ action: "reset_audit" });
                     showToast({ body: "Audit log reset to demo entries." });
                   }}
                 />

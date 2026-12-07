@@ -8,8 +8,8 @@ export const GET = route(async (req: NextRequest) => {
   const u = await me(req);
   const text = (req.nextUrl.searchParams.get("q") ?? "").slice(0, 80).toLowerCase();
   return q(
-    `SELECT s.id, s.name, s.description, s.kind, s.scope, s.university, m.role, m.status,
-       (SELECT count(*)::int FROM space_members x WHERE x.space_id=s.id AND x.status='active') AS members,
+    `SELECT s.id, s.name, s.description, s.kind, s.scope, s.university, s.official, s.authority, s.avatar, m.role, m.status,
+       (s.base_members + (SELECT count(*)::int FROM space_members x WHERE x.space_id=s.id AND x.status='active'))::int AS members,
        CASE WHEN m.status='active' AND m.role IN ('admin','moderator')
          THEN (SELECT count(*)::int FROM space_members x WHERE x.space_id=s.id AND x.status='pending') END AS pending
      FROM spaces s LEFT JOIN space_members m ON m.space_id=s.id AND m.user_id=$1

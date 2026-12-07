@@ -9,13 +9,14 @@ export const POST = route(async (req: Request) => {
   const id = str(b.identifier, "email or username").toLowerCase();
   limit(`in:${id}`, 10, 15 * 60_000);
   limit(`in-ip:${ip(req)}`, 100, 15 * 60_000);
-  const [u] = await q<{ id: string; password_hash: string; verified_at: string | null }>(
-    "SELECT id,password_hash,verified_at FROM users WHERE email=$1 OR username=$1",
+  const [u] = await q<{ id: string; password_hash: string; verified_at: string | null; suspended_at: string | null }>(
+    "SELECT id,password_hash,verified_at,suspended_at FROM users WHERE email=$1 OR username=$1",
     [id],
   );
   // one message for unknown user and wrong password
   if (!(await checkPassword(str(b.password, "password"), u?.password_hash ?? (await DUMMY))) || !u)
     fail(401, "Wrong email, username or password.");
   if (!u.verified_at) fail(403, "Verify your university email first.");
+  if (u.suspended_at) fail(403, "Your account is currently suspended.");
   return startSession(u.id);
 });

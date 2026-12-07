@@ -41,6 +41,8 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { useItemKind } from "@/components/dashboard/use-items";
+import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { usernameOf } from "@/lib/people";
 import {
@@ -83,11 +85,21 @@ export function LostFoundPage() {
     "lost-found-resolved",
     [],
   );
+  const apiLf = useItemKind<LfPost & { resolved?: boolean }>("lost-found");
   const [open, setOpen] = useState(false);
-  const myIds = new Set(mine.map((m) => m.id));
 
-  const all = [...mine, ...lostFoundAll].filter(
-    (p) => !resolved.includes(p.id),
+  const all: LfPost[] = isDemo
+    ? [...mine, ...lostFoundAll].filter((p) => !resolved.includes(p.id))
+    : (apiLf.rows ?? []).filter((p) => !p.resolved);
+  const myIds = new Set(
+    isDemo
+      ? mine.map((m) => m.id)
+      : (apiLf.rows ?? []).filter((m) => m._mine).map((m) => m.id),
+  );
+  const repliedIds = new Set(
+    isDemo
+      ? replied
+      : (apiLf.rows ?? []).filter((m) => m._responded.includes("reply")).map((m) => m.id),
   );
   const shown = all.filter(
     (p) =>
@@ -102,7 +114,8 @@ export function LostFoundPage() {
   const pages = usePaged(shown, 6, `${tab}|${q}|${cat}`);
 
   const reply = (p: LfPost) => {
-    setReplied((r) => (r.includes(p.id) ? r : [...r, p.id]));
+    if (isDemo) setReplied((r) => (r.includes(p.id) ? r : [...r, p.id]));
+    else void apiLf.respond(p.id, "reply");
     const first = p.by.split(" ")[0];
     const about =
       p.kind === "found"
@@ -226,13 +239,14 @@ export function LostFoundPage() {
                             size="sm"
                             variant="secondary"
                             onClick={() => {
-                              setResolved((r) => [...r, p.id]);
+                              if (isDemo) setResolved((r) => [...r, p.id]);
+                              else void apiLf.patch(p.id, { resolved: true });
                               showToast({
                                 body: "Marked as resolved and taken down.",
                               });
                             }}
                           />
-                        ) : replied.includes(p.id) ? (
+                        ) : repliedIds.has(p.id) ? (
                           <Button
                             label="Message sent"
                             size="sm"
@@ -276,7 +290,11 @@ export function LostFoundPage() {
         by={profile.name}
         university={profile.university}
         onPost={(p) => {
-          setMine((m) => [p, ...m]);
+          if (isDemo) {
+            setMine((m) => [p, ...m]);
+          } else {
+            void apiLf.create(p);
+          }
           setTab(p.kind);
           setCat("All");
         }}

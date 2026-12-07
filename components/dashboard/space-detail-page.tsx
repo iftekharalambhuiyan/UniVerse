@@ -34,6 +34,7 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { useItemKind } from "@/components/dashboard/use-items";
 import { useProfile } from "@/components/dashboard/profile-store";
 import {
   INITIAL_SPACE_POSTS,
@@ -80,6 +81,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
   const [mine, setMine] = useStored<SpacePost[]>("spaces-mine", []);
   const [helpful, setHelpful] = useStored<string[]>("spaces-helpful", []);
   const [saved, setSaved] = useStored<string[]>("spaces-saved", []);
+  const apiPosts = useItemKind<SpacePost>("spaces");
   const [openPost, setOpenPost] = useState(false);
   const [managing, setManaging] = useState(false);
 
@@ -155,8 +157,22 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
   const toggle = (list: string[], id: string) =>
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
-  const myIds = new Set(mine.map((p) => p.id));
-  const allPosts = [...mine, ...INITIAL_SPACE_POSTS];
+  const allPosts: SpacePost[] = isDemo ? [...mine, ...INITIAL_SPACE_POSTS] : (apiPosts.rows ?? []);
+  const myIds = new Set(
+    isDemo
+      ? mine.map((p) => p.id)
+      : (apiPosts.rows ?? []).filter((p) => p._mine).map((p) => p.id),
+  );
+  const helpfulIds = new Set(
+    isDemo
+      ? helpful
+      : (apiPosts.rows ?? []).filter((p) => p._responded.includes("helpful")).map((p) => p.id),
+  );
+  const savedIds = new Set(
+    isDemo
+      ? saved
+      : (apiPosts.rows ?? []).filter((p) => p._responded.includes("save")).map((p) => p.id),
+  );
   const spacePosts = space
     ? allPosts.filter(
         (p) =>
@@ -351,8 +367,8 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {pages.page.map((p) => {
-                const isHelpful = helpful.includes(p.id);
-                const isSaved = saved.includes(p.id);
+                const isHelpful = helpfulIds.has(p.id);
+                const isSaved = savedIds.has(p.id);
                 return (
                   <Card key={p.id} padding={5} width="100%">
                     <VStack gap={3}>
@@ -385,7 +401,10 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                             size="sm"
                             variant={isHelpful ? "secondary" : "ghost"}
                             icon={<ThumbsUp className="size-3.5" />}
-                            onClick={() => setHelpful((h) => toggle(h, p.id))}
+                            onClick={() => {
+                              if (isDemo) setHelpful((h) => toggle(h, p.id));
+                              else void (isHelpful ? apiPosts.unrespond(p.id, "helpful") : apiPosts.respond(p.id, "helpful"));
+                            }}
                           />
                           <Button
                             label={isSaved ? "Saved" : "Save"}
@@ -399,7 +418,8 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                               )
                             }
                             onClick={() => {
-                              setSaved((s) => toggle(s, p.id));
+                              if (isDemo) setSaved((s) => toggle(s, p.id));
+                              else void (isSaved ? apiPosts.unrespond(p.id, "save") : apiPosts.respond(p.id, "save"));
                               if (!isSaved) {
                                 showToast({ body: "Saved to your Space bookmarks." });
                               }
@@ -411,7 +431,10 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                             label="Remove"
                             size="sm"
                             variant="ghost"
-                            onClick={() => setMine((m) => m.filter((x) => x.id !== p.id))}
+                            onClick={() => {
+                              if (isDemo) setMine((m) => m.filter((x) => x.id !== p.id));
+                              else void apiPosts.remove(p.id);
+                            }}
                           />
                         )}
                       </HStack>
@@ -436,7 +459,8 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
         space={space}
         author={profile.name}
         onAdd={(post) => {
-          setMine((m) => [post, ...m]);
+          if (isDemo) setMine((m) => [post, ...m]);
+          else void apiPosts.create(post);
           showToast({ body: `Posted to ${space.name}.` });
         }}
       />

@@ -42,6 +42,10 @@ import type { Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
+import { useItemKind } from "@/components/dashboard/use-items";
+import type { DeadlineItem } from "@/lib/data/platform-data";
+import type { SpacePost } from "@/components/dashboard/spaces-store";
+import type { CommuteGroup, Product } from "@/components/dashboard/samples";
 import {
   commuteGroups,
   deadlines,
@@ -222,6 +226,43 @@ export function Dashboard() {
   );
   const noteCount = isDemo ? demoNoteCount : apiNoteCount;
   const unreadChats = (useChats(15000).chats ?? []).reduce((n, c) => n + c.unread, 0);
+  const apiSpaces = useItemKind<SpacePost>("spaces");
+  const apiDeadlines = useItemKind<DeadlineItem>("deadlines");
+  const apiGroups = useItemKind<CommuteGroup>("commute-groups");
+  const apiMarket = useItemKind<Product>("marketplace");
+
+  const homeSpaces = isDemo
+    ? spacePosts.slice(0, 3)
+    : (apiSpaces.rows ?? []).slice(0, 3);
+  const homeDeadlines = isDemo
+    ? deadlines
+    : (apiDeadlines.rows ?? [])
+        .slice()
+        .sort((a, b) => a.inDays - b.inDays)
+        .slice(0, 3)
+        .map((d) => ({
+          date: d.date,
+          title: d.title,
+          inDays: d.inDays,
+        }));
+  const homeCommute = isDemo
+    ? commuteGroups
+    : (apiGroups.rows ?? []).slice(0, 2).map((g) => ({
+        route: `${g.from} to ${g.to}`,
+        when: `${g.days}, ${g.time}`,
+        seats: `${g.seatsLeft} of ${g.seats} seats left`,
+        members: g.members,
+        status: (g.seatsLeft <= 2 ? "confirmed" : "forming") as "confirmed" | "forming",
+      }));
+  const homeMarket = isDemo
+    ? marketItems.slice(0, 2)
+    : (apiMarket.rows ?? []).slice(0, 2).map((p) => ({
+        title: p.title,
+        price: `৳${p.price.toLocaleString("en-IN")}`,
+        where: p.university,
+        time: p.posted < 24 ? `${p.posted} h ago` : `${Math.round(p.posted / 24)} d ago`,
+        photo: p.image,
+      }));
 
 
   return (
@@ -487,8 +528,8 @@ export function Dashboard() {
           <Stat
             icon={CalendarClock}
             label="Next deadline"
-            value={`In ${deadlines[0].inDays} days`}
-            detail={deadlines[0].title}
+            value={homeDeadlines[0] ? `In ${homeDeadlines[0].inDays} days` : "All clear"}
+            detail={homeDeadlines[0]?.title ?? "No upcoming deadlines"}
             href="/deadlines"
           />
         </Grid>
@@ -502,7 +543,7 @@ export function Dashboard() {
               action={<Button label="See all" size="sm" variant="primary" href="/spaces" />}
             >
               <List hasDividers edge="flush">
-                {spacePosts.slice(0, 3).map((p) => (
+                {homeSpaces.map((p) => (
                   <ListItem
                     key={p.title}
                     align="start"
@@ -533,7 +574,7 @@ export function Dashboard() {
               }
             >
               <List hasDividers edge="flush">
-                {commuteGroups.map((g) => (
+                {homeCommute.map((g) => (
                   <ListItem
                     key={g.route}
                     startContent={
@@ -549,10 +590,10 @@ export function Dashboard() {
                       />
                     }
                     label={<Text type="body">{g.route}</Text>}
-                    description={`${g.when} · ${g.seats} · with ${g.members.join(", ")}`}
+                    description={`${g.when} · ${g.seats} · with ${g.members.slice(0, 3).join(", ")}`}
                     endContent={
                       <span className="flex -space-x-2">
-                        {g.members.map((m) => (
+                        {g.members.slice(0, 4).map((m) => (
                           <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
                         ))}
                       </span>
@@ -573,7 +614,7 @@ export function Dashboard() {
               action={<Button label="See all" size="sm" variant="primary" href="/deadlines" />}
             >
               <List hasDividers edge="flush" density="compact">
-                {deadlines.map((d) => (
+                {homeDeadlines.map((d) => (
                   <ListItem
                     key={d.title}
                     startContent={
@@ -600,7 +641,7 @@ export function Dashboard() {
               }
             >
               <List hasDividers edge="flush">
-                {marketItems.slice(0, 2).map((m) => (
+                {homeMarket.map((m) => (
                   <ListItem
                     key={m.title}
                     startContent={<Avatar name={m.title} src={m.photo} size="md" />}

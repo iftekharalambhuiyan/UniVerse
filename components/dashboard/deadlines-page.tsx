@@ -24,84 +24,15 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { useItemKind } from "@/components/dashboard/use-items";
+import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
-
-const CATEGORIES = [
-  "All",
-  "Academic",
-  "Fees & Admin",
-  "Coursework",
-  "Campus & Events",
-] as const;
-
-type DeadlineCategory = Exclude<(typeof CATEGORIES)[number], "All">;
-
-type DeadlineItem = {
-  id: string;
-  date: string;
-  inDays: number;
-  title: string;
-  category: DeadlineCategory;
-  source: string;
-  notes: string;
-};
-
-const INITIAL_DEADLINES: DeadlineItem[] = [
-  {
-    id: "dl1",
-    date: "12 Dec",
-    inDays: 4,
-    title: "Course registration closes",
-    category: "Academic",
-    source: "Registrar",
-    notes: "Finalize add/drop selections with your advisor before 5:00 pm.",
-  },
-  {
-    id: "dl2",
-    date: "18 Dec",
-    inDays: 10,
-    title: "Tuition fee, second instalment",
-    category: "Fees & Admin",
-    source: "Accounts office",
-    notes: "Pay via bank portal or campus booth to avoid late fine.",
-  },
-  {
-    id: "dl3",
-    date: "20 Dec",
-    inDays: 12,
-    title: "CSE 205 Lab Report 4 submission",
-    category: "Coursework",
-    source: "CSE 205",
-    notes: "Upload zipped code and PDF report on the course portal.",
-  },
-  {
-    id: "dl4",
-    date: "26 Dec",
-    inDays: 18,
-    title: "Merit scholarship renewal form",
-    category: "Fees & Admin",
-    source: "Student welfare",
-    notes: "Attach last semester transcript printout and hall clearance.",
-  },
-  {
-    id: "dl5",
-    date: "2 Jan",
-    inDays: 25,
-    title: "Inter-university Hackathon team registration",
-    category: "Campus & Events",
-    source: "CS Club",
-    notes: "Teams of 2–4 verified students; abstract due at midnight.",
-  },
-  {
-    id: "dl6",
-    date: "5 Jan",
-    inDays: 28,
-    title: "Term final exam form",
-    category: "Academic",
-    source: "Controller of exams",
-    notes: "Verify your registered course list and exam seat clearance.",
-  },
-];
+import {
+  DEADLINE_CATEGORIES as CATEGORIES,
+  INITIAL_DEADLINES,
+  type DeadlineCategory,
+  type DeadlineItem,
+} from "@/lib/data/platform-data";
 
 export function DeadlinesPage() {
   const profile = useProfile();
@@ -111,18 +42,30 @@ export function DeadlinesPage() {
   const [q, setQ] = useState("");
   const [mine, setMine] = useStored<DeadlineItem[]>("deadlines-mine", []);
   const [done, setDone] = useStored<string[]>("deadlines-done", []);
+  const apiDeadlines = useItemKind<DeadlineItem>("deadlines");
   const [open, setOpen] = useState(false);
 
-  const myIds = new Set(mine.map((d) => d.id));
-  const all = [...mine, ...INITIAL_DEADLINES].sort(
-    (a, b) => a.inDays - b.inDays,
+  const myIds = new Set(
+    isDemo
+      ? mine.map((d) => d.id)
+      : (apiDeadlines.rows ?? []).filter((d) => d._mine).map((d) => d.id),
   );
+  const doneIds = new Set(
+    isDemo
+      ? done
+      : (apiDeadlines.rows ?? [])
+          .filter((d) => d._responded.includes("done"))
+          .map((d) => d.id),
+  );
+  const all = (
+    isDemo ? [...mine, ...INITIAL_DEADLINES] : (apiDeadlines.rows ?? [])
+  ).sort((a, b) => a.inDays - b.inDays);
 
-  const upcomingCount = all.filter((d) => !done.includes(d.id)).length;
-  const doneCount = all.filter((d) => done.includes(d.id)).length;
+  const upcomingCount = all.filter((d) => !doneIds.has(d.id)).length;
+  const doneCount = all.filter((d) => doneIds.has(d.id)).length;
 
   const filtered = all.filter((d) => {
-    const isDone = done.includes(d.id);
+    const isDone = doneIds.has(d.id);
     if (tab === "upcoming" && isDone) return false;
     if (tab === "done" && !isDone) return false;
     if (cat !== "All" && d.category !== cat) return false;
@@ -140,10 +83,16 @@ export function DeadlinesPage() {
   const pages = usePaged(filtered, 6, `${tab}|${cat}|${q}`);
 
   const toggleDone = (d: DeadlineItem) => {
-    const already = done.includes(d.id);
-    setDone((prev) =>
-      already ? prev.filter((x) => x !== d.id) : [...prev, d.id],
-    );
+    const already = doneIds.has(d.id);
+    if (isDemo) {
+      setDone((prev) =>
+        already ? prev.filter((x) => x !== d.id) : [...prev, d.id],
+      );
+    } else {
+      void (already
+        ? apiDeadlines.unrespond(d.id, "done")
+        : apiDeadlines.respond(d.id, "done"));
+    }
     showToast({
       body: already
         ? `Moved "${d.title}" back to Upcoming.`
@@ -198,7 +147,7 @@ export function DeadlinesPage() {
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {pages.page.map((d) => {
-                const isDone = done.includes(d.id);
+                const isDone = doneIds.has(d.id);
                 const [day, month] = d.date.split(" ");
                 const urgent = !isDone && d.inDays <= 5;
                 return (
@@ -258,9 +207,10 @@ export function DeadlinesPage() {
                             label="Remove"
                             size="sm"
                             variant="ghost"
-                            onClick={() =>
-                              setMine((m) => m.filter((x) => x.id !== d.id))
-                            }
+                            onClick={() => {
+                              if (isDemo) setMine((m) => m.filter((x) => x.id !== d.id));
+                              else void apiDeadlines.remove(d.id);
+                            }}
                           />
                         )}
                       </HStack>
@@ -291,7 +241,8 @@ export function DeadlinesPage() {
         open={open}
         onOpenChange={setOpen}
         onAdd={(item) => {
-          setMine((m) => [item, ...m]);
+          if (isDemo) setMine((m) => [item, ...m]);
+          else void apiDeadlines.create(item);
           showToast({ body: `Added "${item.title}" to your deadlines.` });
         }}
       />

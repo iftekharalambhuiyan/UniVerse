@@ -2,7 +2,7 @@
 
 // Find Peers: every student's profile card, searchable by skill, university or name. Send a request to
 // connect; once they accept, they're in your connections, like a friends list.
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, MessageCircle, UserPlus, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -28,6 +28,9 @@ import { universities } from "@/components/landing/universities";
 import { students, type Student } from "@/components/dashboard/samples";
 import { resolveDemoStudent, usePeers } from "@/components/dashboard/use-peers";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
+import { fileAvatarUrl, photoOf } from "@/lib/people";
 
 const uniName = (short: string) =>
   universities.find((u) => u.short === short)?.name ?? short;
@@ -62,11 +65,24 @@ function UniLogo({ short }: { short: string }) {
   );
 }
 
+type ApiPeer = {
+  username: string;
+  name: string;
+  university: string;
+  department: string;
+  year: string;
+  avatarV: string | null;
+  skills: string[] | null;
+  bio: string;
+  lookingFor: string[] | string | null;
+};
+
 export function PeersPage() {
   const showToast = useToast();
   const router = useRouter();
   const profile = useProfile();
   const [peers, setPeers] = usePeers();
+  const [apiPeers, setApiPeers] = useState<Student[] | null>(null);
   const [tab, setTab] = useState<"discover" | "requests" | "connections">(
     "discover",
   );
@@ -76,8 +92,61 @@ export function PeersPage() {
   const [skill, setSkill] = useState("Any skill");
   const [open, setOpen] = useState<Student | null>(null);
 
+  useEffect(() => {
+    if (isDemo) return;
+    api<ApiPeer[]>("/peers").then(
+      (rows) =>
+        setApiPeers(
+          rows.map((r) => {
+            const lf = Array.isArray(r.lookingFor)
+              ? r.lookingFor[0]
+              : typeof r.lookingFor === "string"
+                ? r.lookingFor
+                : undefined;
+            const sampleMatch = students.find((s) => s.username === r.username);
+            return {
+              id: sampleMatch?.id ?? r.username,
+              name: r.name,
+              username: r.username,
+              university: r.university,
+              department: r.department,
+              year: r.year,
+              skills: Array.isArray(r.skills) && r.skills.length ? r.skills : (sampleMatch?.skills ?? []),
+              lookingFor: lf || sampleMatch?.lookingFor || "Collaboration",
+              bio: r.bio || sampleMatch?.bio || "",
+              avatar: fileAvatarUrl(r.username, r.avatarV) ?? photoOf(r.name) ?? "",
+            };
+          }),
+        ),
+      () => {},
+    );
+  }, []);
+
+  const catalog = useMemo(() => (isDemo ? students : (apiPeers ?? [])), [apiPeers]);
+  const dynTopSkills = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const s of catalog) {
+      for (const k of s.skills) counts[k] = (counts[k] ?? 0) + 1;
+    }
+    return [
+      "Any skill",
+      ...Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([k]) => k),
+    ];
+  }, [catalog]);
+  const dynUnis = useMemo(
+    () => [...new Set(catalog.map((s) => s.university))].sort(),
+    [catalog],
+  );
+  const dynDepts = useMemo(
+    () => [...new Set(catalog.map((s) => s.department))].sort(),
+    [catalog],
+  );
+
   const byId = (id: string) =>
-    students.find((s) => s.id === id) ?? resolveDemoStudent(id);
+    catalog.find((s) => s.id === id || s.username === id) ?? resolveDemoStudent(id);
   const status = (id: string) =>
     peers.connections.includes(id)
       ? "connected"
@@ -159,7 +228,7 @@ export function PeersPage() {
   };
 
   const needle = q.trim().toLowerCase();
-  const found = students.filter(
+  const found = catalog.filter(
     (s) =>
       s.username.toLowerCase() !== profile.username.toLowerCase() &&
       (uni === "all" || s.university === uni) &&
@@ -226,7 +295,7 @@ export function PeersPage() {
           <Tab
             value="discover"
             label="Discover"
-            endContent={<Badge label={String(students.length)} />}
+            endContent={<Badge label={String(catalog.length)} />}
           />
           <Tab
             value="requests"
@@ -260,7 +329,7 @@ export function PeersPage() {
                 searchPlaceholder="Search universities"
                 options={[
                   { value: "all", label: "All universities" },
-                  ...UNIS.map((u) => ({ value: u, label: uniName(u) })),
+                  ...(isDemo ? UNIS : dynUnis).map((u) => ({ value: u, label: uniName(u) })),
                 ]}
                 value={uni}
                 onChange={(v) => setUni(v ?? "all")}
@@ -272,13 +341,13 @@ export function PeersPage() {
                 searchPlaceholder="Search departments"
                 options={[
                   { value: "all", label: "All departments" },
-                  ...DEPTS.map((d) => ({ value: d, label: d })),
+                  ...(isDemo ? DEPTS : dynDepts).map((d) => ({ value: d, label: d })),
                 ]}
                 value={dept}
                 onChange={(v) => setDept(v ?? "all")}
               />
             </div>
-            <Chips options={SKILLS} value={skill} onChange={setSkill} />
+            <Chips options={isDemo ? SKILLS : dynTopSkills} value={skill} onChange={setSkill} />
             <Meta>
               {found.length} {found.length === 1 ? "student" : "students"}
             </Meta>

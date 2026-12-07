@@ -17,6 +17,7 @@ model User {
   year          String
   password_hash String
   verified_at   DateTime? @db.Timestamptz()
+  suspended_at  DateTime? @db.Timestamptz()
   settings      Json      @default("{}")
   profile       Json      @default("{}")
   created_at    DateTime  @default(now()) @db.Timestamptz()
@@ -233,19 +234,65 @@ model PostComment {
 }
 
 model Space {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String
-  description String   @default("")
-  kind        String
-  scope       String
-  university  String?
-  created_by  String?  @db.Uuid
-  created_at  DateTime @default(now()) @db.Timestamptz()
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  description  String   @default("")
+  kind         String
+  scope        String
+  university   String?
+  official     Boolean  @default(false)
+  authority    String?
+  avatar       String?
+  base_members Int      @default(0)
+  created_by   String?  @db.Uuid
+  created_at   DateTime @default(now()) @db.Timestamptz()
 
   creator User?         @relation(fields: [created_by], references: [id], onDelete: SetNull)
   members SpaceMember[]
 
   @@map("spaces")
+}
+
+model IdVerification {
+  id            String   @id
+  name          String
+  username      String
+  university    String
+  department    String
+  year          String
+  student_id_no String
+  submitted_at  String
+  note          String   @default("")
+  status        String   @default("pending")
+  created_at    DateTime @default(now()) @db.Timestamptz()
+
+  @@map("id_verifications")
+}
+
+model ModerationItem {
+  id            String   @id
+  module        String
+  title         String
+  author        String
+  university    String
+  reason        String
+  flagged       Boolean  @default(false)
+  status        String   @default("active")
+  created_label String
+  created_at    DateTime @default(now()) @db.Timestamptz()
+
+  @@map("moderation_items")
+}
+
+model AuditLog {
+  id         String   @id
+  actor      String
+  action     String
+  target     String
+  time_label String
+  created_at DateTime @default(now()) @db.Timestamptz()
+
+  @@map("audit_logs")
 }
 
 model SpaceMember {

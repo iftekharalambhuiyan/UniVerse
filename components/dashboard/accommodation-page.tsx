@@ -32,6 +32,8 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { useItemKind } from "@/components/dashboard/use-items";
+import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import {
   PLACE_TYPES,
@@ -108,19 +110,31 @@ export function AccommodationPage() {
     "accommodation-mine",
     { offers: [], wanted: [] },
   );
+  const apiListings = useItemKind<Listing>("listings");
+  const apiWanted = useItemKind<Wanted>("wanted");
   const [open, setOpen] = useState(false);
-  const myIds = new Set([...mine.offers, ...mine.wanted].map((x) => x.id));
+
+  const allOffers: Listing[] = isDemo ? [...mine.offers, ...listingsAll] : (apiListings.rows ?? []);
+  const allWanted: Wanted[] = isDemo ? [...mine.wanted, ...wantedAll] : (apiWanted.rows ?? []);
+  const myIds = new Set(
+    isDemo
+      ? [...mine.offers, ...mine.wanted].map((x) => x.id)
+      : [
+          ...(apiListings.rows ?? []).filter((x) => x._mine).map((x) => x.id),
+          ...(apiWanted.rows ?? []).filter((x) => x._mine).map((x) => x.id),
+        ],
+  );
 
   const fits = (t: PlaceType, g: Gender, rent: number) =>
     (type === "All" || t === type) &&
     (forWho === "Anyone" || g === forWho || g === "Anyone") &&
     (budget === "any" || rent <= Number(budget));
-  const offers = [...mine.offers, ...listingsAll].filter(
+  const offers = allOffers.filter(
     (l) =>
       fits(l.type, l.for, l.rent) &&
       matches(q, l.title, l.area, l.near, ...l.amenities),
   );
-  const wanted = [...mine.wanted, ...wantedAll].filter(
+  const wanted = allWanted.filter(
     (w) =>
       fits(w.type, w.for, w.budget) &&
       matches(q, w.areas, w.university, w.note),
@@ -248,12 +262,16 @@ export function AccommodationPage() {
                             label="Remove"
                             size="sm"
                             variant="ghost"
-                            onClick={() =>
-                              setMine((m) => ({
-                                ...m,
-                                offers: m.offers.filter((x) => x.id !== l.id),
-                              }))
-                            }
+                            onClick={() => {
+                              if (isDemo) {
+                                setMine((m) => ({
+                                  ...m,
+                                  offers: m.offers.filter((x) => x.id !== l.id),
+                                }));
+                              } else {
+                                void apiListings.remove(l.id);
+                              }
+                            }}
                           />
                         ) : (
                           <AskButton
@@ -325,12 +343,16 @@ export function AccommodationPage() {
                           label="Remove"
                           size="sm"
                           variant="ghost"
-                          onClick={() =>
-                            setMine((m) => ({
-                              ...m,
-                              wanted: m.wanted.filter((x) => x.id !== w.id),
-                            }))
-                          }
+                          onClick={() => {
+                            if (isDemo) {
+                              setMine((m) => ({
+                                ...m,
+                                wanted: m.wanted.filter((x) => x.id !== w.id),
+                              }));
+                            } else {
+                              void apiWanted.remove(w.id);
+                            }
+                          }}
                         />
                       ) : (
                         <AskButton
@@ -360,11 +382,17 @@ export function AccommodationPage() {
         by={profile.name}
         university={profile.university}
         onPost={(post) => {
-          setMine((m) =>
-            post.kind === "offer"
-              ? { ...m, offers: [post.listing, ...m.offers] }
-              : { ...m, wanted: [post.wanted, ...m.wanted] },
-          );
+          if (isDemo) {
+            setMine((m) =>
+              post.kind === "offer"
+                ? { ...m, offers: [post.listing, ...m.offers] }
+                : { ...m, wanted: [post.wanted, ...m.wanted] },
+            );
+          } else if (post.kind === "offer") {
+            void apiListings.create(post.listing);
+          } else {
+            void apiWanted.create(post.wanted);
+          }
           setTab(post.kind === "offer" ? "offers" : "wanted");
         }}
       />

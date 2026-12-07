@@ -36,7 +36,7 @@ export type SpacePost = {
 
 const DEMO_SPACES_KEY = "universe:demo-spaces-v4";
 
-const INITIAL_DEMO_SPACES: Space[] = [
+export const INITIAL_DEMO_SPACES: Space[] = [
   // Official Spaces — Internal (University / Department / Club authorities)
   {
     id: "ds-off-1",

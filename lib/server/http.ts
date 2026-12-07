@@ -118,7 +118,7 @@ export async function me(req: NextRequest): Promise<User> {
   const t = req.cookies.get(ACCESS)?.value;
   const id = t ? await jwtVerify(t, secret(), { algorithms: ["HS256"] }).then((r) => r.payload.sub, () => undefined) : undefined;
   const [u] = id
-    ? await q<User>("SELECT id,email,username,name,university,department,year,settings,profile FROM users WHERE id=$1", [id])
+    ? await q<User>("SELECT id,email,username,name,university,department,year,settings,profile FROM users WHERE id=$1 AND suspended_at IS NULL", [id])
     : [];
   return u ?? fail(401, "Sign in first.");
 }

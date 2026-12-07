@@ -36,10 +36,9 @@ const subscribe = (l: () => void) => (
 
 const idOf = (username: string) =>
   students.find((s) => s.username.toLowerCase() === username.toLowerCase())?.id ??
-  (username.toLowerCase() === "tanvir_01" ? "tanvir_01" : undefined);
+  username;
 const usernameOf = (id: string) =>
-  students.find((s) => s.id === id)?.username ??
-  (id === "tanvir_01" ? "tanvir_01" : undefined);
+  students.find((s) => s.id === id)?.username ?? id;
 
 // ---- Demo directed edge graph (from -> to) ----
 
