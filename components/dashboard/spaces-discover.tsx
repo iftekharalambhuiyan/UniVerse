@@ -2,8 +2,9 @@
 
 // Discover spaces: Official Spaces (university, department, and club authorities)
 // vs Unofficial Spaces (created by students), each split into Internal and External.
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Building2, Check, Globe, Plus, Settings2, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, Building2, Check, Globe, Plus, Settings2, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -20,21 +21,14 @@ import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { SPACE_KINDS, SPACE_SCOPES } from "@/lib/space-options";
 import { useProfile } from "@/components/dashboard/profile-store";
+import {
+  isOfficialSpace,
+  readDemoSpaces,
+  writeDemoSpaces,
+  type Space,
+} from "@/components/dashboard/spaces-store";
 
-export type Space = {
-  id: string;
-  name: string;
-  description: string;
-  kind: string;
-  scope: string;
-  university: string | null;
-  official?: boolean;
-  authority?: "University" | "Department" | "Club";
-  role: "admin" | "moderator" | "member" | null;
-  status: "pending" | "active" | null;
-  members: number;
-  pending: number | null;
-};
+export type { Space };
 
 type Member = {
   username: string;
@@ -48,164 +42,6 @@ type Member = {
 const FILTERS = ["All", "Internal", "External", "Joined"] as const;
 const photo = (m: Member) =>
   m.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(m.username)}/avatar?v=${m.avatarV}` : undefined;
-
-const DEMO_SPACES_KEY = "universe:demo-spaces-v3";
-const INITIAL_DEMO_SPACES: Space[] = [
-  // Official Spaces — Internal (University / Department / Club authorities)
-  {
-    id: "ds-off-1",
-    name: "BUET Registrar & Academic Office",
-    description: "Official academic calendars, registration windows, exam schedules, and fee notices.",
-    kind: "official",
-    scope: "university",
-    university: "BUET",
-    official: true,
-    authority: "University",
-    role: "member",
-    status: "active",
-    members: 1420,
-    pending: null,
-  },
-  {
-    id: "ds-off-2",
-    name: "BUET CSE Department",
-    description: "Departmental notices, lab schedules, thesis deadlines, and faculty announcements.",
-    kind: "official",
-    scope: "university",
-    university: "BUET",
-    official: true,
-    authority: "Department",
-    role: "member",
-    status: "active",
-    members: 640,
-    pending: null,
-  },
-  {
-    id: "ds-off-club-1",
-    name: "BUET Robotics Society",
-    description: "Official campus robotics club — autonomous rovers, PCB workshops, and national contest teams.",
-    kind: "club",
-    scope: "university",
-    university: "BUET",
-    official: true,
-    authority: "Club",
-    role: "member",
-    status: "active",
-    members: 310,
-    pending: null,
-  },
-  // Official Spaces — External
-  {
-    id: "ds-off-3",
-    name: "University of Dhaka Academic Portal",
-    description: "Official notices, seminar schedules, and central library updates from DU authorities.",
-    kind: "official",
-    scope: "university",
-    university: "DU",
-    official: true,
-    authority: "University",
-    role: null,
-    status: null,
-    members: 2150,
-    pending: null,
-  },
-  {
-    id: "ds-off-4",
-    name: "Bangladesh Inter-University Olympiad Board",
-    description: "Official national contest circulars, ICPC/NCPC qualifiers, and inter-campus schedules.",
-    kind: "official",
-    scope: "cross",
-    university: null,
-    official: true,
-    authority: "Club",
-    role: null,
-    status: null,
-    members: 980,
-    pending: null,
-  },
-  // Unofficial Spaces — Internal (Created by students)
-  {
-    id: "ds-stu-1",
-    name: "BUET '22 CSE Study & Notes Circle",
-    description: "Student-run peer study group for sharing term-final question banks, lab tips, and class notes.",
-    kind: "group",
-    scope: "university",
-    university: "BUET",
-    official: false,
-    role: "member",
-    status: "active",
-    members: 148,
-    pending: null,
-  },
-  {
-    id: "ds-stu-2",
-    name: "BUET Hall & Commute Carpool Hub",
-    description: "Created by students for coordinating daily campus rides, shared rickshaws, and hall updates.",
-    kind: "community",
-    scope: "university",
-    university: "BUET",
-    official: false,
-    role: null,
-    status: null,
-    members: 92,
-    pending: null,
-  },
-  // Unofficial Spaces — External (Created by students)
-  {
-    id: "ds-stu-3",
-    name: "Bangladesh Competitive Programming Circle",
-    description: "Student-led ICPC regional prep, weekly virtual contests, and editorials shared across campuses.",
-    kind: "group",
-    scope: "cross",
-    university: null,
-    official: false,
-    role: null,
-    status: null,
-    members: 412,
-    pending: null,
-  },
-  {
-    id: "ds-stu-4",
-    name: "Dhaka University Research & Data Guild",
-    description: "Student-organized peer reviews for undergraduate theses, Stata/R/Python clinics, and study jams.",
-    kind: "group",
-    scope: "university",
-    university: "DU",
-    official: false,
-    role: null,
-    status: null,
-    members: 96,
-    pending: null,
-  },
-  {
-    id: "ds-stu-5",
-    name: "Campus Founders & Startup Network",
-    description: "Student builders finding technical and business co-founders, pitch practice, and internship leads.",
-    kind: "community",
-    scope: "cross",
-    university: null,
-    official: false,
-    role: null,
-    status: null,
-    members: 238,
-    pending: null,
-  },
-];
-
-const readDemoSpaces = (): Space[] => {
-  try {
-    const raw = localStorage.getItem(DEMO_SPACES_KEY);
-    return raw ? (JSON.parse(raw) as Space[]) : INITIAL_DEMO_SPACES;
-  } catch {
-    return INITIAL_DEMO_SPACES;
-  }
-};
-
-const writeDemoSpaces = (next: Space[]) => {
-  try {
-    localStorage.setItem(DEMO_SPACES_KEY, JSON.stringify(next));
-  } catch {}
-};
 
 export function DiscoverSpaces({
   createOpenExternal,
@@ -254,7 +90,7 @@ export function DiscoverSpaces({
 
   const isInternal = (s: Space) =>
     Boolean(s.university && s.university.toLowerCase() === profile.university.toLowerCase());
-  const isOfficial = (s: Space) => Boolean(s.official || s.kind === "official");
+  const isOfficial = isOfficialSpace;
 
   const shown = (spaces ?? []).filter(
     (s) =>
@@ -323,7 +159,12 @@ export function DiscoverSpaces({
           </HStack>
 
           <VStack gap={1}>
-            <span className="text-[16px] font-semibold leading-snug text-primary">{s.name}</span>
+            <Link
+              href={`/spaces/${encodeURIComponent(s.id)}`}
+              className="text-[16px] font-semibold leading-snug text-primary transition hover:text-accent-bg hover:underline"
+            >
+              {s.name}
+            </Link>
             <Text type="supporting" color="secondary">
               {s.description || "No description yet."}
             </Text>
@@ -337,6 +178,9 @@ export function DiscoverSpaces({
               </Meta>
             </HStack>
             <HStack gap={2}>
+              <Link href={`/spaces/${encodeURIComponent(s.id)}`} className="inline-flex">
+                <Button label="Open" size="sm" variant="secondary" icon={<ArrowUpRight className="size-3.5" />} />
+              </Link>
               {mod && (
                 <Button
                   label={s.pending ? `Manage · ${s.pending}` : "Manage"}
