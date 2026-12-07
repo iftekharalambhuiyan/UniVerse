@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import type { NextRequest } from "next/server";
-import { q } from "./db";
+import { q, withDbScope } from "./db";
 
 // The frontend (lib/auth.ts) reads the reason from `detail`, like FastAPI.
 class ApiError extends Error {
@@ -17,18 +17,19 @@ export const fail = (status: number, message: string): never => {
 /** Wraps a handler: ApiError becomes {detail}, anything else a 500 */
 export const route =
   <A extends unknown[]>(fn: (...a: A) => Promise<unknown>) =>
-  async (...a: A) => {
-    try {
-      const out = await fn(...a);
-      return out instanceof Response ? out : Response.json(out ?? { ok: true });
-    } catch (e) {
-      const digest = (e as { digest?: string } | null)?.digest;
-      if (typeof digest === "string" && digest.startsWith("NEXT_")) throw e;
-      if (e instanceof ApiError) return Response.json({ detail: e.message }, { status: e.status });
-      console.error(e);
-      return Response.json({ detail: "Something went wrong. Try again." }, { status: 500 });
-    }
-  };
+  async (...a: A) =>
+    withDbScope(async () => {
+      try {
+        const out = await fn(...a);
+        return out instanceof Response ? out : Response.json(out ?? { ok: true });
+      } catch (e) {
+        const digest = (e as { digest?: string } | null)?.digest;
+        if (typeof digest === "string" && digest.startsWith("NEXT_")) throw e;
+        if (e instanceof ApiError) return Response.json({ detail: e.message }, { status: e.status });
+        console.error(e);
+        return Response.json({ detail: "Something went wrong. Try again." }, { status: 500 });
+      }
+    });
 
 export async function body(req: Request): Promise<Record<string, unknown>> {
   const b = await req.json().catch(() => null);

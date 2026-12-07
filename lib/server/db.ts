@@ -1,13 +1,53 @@
-import { Pool } from "pg";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { Client, Pool } from "pg";
 
+type DbScope = { client?: Client; connecting?: Promise<Client> };
+type DbRunner = { query: Pool["query"] };
+
+const IS_SERVERLESS = Boolean(process.env.VERCEL);
 const g = globalThis as unknown as { pool?: Pool; ready?: Promise<void> };
-const pool = (g.pool ??= new Pool({
-  connectionString: process.env.DATABASE_URL,
-  max: 1,
-  idleTimeoutMillis: 1000,
-  connectionTimeoutMillis: 8000,
-  allowExitOnIdle: true,
-}));
+const als = new AsyncLocalStorage<DbScope>();
+
+function getPool() {
+  return (g.pool ??= new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 2,
+    idleTimeoutMillis: 2000,
+    connectionTimeoutMillis: 8000,
+    allowExitOnIdle: true,
+  }));
+}
+
+async function getScopeClient(scope: DbScope): Promise<Client> {
+  if (scope.client) return scope.client;
+  if (!scope.connecting) {
+    scope.connecting = (async () => {
+      const c = new Client({
+        connectionString: process.env.DATABASE_URL,
+        connectionTimeoutMillis: 8000,
+      });
+      await c.connect();
+      scope.client = c;
+      return c;
+    })();
+  }
+  return scope.connecting;
+}
+
+/**
+ * Wraps an HTTP request on serverless so all queries in the request share one single Postgres
+ * connection and close it immediately before Vercel freezes the Lambda.
+ */
+export async function withDbScope<T>(fn: () => Promise<T>): Promise<T> {
+  if (!IS_SERVERLESS) return fn();
+  const scope: DbScope = {};
+  try {
+    return await als.run(scope, fn);
+  } finally {
+    const client = scope.client ?? (await scope.connecting?.catch(() => undefined));
+    if (client) await client.end().catch(() => {});
+  }
+}
 
 // shortcut: schema is created on first query (idempotent); switch to real migrations before the schema changes.
 // Feature posts share one table (items.data holds the page-specific fields) instead of one table per feature.
@@ -211,23 +251,40 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 `;
 
-async function ensureReady() {
+async function ensureReady(db: DbRunner) {
   try {
-    const { rows } = await pool.query<{ ok: boolean }>(
+    const { rows } = await db.query<{ ok: boolean }>(
       `SELECT EXISTS (SELECT 1 FROM users WHERE username='tanvir_01') AND EXISTS (SELECT 1 FROM items) AS ok`,
     );
     if (rows[0]?.ok) return;
   } catch {
     // Tables missing on a blank database — initialize schema below.
   }
-  await pool.query(SCHEMA);
+  await db.query(SCHEMA);
   if (process.env.NEXT_PUBLIC_DEMO_LOGIN === "1") {
     const { seedAllData } = await import("./seed-all");
-    await seedAllData(pool);
+    await seedAllData(db as Pool);
   }
 }
 
 export async function q<T = Record<string, unknown>>(text: string, params: unknown[] = []) {
-  await (g.ready ??= ensureReady().catch((e) => { g.ready = undefined; throw e; }));
-  return (await pool.query(text, params)).rows as T[];
+  const scope = IS_SERVERLESS ? als.getStore() : undefined;
+  let db: DbRunner;
+  if (scope) {
+    db = await getScopeClient(scope);
+  } else if (IS_SERVERLESS) {
+    // Fallback if called outside route(): ephemeral single connection closed right after the query
+    const c = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 8000 });
+    await c.connect();
+    try {
+      await (g.ready ??= ensureReady(c).catch((e) => { g.ready = undefined; throw e; }));
+      return (await c.query(text, params)).rows as T[];
+    } finally {
+      await c.end().catch(() => {});
+    }
+  } else {
+    db = getPool();
+  }
+  await (g.ready ??= ensureReady(db).catch((e) => { g.ready = undefined; throw e; }));
+  return (await db.query(text, params)).rows as T[];
 }
