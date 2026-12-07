@@ -6,6 +6,8 @@ import { MotionConfig, motion } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { Wordmark } from "@/components/landing/wordmark";
 import { ThemeToggle } from "@/components/theme-mode";
+import { hasDemoSession } from "@/components/dashboard/profile-store";
+import { isDemo } from "@/lib/auth";
 
 const links = [
   ["Home", "#home"],
@@ -29,6 +31,11 @@ export function SiteNav() {
   const [active, setActive] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+
+  useEffect(() => {
+    setSignedIn(isDemo ? hasDemoSession() : Boolean(localStorage.getItem("universe:me")));
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -102,23 +109,31 @@ export function SiteNav() {
 
             <div className="col-start-3 flex items-center justify-end gap-1.5">
               <ThemeToggle />
-              <a
-                href="/auth/sign-in"
-                className={`hidden rounded-full border border-primary/70 px-4 py-2 text-sm font-medium text-primary transition-colors duration-200 hover:bg-muted sm:block ${focus}`}
-              >
-                Sign in
-              </a>
-              {/* Phones: Sign in is the button out here and Join moves into the menu; from sm up it is the other way round */}
-              <span className="max-sm:hidden">
-                <Link href="/auth/sign-up" className={join}>
-                  Join
+              {signedIn ? (
+                <Link href="/dashboard" className={`${join} whitespace-nowrap`}>
+                  Dashboard
                 </Link>
-              </span>
-              <span className="sm:hidden">
-                <Link href="/auth/sign-in" className={`${join} whitespace-nowrap`}>
-                  Sign in
-                </Link>
-              </span>
+              ) : (
+                <>
+                  <a
+                    href="/auth/sign-in"
+                    className={`hidden rounded-full border border-primary/70 px-4 py-2 text-sm font-medium text-primary transition-colors duration-200 hover:bg-muted sm:block ${focus}`}
+                  >
+                    Sign in
+                  </a>
+                  {/* Phones: Sign in is the button out here and Join moves into the menu; from sm up it is the other way round */}
+                  <span className="max-sm:hidden">
+                    <Link href="/auth/sign-up" className={join}>
+                      Join
+                    </Link>
+                  </span>
+                  <span className="sm:hidden">
+                    <Link href="/auth/sign-in" className={`${join} whitespace-nowrap`}>
+                      Sign in
+                    </Link>
+                  </span>
+                </>
+              )}
               <button
                 type="button"
                 aria-expanded={open}

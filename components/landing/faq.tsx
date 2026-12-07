@@ -26,7 +26,10 @@ const faqs = [
     "What is Dishari?",
     "Dishari, Bangla for \"the one who shows the way\", answers questions from your university's official documents and cites the page. If the documents don't say, neither does Dishari.",
   ],
-  ["Is it free?", "Yes. And no money ever moves through the app."],
+  [
+    "Is it free?",
+    "Yes, UniVerse is completely free for students. Student-to-student deals happen in person—no money moves between students through the app. Only employers and universities pay for institutional tools.",
+  ],
 ];
 
 /** Open item settles onto a blue accent panel; the plus turns into a close mark */

@@ -737,7 +737,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
               </dd>
             </dl>
             <Link
-              href="/auth/sign-up"
+              href={`/auth/sign-up?university=${encodeURIComponent(selected.short)}`}
               className="inline-flex h-11 items-center justify-center rounded-full bg-accent-bg px-5 text-[15px] font-semibold text-on-accent transition-colors hover:bg-accent-bg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Join with your {selected.short} email

@@ -76,7 +76,7 @@ export function FeatureGrid({ heading }: { heading: ReactNode }) {
         {features.map((f) => (
           <li
             key={f.name}
-            className="flex flex-col justify-between gap-6 rounded-[24px] bg-on-ink/[0.045] p-5 ring-1 sm:min-h-[16rem] sm:gap-10 sm:rounded-[28px] sm:p-7 ring-on-ink/[0.08] transition-colors duration-200 hover:bg-on-ink/[0.07]"
+            className="flex flex-col justify-start gap-6 rounded-[24px] bg-on-ink/[0.045] p-5 ring-1 sm:min-h-[16rem] sm:gap-8 sm:rounded-[28px] sm:p-7 ring-on-ink/[0.08] transition-colors duration-200 hover:bg-on-ink/[0.07]"
           >
             <div>
               <span className="grid size-12 place-items-center rounded-2xl bg-ink-accent/15 text-ink-accent">

@@ -370,7 +370,7 @@ function Pictures({ images, name }: { images: Pic[]; name: string }) {
   return (
     <>
       {n === 1 ? (
-        <div style={{ aspectRatio: Math.min(1.8, Math.max(0.9, images[0].w / images[0].h)) }} className="flex">{tile(images[0], 0, "w-full")}</div>
+        <div style={{ aspectRatio: Math.min(1.8, Math.max(1.1, images[0].w / images[0].h)) }} className="flex max-h-[380px] overflow-hidden">{tile(images[0], 0, "w-full")}</div>
       ) : n === 3 ? (
         <div className="grid h-[380px] grid-cols-2 grid-rows-2 gap-1 sm:h-[480px]">
           {tile(images[0], 0, "row-span-2")}

@@ -1,7 +1,7 @@
 "use client";
 
-// Plans: Free, Student Plus, Recruiter and University. Safety and verification are never paid features;
-// plans add room for students, hiring tools for recruiters, and campus-wide tools for universities.
+// Plans: Free for students, Recruiter for hiring teams, and University for campus administrations.
+// Students never pay; employers and universities fund institutional tools.
 import { useState } from "react";
 import { Check, Minus } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -18,7 +18,7 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { FeaturePage, Meta, taka } from "@/components/dashboard/feature-ui";
 
 type Billing = "monthly" | "yearly";
-type PlanId = "free" | "plus" | "recruiter" | "university";
+type PlanId = "free" | "recruiter" | "university";
 
 const plans: {
   id: PlanId;
@@ -30,29 +30,15 @@ const plans: {
 }[] = [
   {
     id: "free",
-    name: "Free",
-    for: "Everything a student needs, verified and safe.",
+    name: "Student (Free)",
+    for: "Everything a verified student needs, completely free forever.",
     monthly: 0,
     yearly: 0,
     points: [
       "Spaces, Commute and Lost & Found",
-      "2 accommodation and 5 marketplace listings at a time",
-      "10 connection requests a week in Find Peers",
-      "10 Dishari AI questions a day",
-    ],
-  },
-  {
-    id: "plus",
-    name: "Student Plus",
-    for: "For students who buy, sell, room-hunt and team up a lot.",
-    monthly: 99,
-    yearly: 990,
-    points: [
-      "Unlimited listings in Accommodation and Marketplace",
-      "Boost one listing to the top each week",
-      "Unlimited connection requests, and see who viewed your profile",
-      "Unlimited Dishari AI questions",
-      "Ride alerts when a group opens on your route",
+      "Unlimited accommodation and marketplace listings",
+      "Unlimited connection requests in Find Peers",
+      "Dishari AI document answers included",
     ],
   },
   {
@@ -88,7 +74,6 @@ const plans: {
 type Row = {
   feature: string;
   free: string | boolean;
-  plus: string | boolean;
   recruiter: string | boolean;
   university: string | boolean;
 };
@@ -96,77 +81,66 @@ const comparison: Row[] = [
   {
     feature: "Verified account",
     free: true,
-    plus: true,
     recruiter: true,
     university: true,
   },
   {
     feature: "Spaces, Commute, Lost & Found",
     free: true,
-    plus: true,
     recruiter: false,
     university: true,
   },
   {
     feature: "Accommodation & Marketplace listings",
-    free: "2 / 5",
-    plus: "Unlimited",
+    free: "Unlimited",
     recruiter: "—",
     university: "—",
   },
   {
     feature: "Dishari AI questions",
-    free: "10 a day",
-    plus: "Unlimited",
+    free: "Included",
     recruiter: "Unlimited",
     university: "Custom KB",
   },
   {
     feature: "Find Peers & candidate search",
-    free: "10 / week",
-    plus: "Unlimited",
+    free: "Unlimited",
     recruiter: "Full search",
     university: "Campus-wide",
   },
   {
     feature: "Job Board postings",
     free: "Apply only",
-    plus: "Apply + priority",
     recruiter: "Unlimited",
     university: "Campus board",
   },
   {
     feature: "Verified employer / official badge",
     free: false,
-    plus: false,
     recruiter: true,
     university: true,
   },
   {
     feature: "Applicant tracking & shortlisting",
     free: false,
-    plus: false,
     recruiter: true,
     university: false,
   },
   {
     feature: "Custom Dishari document ingestion",
     free: false,
-    plus: false,
     recruiter: false,
     university: true,
   },
   {
     feature: "Academic calendar & deadline sync",
     free: false,
-    plus: false,
     recruiter: false,
     university: true,
   },
   {
     feature: "Team / admin seats",
     free: "1",
-    plus: "1",
     recruiter: "5",
     university: "Unlimited",
   },
@@ -199,10 +173,10 @@ export function PlansPage() {
         </SegmentedControl>
       }
     >
-      <div className="grid items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid items-stretch gap-4 md:grid-cols-3">
         {plans.map((p) => {
           const price = billing === "monthly" ? p.monthly : p.yearly;
-          const featured = p.id === "plus";
+          const featured = p.id === "recruiter";
           return (
             <div
               key={p.id}
@@ -296,13 +270,8 @@ export function PlansPage() {
               },
               {
                 key: "free",
-                header: "Free",
+                header: "Student (Free)",
                 renderCell: (r) => <Cell value={r.free} />,
-              },
-              {
-                key: "plus",
-                header: "Student Plus",
-                renderCell: (r) => <Cell value={r.plus} />,
               },
               {
                 key: "recruiter",

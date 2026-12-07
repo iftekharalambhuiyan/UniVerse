@@ -41,7 +41,7 @@ export function MotionRoot() {
           io.unobserve(e.target);
         }
       },
-      { rootMargin: "0px 0px -12% 0px" },
+      { rootMargin: "0px 0px 80px 0px" },
     );
     document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
 

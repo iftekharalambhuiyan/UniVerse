@@ -65,7 +65,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 /** Comparison table where each "Without UniVerse" point is gradually crossed out row by row on scroll. */
 export function WhyTable() {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.15 });
+  const inView = useInView(ref, { once: true, amount: "some" });
 
   return (
     <MotionConfig reducedMotion="user">
@@ -116,8 +116,8 @@ export function WhyTable() {
                 initial={{ opacity: 0, y: 18 }}
                 animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
                 transition={{
-                  duration: 0.55,
-                  delay: i * 0.09,
+                  duration: 0.35,
+                  delay: i * 0.04,
                   ease: EASE,
                 }}
                 className="border-b border-on-ink/10 last:border-b-0"

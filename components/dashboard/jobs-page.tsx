@@ -74,7 +74,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j1",
     title: "Junior Frontend Developer",
-    company: "Brain Station 23",
+    company: "KiteWorks Tech (Sample)",
     type: "Full-time",
     location: "Mohakhali, Dhaka",
     salary: "৳35,000 – ৳45,000 / mo",
@@ -93,7 +93,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j2",
     title: "Academic Content & Q&A Associate",
-    company: "10 Minute School",
+    company: "Pathshala Digital (Sample)",
     type: "Part-time",
     location: "Banani, Dhaka (Hybrid)",
     salary: "৳14,000 / mo",
@@ -112,7 +112,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j3",
     title: "Remote UI/UX Design Intern",
-    company: "Shikho",
+    company: "Sohopathi Labs (Sample)",
     type: "Remote",
     location: "Remote · Bangladesh",
     salary: "৳18,000 / mo",
@@ -131,7 +131,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j4",
     title: "Undergraduate Research Assistant (NLP)",
-    company: "BUET CSE AI Lab",
+    company: "Campus Vision Research Lab (Sample)",
     type: "Part-time",
     location: "Polashi, Dhaka",
     salary: "৳12,000 / mo",
@@ -150,7 +150,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j5",
     title: "Data Analyst Trainee",
-    company: "ShopUp",
+    company: "BazaarFlow BD (Sample)",
     type: "Full-time",
     location: "Tejgaon, Dhaka",
     salary: "৳32,000 / mo",
@@ -169,7 +169,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j6",
     title: "Remote Technical Writer (Docs & Guides)",
-    company: "AuthLab",
+    company: "DocuCraft Labs (Sample)",
     type: "Remote",
     location: "Remote · Sylhet / Nationwide",
     salary: "৳20,000 / mo",
@@ -188,7 +188,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j7",
     title: "Campus Growth & Community Lead",
-    company: "Pathao",
+    company: "Dhaka Campus Collective (Sample)",
     type: "Part-time",
     location: "Campus-based (DU / NSU / BRACU)",
     salary: "৳10,000 + bonus",
@@ -207,7 +207,7 @@ const INITIAL_JOBS: JobListing[] = [
   {
     id: "j8",
     title: "Backend Engineering Intern (Go / Node)",
-    company: "Chaldal",
+    company: "SwiftCart Tech (Sample)",
     type: "Remote",
     location: "Remote · Bangladesh",
     salary: "৳22,000 / mo",
@@ -273,7 +273,7 @@ export function JobsPage() {
     <FeaturePage
       id="jobs"
       title="Job Board"
-      description="Full-time roles, part-time campus jobs, and remote internships from verified employers."
+      description="Sample full-time, part-time, and remote student roles from fictional employers."
       action={
         <Button
           label="Post a job"

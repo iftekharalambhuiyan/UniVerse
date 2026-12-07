@@ -14,9 +14,8 @@ export function LogoWall() {
             title={u.name}
             width={160}
             height={160}
-            loading="lazy"
-            decoding="async"
-            className="size-14 rounded-full bg-logo-plate object-contain p-2 shadow-[0_1px_2px_rgb(0_0_0/0.12)] ring-1 ring-black/5 transition-[scale] duration-200 ease-(--ease-out) hover:scale-110"
+            loading="eager"
+            className="size-14 rounded-full bg-white object-contain p-2 shadow-[0_1px_2px_rgb(0_0_0/0.12)] ring-1 ring-black/5 transition-[scale] duration-200 ease-(--ease-out) hover:scale-110"
           />
         </li>
       ))}

@@ -848,7 +848,7 @@ export const lostFoundAll: LfPost[] = [
       "Green spiral notebook, weeks 1 to 8 of lecture notes. Name on the first page.",
     by: "Rakib Hasan",
     university: "IUT",
-    image: "/marketplace/stationery.jpg",
+    image: "/lost-found/books-notes.jpg",
   },
   {
     id: "lf6",

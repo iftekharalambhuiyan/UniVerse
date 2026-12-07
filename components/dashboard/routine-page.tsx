@@ -160,10 +160,9 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
           name: "Nafisa Rahman",
           avatarV: null,
           routine: [
-            { id: "fn1", day: today, start: "08:00", end: "10:00", course: "CSE 205 · Data Structures", room: "ECE 302" },
+            { id: "fn1", day: today, start: "08:30", end: "10:30", course: "CSE 205 · Data Structures", room: "ECE 302" },
             { id: "fn2", day: today, start: "11:00", end: "13:00", course: "CSE 207 · Algorithms", room: "ECE 304" },
-            { id: "fn3", day: today, start: "15:00", end: "17:00", course: "CSE 215 · Database Lab", room: "Lab 2" },
-            { id: "fn4", day: today, start: "19:00", end: "21:00", course: "Evening Study Group", room: "Library" },
+            { id: "fn3", day: today, start: "14:00", end: "16:30", course: "CSE 215 · Database Lab", room: "Lab 2" },
           ],
         },
         {
@@ -172,8 +171,7 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
           avatarV: null,
           routine: [
             { id: "fr1", day: today, start: "09:00", end: "11:00", course: "EEE 201 · Circuits II", room: "OAB 204" },
-            { id: "fr2", day: today, start: "14:00", end: "16:30", course: "EEE 203 · Signals Lab", room: "Lab 4" },
-            { id: "fr3", day: today, start: "20:00", end: "22:00", course: "Robotics Lab Session", room: "MME 101" },
+            { id: "fr2", day: today, start: "13:30", end: "16:00", course: "EEE 203 · Signals Lab", room: "Lab 4" },
           ],
         },
         {
@@ -181,9 +179,9 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
           name: "Sadia Islam",
           avatarV: null,
           routine: [
-            { id: "fs1", day: today, start: "00:00", end: "06:00", course: "Night Lab / Thesis", room: "Arts 401" },
-            { id: "fs2", day: today, start: "10:00", end: "12:00", course: "ECON 301 · Econometrics", room: "FBS 210" },
-            { id: "fs3", day: today, start: "16:00", end: "18:00", course: "Research Seminar", room: "Hall 3" },
+            { id: "fs1", day: today, start: "09:30", end: "11:30", course: "ECON 301 · Econometrics", room: "FBS 210" },
+            { id: "fs2", day: today, start: "12:30", end: "14:30", course: "STAT 204 · Applied Stats", room: "Arts 401" },
+            { id: "fs3", day: today, start: "15:00", end: "17:00", course: "Research Seminar", room: "Hall 3" },
           ],
         },
       ]);

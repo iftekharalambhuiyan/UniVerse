@@ -468,7 +468,7 @@ export function Dashboard() {
           />
           <Stat
             icon={CalendarDays}
-            label="Next class in"
+            label={!upNext || upNext.wait >= 1440 ? "Next class" : "Next class in"}
             value={!upNext ? "No classes" : upNext.wait < 60 ? `${upNext.wait} min` : upNext.wait < 1440 ? `${Math.floor(upNext.wait / 60)} h ${upNext.wait % 60} min` : `${upNext.slot.day.slice(0, 3)}, ${ampm(upNext.slot.start)}`}
             detail={upNext ? `${upNext.slot.course}${upNext.slot.room ? ` · ${upNext.slot.room}` : ""}` : "Add your routine"}
             href="/routine"

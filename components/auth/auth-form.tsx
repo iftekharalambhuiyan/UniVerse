@@ -1,7 +1,8 @@
 "use client";
 
 // Split screen: a Campus Blue brand panel with the steps on the left, the form on the right (form only on small screens).
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { VStack } from "@astryxdesign/core/Layout";
 import { Grid } from "@astryxdesign/core/Grid";
 import { Text } from "@astryxdesign/core/Text";
@@ -243,8 +244,21 @@ function NetworkMotif() {
 
 /** Sign-up: profile and password, then a 6-digit code to the university email. Sign-in: email or username and password. */
 export function AuthForm({ mode }: { mode: Mode }) {
+  const router = useRouter();
   const [step, setStep] = useState<"form" | "code" | "done">("form");
   const [university, setUniversity] = useState<Uni | null>(null);
+
+  useEffect(() => {
+    if (mode !== "sign-up") return;
+    const u = new URLSearchParams(window.location.search).get("university");
+    if (!u) return;
+    const match = universities.find(
+      (x) => x.short.toLowerCase() === u.trim().toLowerCase(),
+    );
+    if (match) {
+      setUniversity((cur) => cur ?? { id: match.short, label: match.name });
+    }
+  }, [mode]);
   const [f, setF] = useState({
     name: "",
     username: "",
@@ -305,7 +319,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         } else {
           clearProfile();
         }
-        setStep("done");
+        router.replace("/dashboard");
       });
     }
     if (step === "form") {
