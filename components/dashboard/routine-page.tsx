@@ -12,7 +12,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@astryxdesign/core/Toast";
-import { FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
+import { FeaturePage, InlineLoader, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
 import { saveMe, useMe, type Me, type Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
@@ -193,7 +193,8 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
     api<Friend[]>("/routine").then(setApiFriends, () => setApiFriends([]));
   }, []);
   const friends = isDemo ? demoFriends : apiFriends;
-  if (!friends || !now) return null;
+  if (!now) return null;
+  if (!friends) return <InlineLoader label="Checking friends' classes…" />;
 
   const t = now.getHours() * 60 + now.getMinutes();
   const inClass: { f: Friend; s: Slot }[] = [];

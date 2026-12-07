@@ -31,6 +31,7 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { AppFrame } from "@/components/dashboard/app-frame";
+import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import { universities } from "@/components/landing/universities";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -546,7 +547,9 @@ export function Dashboard() {
               action={<Button label="See all" size="sm" variant="primary" href="/spaces" />}
             >
               <List hasDividers edge="flush">
-                {homeSpaces.map((p) => (
+                {!isDemo && apiSpaces.rows === null ? (
+                  <InlineLoader label="Loading spaces updates…" />
+                ) : homeSpaces.map((p) => (
                   <ListItem
                     key={p.title}
                     align="start"
@@ -577,7 +580,9 @@ export function Dashboard() {
               }
             >
               <List hasDividers edge="flush">
-                {homeCommute.map((g) => (
+                {!isDemo && apiGroups.rows === null ? (
+                  <InlineLoader label="Loading commute groups…" />
+                ) : homeCommute.map((g) => (
                   <ListItem
                     key={g.route}
                     startContent={
@@ -617,7 +622,9 @@ export function Dashboard() {
               action={<Button label="See all" size="sm" variant="primary" href="/deadlines" />}
             >
               <List hasDividers edge="flush" density="compact">
-                {homeDeadlines.map((d) => (
+                {!isDemo && apiDeadlines.rows === null ? (
+                  <InlineLoader label="Loading deadlines…" />
+                ) : homeDeadlines.map((d) => (
                   <ListItem
                     key={d.title}
                     startContent={
@@ -644,7 +651,9 @@ export function Dashboard() {
               }
             >
               <List hasDividers edge="flush">
-                {homeMarket.map((m) => (
+                {!isDemo && apiMarket.rows === null ? (
+                  <InlineLoader label="Loading marketplace items…" />
+                ) : homeMarket.map((m) => (
                   <ListItem
                     key={m.title}
                     startContent={<Avatar name={m.title} src={m.photo} size="md" />}

@@ -13,7 +13,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
-import { Empty, FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
+import { Empty, FeaturePage, PageLoader, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
 import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
 import {
   downloadNoteAsMd,
@@ -261,7 +261,9 @@ export function NotesPage() {
   const current = spaces?.find((w) => w.id === wsId);
   return (
     <FeaturePage id="notes" title="My Notes" description="Your workspaces, folders, notes and PDFs. Share any of them with your connections.">
-      {spaces && (
+      {spaces === null ? (
+        <PageLoader variant="rows" label="Loading notes…" count={4} />
+      ) : spaces && (
         <>
           <HStack gap={2} wrap="wrap" vAlign="center">
             {spaces.map((w) => (
@@ -319,7 +321,7 @@ export function NotesPage() {
             </HStack>
           </HStack>
           {items === null ? (
-            <Text type="supporting" color="secondary">Loading…</Text>
+            <PageLoader variant="rows" label="Loading folder…" count={4} />
           ) : items.length === 0 ? (
             <Empty title="Nothing here yet" body="Create a folder, write a note or upload a PDF." />
           ) : (

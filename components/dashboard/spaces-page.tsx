@@ -29,6 +29,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -73,6 +74,7 @@ export function SpacesPage() {
   const [openPost, setOpenPost] = useState(false);
 
   const all: SpacePost[] = isDemo ? [...mine, ...INITIAL_SPACE_POSTS] : (apiPosts.rows ?? []);
+  const loading = !isDemo && apiPosts.rows === null;
   const myIds = new Set(
     isDemo
       ? mine.map((p) => p.id)
@@ -160,7 +162,9 @@ export function SpacesPage() {
               </HStack>
             </div>
 
-            {filtered.length ? (
+            {loading ? (
+              <PageLoader variant="grid" label="Loading announcements…" />
+            ) : filtered.length ? (
               <>
                 <div className="grid gap-4 md:grid-cols-2">
                   {pages.page.map((p) => {

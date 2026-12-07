@@ -21,6 +21,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -104,6 +105,7 @@ export function MarketplacePage() {
   const [open, setOpen] = useState<Product | null>(null);
   const [selling, setSelling] = useState(false);
   const all: Product[] = isDemo ? [...mine, ...productsAll] : (apiProducts.rows ?? []);
+  const loading = !isDemo && apiProducts.rows === null;
   const myIds = new Set(
     isDemo
       ? mine.map((m) => m.id)
@@ -191,7 +193,9 @@ export function MarketplacePage() {
           {q.trim() && ` matching “${q.trim()}”`}
         </Meta>
 
-        {shown.length ? (
+        {loading ? (
+          <PageLoader variant="market" label="Loading marketplace…" />
+        ) : shown.length ? (
           <>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
               {pages.page.map((p) => (

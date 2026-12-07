@@ -25,6 +25,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -116,6 +117,8 @@ export function AccommodationPage() {
 
   const allOffers: Listing[] = isDemo ? [...mine.offers, ...listingsAll] : (apiListings.rows ?? []);
   const allWanted: Wanted[] = isDemo ? [...mine.wanted, ...wantedAll] : (apiWanted.rows ?? []);
+  const offersLoading = !isDemo && apiListings.rows === null;
+  const wantedLoading = !isDemo && apiWanted.rows === null;
   const myIds = new Set(
     isDemo
       ? [...mine.offers, ...mine.wanted].map((x) => x.id)
@@ -203,7 +206,9 @@ export function AccommodationPage() {
         <Chips options={TYPES} value={type} onChange={setType} />
 
         {tab === "offers" ? (
-          offers.length ? (
+          offersLoading ? (
+            <PageLoader variant="cards" label="Loading accommodation…" />
+          ) : offers.length ? (
             <>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {offerPages.page.map((l) => (
@@ -293,6 +298,8 @@ export function AccommodationPage() {
               body="Widen the rent or type, or post that you're looking."
             />
           )
+        ) : wantedLoading ? (
+          <PageLoader variant="grid" label="Loading wanted posts…" />
         ) : wanted.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">

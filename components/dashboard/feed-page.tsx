@@ -11,7 +11,7 @@ import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
-import { FeaturePage } from "@/components/dashboard/feature-ui";
+import { FeaturePage, InlineLoader } from "@/components/dashboard/feature-ui";
 import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 import { api, apiUpload } from "@/lib/api";
 import { readCache, writeCache } from "@/lib/api-cache";
@@ -218,6 +218,7 @@ export function FeedPage() {
         />
         {posts === null ? (
           <>
+            <InlineLoader label="Loading feed…" />
             <Skeleton />
             <Skeleton />
           </>
@@ -576,7 +577,7 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
       {open && (
         <div className="flex flex-col gap-3 border-t border-border bg-body/50 px-4 py-4">
           {comments === null ? (
-            <Text type="supporting" color="secondary">Loading…</Text>
+            <InlineLoader label="Loading comments…" />
           ) : (
             comments.map((c) => (
               <div key={c.id} className="flex items-start gap-2.5">

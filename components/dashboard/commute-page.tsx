@@ -25,6 +25,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -152,6 +153,8 @@ export function CommutePage() {
     ? [...mine.groups, ...commuteGroupsAll]
     : (apiGroups.rows ?? []);
   const allRides: Ride[] = isDemo ? [...mine.rides, ...ridesAll] : (apiRides.rows ?? []);
+  const groupsLoading = !isDemo && apiGroups.rows === null;
+  const ridesLoading = !isDemo && apiRides.rows === null;
   const myIds = new Set(
     isDemo
       ? [...mine.groups, ...mine.rides].map((x) => x.id)
@@ -224,7 +227,9 @@ export function CommutePage() {
         </div>
 
         {tab === "groups" ? (
-          groups.length ? (
+          groupsLoading ? (
+            <PageLoader variant="grid" label="Loading commute groups…" />
+          ) : groups.length ? (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
                 {groupPages.page.map((g) => (
@@ -312,6 +317,8 @@ export function CommutePage() {
               body="Try another area, or post a group for your route."
             />
           )
+        ) : ridesLoading ? (
+          <PageLoader variant="grid" label="Loading rides…" />
         ) : rides.length ? (
           <>
             <div className="grid gap-4 lg:grid-cols-2">

@@ -7,9 +7,8 @@ import { HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
-import { Text } from "@astryxdesign/core/Text";
 import { useToast } from "@astryxdesign/core/Toast";
-import { Empty, FeaturePage } from "@/components/dashboard/feature-ui";
+import { Empty, FeaturePage, PageLoader } from "@/components/dashboard/feature-ui";
 import { ShareDialog } from "@/components/dashboard/notes-page";
 import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
 import {
@@ -173,7 +172,7 @@ export function SharedNotesPage() {
             </nav>
           )}
           {rows === null ? (
-            <Text type="supporting" color="secondary">Loading…</Text>
+            <PageLoader variant="rows" label="Loading shared notes…" count={4} />
           ) : rows.length === 0 ? (
             <Empty title={folder ? "This folder is empty" : empty[0]} body={folder ? "Nothing inside it." : empty[1]} />
           ) : (

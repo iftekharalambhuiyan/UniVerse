@@ -35,6 +35,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -91,6 +92,7 @@ export function LostFoundPage() {
   const all: LfPost[] = isDemo
     ? [...mine, ...lostFoundAll].filter((p) => !resolved.includes(p.id))
     : (apiLf.rows ?? []).filter((p) => !p.resolved);
+  const loading = !isDemo && apiLf.rows === null;
   const myIds = new Set(
     isDemo
       ? mine.map((m) => m.id)
@@ -175,7 +177,9 @@ export function LostFoundPage() {
           </Text>
         )}
 
-        {shown.length ? (
+        {loading ? (
+          <PageLoader variant="cards" label="Loading lost & found…" />
+        ) : shown.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {pages.page.map((p) => {

@@ -2,6 +2,7 @@
 
 // Pieces shared by the feature pages (Commute, Accommodation, Marketplace, Lost & Found, Find Peers).
 import { useState, type FormEvent, type ReactNode } from "react";
+import { Loader2 } from "lucide-react";
 import { Pagination } from "@astryxdesign/core/Pagination";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -154,6 +155,92 @@ export function Empty({ title, body }: { title: string; body: string }) {
           {body}
         </Text>
       </VStack>
+    </div>
+  );
+}
+
+/** Compact inline spinner + label for panels, threads, and small sections */
+export function InlineLoader({ label = "Loading…" }: { label?: string }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex items-center gap-2.5 py-3 text-[13px] font-medium text-secondary"
+    >
+      <Loader2 className="size-4 shrink-0 animate-spin text-accent" aria-hidden />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+/** Animated skeleton + spinner loader shown while database records are loading */
+export function PageLoader({
+  variant = "grid",
+  label = "Loading…",
+  count,
+}: {
+  variant?: "cards" | "grid" | "market" | "rows";
+  label?: string;
+  count?: number;
+}) {
+  const n = count ?? (variant === "market" ? 8 : variant === "cards" ? 6 : 4);
+  const gridClass =
+    variant === "market"
+      ? "grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4"
+      : variant === "cards"
+        ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+        : variant === "grid"
+          ? "grid gap-4 md:grid-cols-2"
+          : "flex flex-col divide-y divide-border overflow-hidden rounded-[var(--radius-card,1rem)] border border-border bg-surface";
+
+  return (
+    <div role="status" aria-live="polite" className="flex flex-col gap-4">
+      <div className="flex items-center gap-2.5 text-[13px] font-medium text-secondary">
+        <Loader2 className="size-4 shrink-0 animate-spin text-accent" aria-hidden />
+        <span>{label}</span>
+      </div>
+
+      {variant === "rows" ? (
+        <div className={gridClass}>
+          {Array.from({ length: n }).map((_, i) => (
+            <div key={i} className="flex animate-pulse items-center justify-between gap-4 px-4 py-3.5">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div className="size-8 shrink-0 rounded-full bg-wash" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <div className="h-3.5 w-44 max-w-full rounded bg-wash" />
+                  <div className="h-3 w-28 max-w-full rounded bg-wash" />
+                </div>
+              </div>
+              <div className="h-7 w-16 shrink-0 rounded-full bg-wash" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className={gridClass}>
+          {Array.from({ length: n }).map((_, i) => (
+            <div
+              key={i}
+              className="flex animate-pulse flex-col gap-3 rounded-[var(--radius-card,1rem)] border border-border bg-surface p-5"
+            >
+              {(variant === "cards" || variant === "market") && (
+                <div
+                  className={`w-full rounded-xl bg-wash ${variant === "market" ? "aspect-[4/3]" : "aspect-[16/10]"}`}
+                />
+              )}
+              <div className="flex items-center justify-between gap-3">
+                <div className="h-4 w-2/3 rounded bg-wash" />
+                <div className="h-5 w-14 shrink-0 rounded-full bg-wash" />
+              </div>
+              <div className="h-3.5 w-1/2 rounded bg-wash" />
+              <div className="h-3 w-5/6 rounded bg-wash" />
+              <div className="flex items-center justify-between pt-2">
+                <div className="h-3 w-24 rounded bg-wash" />
+                <div className="h-8 w-24 rounded-full bg-wash" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@astryxdesign/core/Toast";
-import { Chips, Empty, Meta, PostDialog, SearchBox, errorOf } from "@/components/dashboard/feature-ui";
+import { Chips, Empty, Meta, PageLoader, PostDialog, SearchBox, errorOf } from "@/components/dashboard/feature-ui";
 import { api } from "@/lib/api";
 import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
@@ -194,7 +194,9 @@ export function DiscoverSpaces({
 
       <Chips options={FILTERS} value={filter} onChange={setFilter} />
 
-      {spaces === null ? null : shown.length === 0 ? (
+      {spaces === null ? (
+        <PageLoader variant="grid" label="Loading spaces…" />
+      ) : shown.length === 0 ? (
         <Empty title="No spaces found" body="Try another search, or create a new student space." />
       ) : (
         <VStack gap={6}>

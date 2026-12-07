@@ -25,6 +25,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -66,6 +67,7 @@ export function JobsPage() {
   const [viewing, setViewing] = useState<JobListing | null>(null);
 
   const allJobs: JobListing[] = isDemo ? [...postedJobs, ...INITIAL_JOBS] : (apiJobs.rows ?? []);
+  const loading = !isDemo && apiJobs.rows === null;
   const myIds = new Set(
     isDemo
       ? postedJobs.map((j) => j.id)
@@ -149,7 +151,9 @@ export function JobsPage() {
 
         <Chips options={JOB_TYPES} value={type} onChange={setType} />
 
-        {filtered.length ? (
+        {loading ? (
+          <PageLoader variant="grid" label="Loading job board…" />
+        ) : filtered.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {pages.page.map((job) => {

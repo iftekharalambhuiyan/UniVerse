@@ -9,7 +9,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { AppFrame } from "@/components/dashboard/app-frame";
-import { Empty } from "@/components/dashboard/feature-ui";
+import { Empty, InlineLoader, PageLoader } from "@/components/dashboard/feature-ui";
 import {
   DEMO_CHATS_EVENT,
   getThreadMessages,
@@ -229,7 +229,17 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
     }
   };
 
-  if (!thread) return <div className="grid flex-1 place-items-center p-6"><Text type="supporting" color="secondary">{error || "Loading…"}</Text></div>;
+  if (!thread) {
+    return (
+      <div className="grid flex-1 place-items-center p-6">
+        {error ? (
+          <Text type="supporting" color="secondary">{error}</Text>
+        ) : (
+          <InlineLoader label="Loading conversation…" />
+        )}
+      </div>
+    );
+  }
   const p = thread.person;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -305,7 +315,11 @@ export function ChatPage() {
           <div className="flex h-[70vh] min-h-[28rem] overflow-hidden rounded-2xl border border-border bg-surface">
             <aside className={`${open ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-80 md:border-r`}>
               <div className="overflow-y-auto">
-                {chats === null && <div className="p-4"><Text type="supporting" color="secondary">Loading…</Text></div>}
+                {chats === null && (
+                  <div className="p-4">
+                    <PageLoader variant="rows" label="Loading chats…" count={4} />
+                  </div>
+                )}
                 {chats?.length === 0 && (
                   <div className="p-4"><Text type="supporting" color="secondary">No chats yet. Open Find Peers and press Message on a student.</Text></div>
                 )}

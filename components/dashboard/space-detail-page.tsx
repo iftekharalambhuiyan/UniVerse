@@ -28,6 +28,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -201,7 +202,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
   if (space === undefined) {
     return (
       <FeaturePage id="spaces" title="Space" description="Loading space details…">
-        <Meta>Loading…</Meta>
+        <PageLoader variant="grid" label="Loading space…" />
       </FeaturePage>
     );
   }
@@ -369,7 +370,9 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
 
         <Chips options={KINDS} value={kind} onChange={setKind} />
 
-        {filtered.length ? (
+        {!isDemo && apiPosts.rows === null ? (
+          <PageLoader variant="grid" label="Loading announcements…" />
+        ) : filtered.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {pages.page.map((p) => {

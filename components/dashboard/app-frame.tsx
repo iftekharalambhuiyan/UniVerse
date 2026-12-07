@@ -18,6 +18,7 @@ import {
   Flag,
   Gem,
   House,
+  Loader2,
   LogOut,
   Menu,
   Moon,
@@ -254,7 +255,23 @@ export function AppFrame({
     };
   }, [router, clientSession]);
 
-  if (isDemo ? !clientSession : !clientSession && !apiAuthed) return null;
+  if (isDemo ? !clientSession : !clientSession && !apiAuthed) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="grid min-h-svh place-items-center bg-surface p-6"
+      >
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Wordmark className="text-[22px]" />
+          <div className="flex items-center gap-2 text-[14px] font-medium text-secondary">
+            <Loader2 className="size-4 animate-spin text-accent" aria-hidden />
+            <span>Loading workspace…</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const sideNav = (
     <SideNav

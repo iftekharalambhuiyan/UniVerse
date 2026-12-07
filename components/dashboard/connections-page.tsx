@@ -8,7 +8,7 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
 import { useToast } from "@astryxdesign/core/Toast";
-import { Empty, FeaturePage, SearchBox } from "@/components/dashboard/feature-ui";
+import { Empty, FeaturePage, PageLoader, SearchBox } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
 import { removeConnection, usePeople, type Person } from "@/components/dashboard/use-peers";
 import { initialPeers } from "@/components/dashboard/samples";
@@ -41,7 +41,9 @@ export function ConnectionsPage() {
       }
     >
       {all.length > 0 && <SearchBox label="Search your connections" placeholder="Search by name, university or department" value={q} onChange={setQ} />}
-      {people && all.length === 0 ? (
+      {!people ? (
+        <PageLoader variant="grid" label="Loading connections…" count={6} />
+      ) : all.length === 0 ? (
         <Empty title="No connections yet" body="Find students in Find Peers and send a request. Once they accept, they appear here." />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

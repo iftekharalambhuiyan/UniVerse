@@ -29,6 +29,7 @@ import {
   Chips,
   Empty,
   Meta,
+  PageLoader,
   SearchBox,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
@@ -338,6 +339,9 @@ export function AdminPage() {
             variant={queueTotal ? "blue" : "green"}
           />
         </header>
+        {!isDemo && apiUsers === null ? (
+          <PageLoader variant="grid" label="Loading admin console…" count={4} />
+        ) : (
         <VStack gap={5}>
         {/* Top KPI Cards */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -815,6 +819,7 @@ export function AdminPage() {
           </VStack>
         )}
         </VStack>
+        )}
       </div>
     </AppFrame>
   );

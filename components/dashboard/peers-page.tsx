@@ -21,6 +21,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   SearchBox,
   usePaged,
 } from "@/components/dashboard/feature-ui";
@@ -125,6 +126,7 @@ export function PeersPage() {
     [cachedApiPeers],
   );
 
+  const peersLoading = !isDemo && cachedApiPeers === null;
   const catalog = useMemo(() => (isDemo ? students : (apiPeers ?? [])), [apiPeers]);
   const dynTopSkills = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -354,7 +356,9 @@ export function PeersPage() {
             <Meta>
               {found.length} {found.length === 1 ? "student" : "students"}
             </Meta>
-            {found.length ? (
+            {peersLoading ? (
+              <PageLoader variant="cards" label="Loading students…" count={8} />
+            ) : found.length ? (
               <>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                   {pages.page.map((s) => (

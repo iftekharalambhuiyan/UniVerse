@@ -18,6 +18,7 @@ import {
   Empty,
   FeaturePage,
   Meta,
+  PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
@@ -60,6 +61,7 @@ export function DeadlinesPage() {
   const all = (
     isDemo ? [...mine, ...INITIAL_DEADLINES] : (apiDeadlines.rows ?? [])
   ).sort((a, b) => a.inDays - b.inDays);
+  const loading = !isDemo && apiDeadlines.rows === null;
 
   const upcomingCount = all.filter((d) => !doneIds.has(d.id)).length;
   const doneCount = all.filter((d) => doneIds.has(d.id)).length;
@@ -143,7 +145,9 @@ export function DeadlinesPage() {
 
         <Chips options={CATEGORIES} value={cat} onChange={setCat} />
 
-        {filtered.length ? (
+        {loading ? (
+          <PageLoader variant="grid" label="Loading deadlines…" />
+        ) : filtered.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
               {pages.page.map((d) => {
