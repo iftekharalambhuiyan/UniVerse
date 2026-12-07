@@ -133,76 +133,35 @@ export function DiscoverSpaces({
   };
 
   const renderCard = (s: Space) => {
-    const mod = s.role === "admin" || s.role === "moderator";
     const official = isOfficial(s);
-    const internal = isInternal(s);
-    const kindLabel = SPACE_KINDS.find((k) => k.value === s.kind)?.label ?? (s.kind === "official" ? "Authority" : s.kind);
+    const kindLabel =
+      SPACE_KINDS.find((k) => k.value === s.kind)?.label ??
+      (s.kind === "official" ? "Authority" : s.kind);
+    const typeLabel = official
+      ? s.authority
+        ? `Official · ${s.authority}`
+        : "Official"
+      : `Student · ${kindLabel}`;
 
     return (
-      <Card key={s.id} padding={5} width="100%">
-        <VStack gap={3}>
-          <HStack hAlign="between" vAlign="start" gap={2}>
-            <HStack gap={1.5} wrap="wrap">
-              {official ? (
-                <Badge label={s.authority ? `Official · ${s.authority}` : "Official"} variant="blue" />
-              ) : (
-                <Badge label={`Student · ${kindLabel}`} />
-              )}
-              <Badge
-                label={internal ? `Internal · ${s.university}` : s.university ? `External · ${s.university}` : "External · Cross-campus"}
-                variant={internal ? "green" : undefined}
-              />
+      <Link href={`/spaces/${encodeURIComponent(s.id)}`} key={s.id} className="block">
+        <Card padding={5} width="100%">
+          <VStack gap={3}>
+            <HStack hAlign="between" vAlign="center" gap={2}>
+              <Badge label={typeLabel} variant={official ? "blue" : undefined} />
+              <HStack gap={1.5} vAlign="center">
+                <Users className="size-4 text-secondary" aria-hidden />
+                <Meta>
+                  {s.members} follower{s.members === 1 ? "" : "s"}
+                </Meta>
+              </HStack>
             </HStack>
-            {(s.role === "admin" || s.role === "moderator") && (
-              <Badge label={s.role === "admin" ? "Admin" : "Moderator"} variant="green" />
-            )}
-          </HStack>
-
-          <VStack gap={1}>
-            <Link
-              href={`/spaces/${encodeURIComponent(s.id)}`}
-              className="text-[16px] font-semibold leading-snug text-primary transition hover:text-accent-bg hover:underline"
-            >
+            <span className="text-[16px] font-semibold leading-snug text-primary">
               {s.name}
-            </Link>
-            <Text type="supporting" color="secondary">
-              {s.description || "No description yet."}
-            </Text>
+            </span>
           </VStack>
-
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <HStack gap={1.5} vAlign="center">
-              <Users className="size-4 text-secondary" aria-hidden />
-              <Meta>
-                {s.members} member{s.members === 1 ? "" : "s"}
-              </Meta>
-            </HStack>
-            <HStack gap={2}>
-              <Link href={`/spaces/${encodeURIComponent(s.id)}`} className="inline-flex">
-                <Button label="Open" size="sm" variant="secondary" icon={<ArrowUpRight className="size-3.5" />} />
-              </Link>
-              {mod && (
-                <Button
-                  label={s.pending ? `Manage · ${s.pending}` : "Manage"}
-                  size="sm"
-                  variant="secondary"
-                  icon={<Settings2 className="size-3.5" />}
-                  onClick={() => setManaging(s)}
-                />
-              )}
-              {s.status === "active" && !mod && (
-                <Button label="Joined" size="sm" variant="ghost" icon={<Check className="size-3.5" />} onClick={() => leave(s)} />
-              )}
-              {s.status === "pending" && (
-                <Button label="Requested · Cancel" size="sm" variant="ghost" onClick={() => leave(s)} />
-              )}
-              {!s.status && (
-                <Button label={official ? "Join" : "Request to join"} size="sm" variant="primary" onClick={() => ask(s)} />
-              )}
-            </HStack>
-          </HStack>
-        </VStack>
-      </Card>
+        </Card>
+      </Link>
     );
   };
 

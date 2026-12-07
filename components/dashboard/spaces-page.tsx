@@ -62,7 +62,7 @@ type Kind = SpacePostKind;
 export function SpacesPage() {
   const profile = useProfile();
   const showToast = useToast();
-  const [view, setView] = useState<"posts" | "discover">("posts");
+  const [view, setView] = useState<"posts" | "discover">("discover");
   const [source, setSource] = useState<SourceFilter>("All");
   const [kind, setKind] = useState<(typeof KINDS)[number]>("All");
   const [q, setQ] = useState("");
@@ -166,15 +166,15 @@ export function SpacesPage() {
 
         <TabList value={view} onChange={(v) => setView(v as "posts" | "discover")} hasDivider>
           <Tab
-            value="posts"
-            label="Feed & updates"
-            icon={<Megaphone className="size-4" />}
-            endContent={<Badge label={String(all.length)} />}
+            value="discover"
+            label="Spaces"
+            icon={<Compass className="size-4" />}
           />
           <Tab
-            value="discover"
-            label="Spaces directory"
-            icon={<Compass className="size-4" />}
+            value="posts"
+            label="All announcements"
+            icon={<Megaphone className="size-4" />}
+            endContent={<Badge label={String(all.length)} />}
           />
         </TabList>
 
