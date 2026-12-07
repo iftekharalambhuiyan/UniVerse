@@ -188,18 +188,18 @@ export function AppFrame({
   const { isDark, toggle } = useColorMode();
   const [peers] = usePeers();
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
-  const demoAuthed = useSyncExternalStore(
+  const clientSession = useSyncExternalStore(
     (cb) => {
       addEventListener("storage", cb);
       return () => removeEventListener("storage", cb);
     },
-    () => (isDemo ? hasDemoSession() : null),
+    () => (isDemo ? hasDemoSession() : Boolean(localStorage.getItem("universe:me"))),
     () => null,
   );
 
   useEffect(() => {
     if (isDemo) {
-      if (demoAuthed === false) router.replace("/auth/sign-in");
+      if (clientSession === false) router.replace("/auth/sign-in");
       return;
     }
     let live = true;
@@ -219,9 +219,9 @@ export function AppFrame({
     return () => {
       live = false;
     };
-  }, [router, demoAuthed]);
+  }, [router, clientSession]);
 
-  if (isDemo ? !demoAuthed : !apiAuthed) return null;
+  if (isDemo ? !clientSession : !clientSession && !apiAuthed) return null;
 
   const sideNav = (
     <SideNav

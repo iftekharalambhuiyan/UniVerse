@@ -2,9 +2,11 @@
 
 // Light/dark for the whole site. The choice (System, Light or Dark) is the "theme" preference from Settings;
 // the toggle flips between light and dark from whatever is showing now.
-import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import NextLink from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
+import { LinkProvider } from "@astryxdesign/core/Link";
 import { Theme } from "@astryxdesign/core/theme";
 import { themes, defaultThemeSlug } from "@/src/astryx-themes";
 import { useSettings } from "@/components/dashboard/settings-store";
@@ -15,6 +17,11 @@ const subscribeDevice = (onChange: () => void) => {
   mq.addEventListener("change", onChange);
   return () => mq.removeEventListener("change", onChange);
 };
+
+function AppLink({ to, ...rest }: ComponentProps<typeof NextLink> & { to?: string }) {
+  void to;
+  return <NextLink {...rest} />;
+}
 
 /** Root Theme in the mode the student chose */
 export function ThemeRoot({ children }: { children: ReactNode }) {
@@ -31,7 +38,7 @@ export function ThemeRoot({ children }: { children: ReactNode }) {
   }, [theme]);
   return (
     <Theme theme={themes[defaultThemeSlug]} mode={theme}>
-      {children}
+      <LinkProvider component={AppLink}>{children}</LinkProvider>
     </Theme>
   );
 }
