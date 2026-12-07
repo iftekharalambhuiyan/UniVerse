@@ -16,6 +16,7 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Chips, Empty, Meta, PostDialog, SearchBox, errorOf } from "@/components/dashboard/feature-ui";
 import { api } from "@/lib/api";
+import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { SPACE_KINDS, SPACE_SCOPES } from "@/lib/space-options";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -47,7 +48,7 @@ export function DiscoverSpaces({
 } = {}) {
   const profile = useProfile();
   const showToast = useToast();
-  const [apiSpaces, setApiSpaces] = useState<Space[] | null>(null);
+  const cachedSpaces = useCachedValue<Space[]>("spaces");
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [creatingInternal, setCreatingInternal] = useState(false);
@@ -63,30 +64,39 @@ export function DiscoverSpaces({
     () => null,
   );
 
-  const loadApi = useCallback(() => {
-    if (isDemo) return;
-    api<Space[]>(`/spaces?q=${encodeURIComponent(q)}`).then(setApiSpaces, fail);
-  }, [q, fail]);
+  const loadApi = useCallback(
+    (force = false) => {
+      if (isDemo) return;
+      fetchCached<Space[]>(
+        "spaces",
+        () => api<Space[]>("/spaces"),
+        force ? 0 : 20_000,
+      ).catch(fail);
+    },
+    [fail],
+  );
 
   useEffect(() => {
-    if (isDemo) return;
-    const t = setTimeout(loadApi, 250);
-    return () => clearTimeout(t);
+    if (!isDemo) loadApi();
   }, [loadApi]);
 
-  const spaces: Space[] | null = isDemo
+  const rawSpaces: Space[] | null = isDemo
     ? demoRaw === null
       ? null
-      : (JSON.parse(demoRaw) as Space[]).filter((s) => {
-          const needle = q.trim().toLowerCase();
-          return (
-            !needle ||
-            `${s.name} ${s.description} ${s.university ?? ""} ${s.authority ?? ""}`
-              .toLowerCase()
-              .includes(needle)
-          );
-        })
-    : apiSpaces;
+      : (JSON.parse(demoRaw) as Space[])
+    : cachedSpaces;
+
+  const spaces: Space[] | null = rawSpaces
+    ? rawSpaces.filter((s) => {
+        const needle = q.trim().toLowerCase();
+        return (
+          !needle ||
+          `${s.name} ${s.description} ${s.university ?? ""} ${s.authority ?? ""}`
+            .toLowerCase()
+            .includes(needle)
+        );
+      })
+    : null;
 
   const isInternal = (s: Space) =>
     Boolean(s.university && s.university.toLowerCase() === profile.university.toLowerCase());
@@ -209,7 +219,7 @@ export function DiscoverSpaces({
         onOpenChange={setCreating}
         onDone={() => {
           if (isDemo) dispatchEvent(new Event(DEMO_SPACES_EVENT));
-          else loadApi();
+          else loadApi(true);
         }}
         university={profile.university}
       />

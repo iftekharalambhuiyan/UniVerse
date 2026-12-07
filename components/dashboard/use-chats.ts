@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { students } from "@/components/dashboard/samples";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -140,7 +141,10 @@ function buildDemoChats(meUsername: string): Chat[] {
 /** Your conversations, refreshed every `every` ms while the tab is open. null until the first answer; `signedOut` on a 401 */
 export function useChats(every = 5000) {
   const profile = useProfile();
-  const [state, set] = useState<{ chats: Chat[] | null; signedOut: boolean }>({ chats: null, signedOut: false });
+  const [state, set] = useState<{ chats: Chat[] | null; signedOut: boolean }>(() => ({
+    chats: isDemo ? null : readCache<Chat[]>("chats"),
+    signedOut: false,
+  }));
   useEffect(() => {
     if (isDemo) {
       const sync = () => set({ chats: buildDemoChats(profile.username), signedOut: false });
@@ -165,7 +169,10 @@ export function useChats(every = 5000) {
     const load = () => {
       if (document.hidden) return;
       api<Chat[]>("/chats").then(
-        (chats) => live && set({ chats, signedOut: false }),
+        (chats) => {
+          writeCache("chats", chats);
+          if (live) set({ chats, signedOut: false });
+        },
         (e) => live && e.status === 401 && set({ chats: [], signedOut: true }),
       );
     };

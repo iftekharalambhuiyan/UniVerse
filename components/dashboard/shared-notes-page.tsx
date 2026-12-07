@@ -23,6 +23,7 @@ import {
   readDemoNotes,
 } from "@/components/dashboard/notes-demo";
 import { api } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl } from "@/lib/people";
 
@@ -43,8 +44,12 @@ const subscribeDemoNotes = (cb: () => void) => {
 export function SharedNotesPage() {
   const showToast = useToast();
   const [tab, setTab] = useState<"with" | "by">("with");
-  const [apiWithMe, setApiWithMe] = useState<WithMe[] | null>(null);
-  const [apiByMe, setApiByMe] = useState<ByMe[] | null>(null);
+  const [apiWithMe, setApiWithMe] = useState<WithMe[] | null>(() =>
+    isDemo ? null : readCache<WithMe[]>("notes:shared-with"),
+  );
+  const [apiByMe, setApiByMe] = useState<ByMe[] | null>(() =>
+    isDemo ? null : readCache<ByMe[]>("notes:shared-by"),
+  );
   const [tick, setTick] = useState(0);
   const [path, setPath] = useState<Crumb[]>([]); // the folders you opened, outermost first
   const [apiInside, setApiInside] = useState<Item[] | null>(null);
@@ -62,8 +67,14 @@ export function SharedNotesPage() {
 
   useEffect(() => {
     if (isDemo) return;
-    api<WithMe[]>("/notes/shared").then(setApiWithMe, fail);
-    api<ByMe[]>("/notes/shared?by=you").then(setApiByMe, fail);
+    api<WithMe[]>("/notes/shared").then((r) => {
+      writeCache("notes:shared-with", r);
+      setApiWithMe(r);
+    }, fail);
+    api<ByMe[]>("/notes/shared?by=you").then((r) => {
+      writeCache("notes:shared-by", r);
+      setApiByMe(r);
+    }, fail);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 

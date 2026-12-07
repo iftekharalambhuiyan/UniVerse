@@ -34,6 +34,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 
 /** Ends the session on the server. keepalive lets it finish even while the page navigates away. */
 export const signOut = () => {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("universe:signed-out"));
   if (API) fetch(`${API}/auth/sign-out`, { method: "POST", credentials: "include", keepalive: true }).catch(() => {});
 };
 

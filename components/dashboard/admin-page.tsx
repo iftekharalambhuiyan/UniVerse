@@ -40,6 +40,7 @@ import {
 } from "@/components/dashboard/spaces-store";
 import { lostFoundAll, productsAll, students } from "@/components/dashboard/samples";
 import { api } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 import {
@@ -105,8 +106,22 @@ export function AdminPage() {
   const [suspended, setSuspended] = useStored<string[]>("admin-suspended-v1", []);
   const [audit, setAudit] = useStored<AuditEntry[]>("admin-audit-v1", INITIAL_AUDIT);
   const [spaces, setSpaces] = useState<Space[]>(() => readDemoSpaces());
-  const [apiUsers, setApiUsers] = useState<AdminUser[] | null>(null);
-  const [byKind, setByKind] = useState<Record<string, number>>({});
+  const cachedAdmin = isDemo ? null : readCache<AdminApiResponse>("admin");
+  const [apiUsers, setApiUsers] = useState<AdminUser[] | null>(() =>
+    cachedAdmin
+      ? cachedAdmin.users.map((u) => ({
+          id: u.username,
+          username: u.username,
+          name: u.name,
+          university: u.university,
+          department: u.department,
+          year: u.year,
+          avatar: fileAvatarUrl(u.username, u.avatarV) ?? photoOf(u.name) ?? "",
+          suspended: u.suspended,
+        }))
+      : null,
+  );
+  const [byKind, setByKind] = useState<Record<string, number>>(() => cachedAdmin?.byKind ?? {});
   const [contentFilter, setContentFilter] =
     useState<(typeof CONTENT_FILTERS)[number]>("All");
   const [contentQ, setContentQ] = useState("");
@@ -118,6 +133,7 @@ export function AdminPage() {
     if (isDemo) return;
     api<AdminApiResponse>("/admin").then(
       (d) => {
+        writeCache("admin", d);
         setVerifications(d.verifications);
         setModItems(d.moderation);
         setAudit(d.audit);

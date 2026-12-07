@@ -44,11 +44,12 @@ import { ToastViewport } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
 import { Wordmark } from "@/components/landing/wordmark";
 import { clearProfile, hasDemoSession } from "@/components/dashboard/profile-store";
-import { api, signOut } from "@/lib/api";
+import { primeBootstrapCache } from "@/lib/api-cache";
+import { signOut } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { useColorMode } from "@/components/theme-mode";
 import { useStored } from "@/components/dashboard/local-store";
-import { clearMe, saveMe, type Me } from "@/components/dashboard/use-me";
+import { clearMe, refreshMe } from "@/components/dashboard/use-me";
 import { usePeers } from "@/components/dashboard/use-peers";
 
 /** The same icon in a colour of its own (the selected item keeps the plain icon, white on blue) */
@@ -235,11 +236,11 @@ export function AppFrame({
       return;
     }
     let live = true;
-    api<Me>("/me").then(
-      (m) => {
+    refreshMe().then(
+      () => {
         if (!live) return;
-        saveMe(m);
         setApiAuthed(true);
+        void primeBootstrapCache();
       },
       () => {
         if (!live) return;

@@ -47,6 +47,7 @@ import {
   type SpaceScope,
 } from "@/components/dashboard/spaces-store";
 import { api } from "@/lib/api";
+import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { SPACE_KINDS } from "@/lib/space-options";
@@ -75,7 +76,11 @@ type Member = {
 export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
   const profile = useProfile();
   const showToast = useToast();
-  const [apiSpace, setApiSpace] = useState<Space | null | undefined>(undefined);
+  const cachedSpaces = useCachedValue<Space[]>("spaces");
+  const apiSpace =
+    cachedSpaces === null
+      ? undefined
+      : (cachedSpaces.find((s) => s.id === spaceId) ?? null);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState<(typeof KINDS)[number]>("All");
   const [mine, setMine] = useStored<SpacePost[]>("spaces-mine", []);
@@ -91,16 +96,17 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
     () => null,
   );
 
-  const loadApiSpace = useCallback(() => {
-    if (isDemo) return;
-    api<Space[]>("/spaces").then(
-      (list) => setApiSpace(list.find((s) => s.id === spaceId) ?? null),
-      (e) => {
-        showToast({ body: (e as Error).message });
-        setApiSpace(null);
-      },
-    );
-  }, [spaceId, showToast]);
+  const loadApiSpace = useCallback(
+    (force = false) => {
+      if (isDemo) return;
+      fetchCached<Space[]>(
+        "spaces",
+        () => api<Space[]>("/spaces"),
+        force ? 0 : 20_000,
+      ).catch((e) => showToast({ body: (e as Error).message }));
+    },
+    [showToast],
+  );
 
   useEffect(() => {
     if (!isDemo) loadApiSpace();
@@ -127,7 +133,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
     api(`/spaces/${s.id}/join`, { method: "POST" }).then(
       () => {
         showToast({ body: `Request sent to ${s.name}.` });
-        loadApiSpace();
+        loadApiSpace(true);
       },
       (e) => showToast({ body: (e as Error).message }),
     );
@@ -149,7 +155,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
       dispatchEvent(new Event(DEMO_SPACES_EVENT));
       return;
     }
-    api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(loadApiSpace, (e) =>
+    api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(() => loadApiSpace(true), (e) =>
       showToast({ body: (e as Error).message }),
     );
   };
@@ -464,7 +470,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           showToast({ body: `Posted to ${space.name}.` });
         }}
       />
-      {managing && <ManageDialog space={space} onClose={() => (setManaging(false), loadApiSpace())} />}
+      {managing && <ManageDialog space={space} onClose={() => (setManaging(false), loadApiSpace(true))} />}
     </FeaturePage>
   );
 }

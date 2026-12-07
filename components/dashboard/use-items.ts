@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useToast } from "@astryxdesign/core/Toast";
 import { api } from "@/lib/api";
+import { fetchCached, readCache, useCachedValue, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 
 export type ApiItemRow<T extends Record<string, unknown>> = {
@@ -37,22 +38,37 @@ function normalizeRow<T extends Record<string, unknown>>(row: ApiItemRow<T>): No
   };
 }
 
-/** Shared hook for PostgreSQL-backed feature lists (`/api/items/[kind]`) when the API is connected. */
+/** Shared hook for PostgreSQL-backed feature lists (`/api/items/[kind]`) backed by instant SWR cache. */
 export function useItemKind<T extends Record<string, unknown>>(kind: string) {
   const showToast = useToast();
-  const [rows, setRows] = useState<NormalizedItem<T>[] | null>(null);
+  const cacheKey = `items:${kind}`;
+  const rawRows = useCachedValue<ApiItemRow<T>[]>(cacheKey);
 
-  const reload = useCallback(() => {
-    if (isDemo) return;
-    api<ApiItemRow<T>[]>(`/items/${kind}`).then(
-      (list) => setRows(list.map(normalizeRow)),
-      () => {},
-    );
-  }, [kind]);
+  const reload = useCallback(
+    (force = false) => {
+      if (isDemo) return;
+      fetchCached<ApiItemRow<T>[]>(
+        cacheKey,
+        () => api<ApiItemRow<T>[]>(`/items/${kind}`),
+        force ? 0 : 20_000,
+      ).catch(() => {});
+    },
+    [kind, cacheKey],
+  );
 
   useEffect(() => {
     if (!isDemo) reload();
   }, [reload]);
+
+  const rows = useMemo(
+    () => (rawRows ? rawRows.map(normalizeRow) : null),
+    [rawRows],
+  );
+
+  const updateList = (updater: (cur: ApiItemRow<T>[]) => ApiItemRow<T>[]) => {
+    const cur = readCache<ApiItemRow<T>[]>(cacheKey) ?? [];
+    writeCache(cacheKey, updater(cur));
+  };
 
   const create = async (data: T) => {
     try {
@@ -60,9 +76,8 @@ export function useItemKind<T extends Record<string, unknown>>(kind: string) {
         method: "POST",
         body: { data },
       });
-      const item = normalizeRow(created);
-      setRows((prev) => [item, ...(prev ?? [])]);
-      return item;
+      updateList((prev) => [created, ...prev]);
+      return normalizeRow(created);
     } catch (e) {
       showToast({ body: (e as Error).message });
       return null;
@@ -72,8 +87,8 @@ export function useItemKind<T extends Record<string, unknown>>(kind: string) {
   const patch = async (id: string, data: Partial<T>) => {
     try {
       await api(`/items/${kind}/${id}`, { method: "PATCH", body: { data } });
-      setRows((prev) =>
-        prev ? prev.map((x) => (x.id === id ? { ...x, ...data } : x)) : prev,
+      updateList((prev) =>
+        prev.map((x) => (x.id === id ? { ...x, data: { ...x.data, ...data } } : x)),
       );
       return true;
     } catch (e) {
@@ -85,7 +100,7 @@ export function useItemKind<T extends Record<string, unknown>>(kind: string) {
   const remove = async (id: string) => {
     try {
       await api(`/items/${kind}/${id}`, { method: "DELETE" });
-      setRows((prev) => (prev ? prev.filter((x) => x.id !== id) : prev));
+      updateList((prev) => prev.filter((x) => x.id !== id));
       return true;
     } catch (e) {
       showToast({ body: (e as Error).message });
@@ -94,19 +109,17 @@ export function useItemKind<T extends Record<string, unknown>>(kind: string) {
   };
 
   const setResponded = (id: string, type: string, add: boolean) => {
-    setRows((prev) =>
-      prev
-        ? prev.map((x) =>
-            x.id === id
-              ? {
-                  ...x,
-                  _responded: add
-                    ? Array.from(new Set([...x._responded, type]))
-                    : x._responded.filter((t) => t !== type),
-                }
-              : x,
-          )
-        : prev,
+    updateList((prev) =>
+      prev.map((x) =>
+        x.id === id
+          ? {
+              ...x,
+              responded: add
+                ? Array.from(new Set([...(x.responded ?? []), type]))
+                : (x.responded ?? []).filter((t) => t !== type),
+            }
+          : x,
+      ),
     );
   };
 

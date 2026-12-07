@@ -29,6 +29,7 @@ import { students, type Student } from "@/components/dashboard/samples";
 import { resolveDemoStudent, usePeers } from "@/components/dashboard/use-peers";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { api } from "@/lib/api";
+import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 
@@ -82,7 +83,7 @@ export function PeersPage() {
   const router = useRouter();
   const profile = useProfile();
   const [peers, setPeers] = usePeers();
-  const [apiPeers, setApiPeers] = useState<Student[] | null>(null);
+  const cachedApiPeers = useCachedValue<ApiPeer[]>("peers");
   const [tab, setTab] = useState<"discover" | "requests" | "connections">(
     "discover",
   );
@@ -94,10 +95,13 @@ export function PeersPage() {
 
   useEffect(() => {
     if (isDemo) return;
-    api<ApiPeer[]>("/peers").then(
-      (rows) =>
-        setApiPeers(
-          rows.map((r) => {
+    fetchCached<ApiPeer[]>("peers", () => api<ApiPeer[]>("/peers"), 20_000).catch(() => {});
+  }, []);
+
+  const apiPeers = useMemo<Student[] | null>(
+    () =>
+      cachedApiPeers
+        ? cachedApiPeers.map((r) => {
             const lf = Array.isArray(r.lookingFor)
               ? r.lookingFor[0]
               : typeof r.lookingFor === "string"
@@ -116,11 +120,10 @@ export function PeersPage() {
               bio: r.bio || sampleMatch?.bio || "",
               avatar: fileAvatarUrl(r.username, r.avatarV) ?? photoOf(r.name) ?? "",
             };
-          }),
-        ),
-      () => {},
-    );
-  }, []);
+          })
+        : null,
+    [cachedApiPeers],
+  );
 
   const catalog = useMemo(() => (isDemo ? students : (apiPeers ?? [])), [apiPeers]);
   const dynTopSkills = useMemo(() => {

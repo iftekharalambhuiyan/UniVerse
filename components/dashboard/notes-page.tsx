@@ -27,6 +27,7 @@ import {
   type DemoNode,
 } from "@/components/dashboard/notes-demo";
 import { api, apiUpload } from "@/lib/api";
+import { readCache, useCachedValue, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl } from "@/lib/people";
 
@@ -45,10 +46,14 @@ const subscribeDemoNotes = (cb: () => void) => {
 
 export function NotesPage() {
   const showToast = useToast();
-  const [apiSpaces, setApiSpaces] = useState<Workspace[] | null>(null);
-  const [pickedWsId, setPickedWsId] = useState<string | null>(null);
+  const cachedWorkspaces = isDemo ? null : readCache<Workspace[]>("notes:workspaces");
+  const [apiSpaces, setApiSpaces] = useState<Workspace[] | null>(() => cachedWorkspaces);
+  const [pickedWsId, setPickedWsId] = useState<string | null>(() => cachedWorkspaces?.[0]?.id ?? null);
   const [path, setPath] = useState<Crumb[]>([]); // the folders you are inside, outermost first
-  const [apiItems, setApiItems] = useState<Item[] | null>(null);
+  const [apiItems, setApiItems] = useState<Item[] | null>(() => {
+    const firstId = cachedWorkspaces?.[0]?.id;
+    return firstId ? readCache<Item[]>(`notes:items:${firstId}:root`) : null;
+  });
   const [tick, setTick] = useState(0); // bump to reload the list
   const [naming, setNaming] = useState<"workspace" | "folder" | null>(null);
   const [renaming, setRenaming] = useState<Item | null>(null);
@@ -71,6 +76,7 @@ export function NotesPage() {
   useEffect(() => {
     if (isDemo) return;
     api<Workspace[]>("/notes").then((w) => {
+      writeCache("notes:workspaces", w);
       setApiSpaces(w);
       setPickedWsId((cur) => cur ?? w[0]?.id ?? null);
     }, fail);
@@ -79,12 +85,18 @@ export function NotesPage() {
 
   const spaces = isDemo ? (demoStore?.workspaces ?? null) : apiSpaces;
   const wsId = pickedWsId ?? spaces?.[0]?.id ?? null;
+  const activeItemKey = !isDemo && wsId ? `notes:items:${wsId}:${folder ?? "root"}` : "__noop__";
+  const cachedFolderItems = useCachedValue<Item[]>(activeItemKey);
 
   useEffect(() => {
     if (isDemo || !wsId) return;
+    const itemKey = `notes:items:${wsId}:${folder ?? "root"}`;
     let live = true;
     api<{ items: Item[] }>(folder ? `/notes/nodes/${folder}` : `/notes/${wsId}`).then(
-      (r) => live && setApiItems(r.items),
+      (r) => {
+        writeCache(itemKey, r.items);
+        if (live) setApiItems(r.items);
+      },
       fail,
     );
     return () => {
@@ -97,7 +109,7 @@ export function NotesPage() {
     ? demoStore && wsId
       ? demoStore.nodes.filter((n) => n.wsId === wsId && n.parent === folder)
       : null
-    : apiItems;
+    : (cachedFolderItems ?? apiItems);
   const setSpaces = setApiSpaces;
   const setWsId = setPickedWsId;
   const setItems = setApiItems;

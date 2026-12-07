@@ -14,6 +14,7 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { FeaturePage } from "@/components/dashboard/feature-ui";
 import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 import { api, apiUpload } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { REACTIONS } from "@/lib/feed-options";
 
@@ -135,8 +136,9 @@ const subscribeDemoPosts = (cb: () => void) => {
 export function FeedPage() {
   const showToast = useToast();
   const me = useMe();
-  const [apiPosts, setApiPosts] = useState<Post[] | null>(null);
-  const [next, setNext] = useState<string | null>(null); // cursor for the next page; null = no more
+  const initialFeed = isDemo ? null : readCache<{ posts: Post[]; next: string | null }>("feed");
+  const [apiPosts, setApiPosts] = useState<Post[] | null>(() => initialFeed?.posts ?? null);
+  const [next, setNext] = useState<string | null>(() => initialFeed?.next ?? null); // cursor for the next page; null = no more
   const [loading, setLoading] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
@@ -168,6 +170,7 @@ export function FeedPage() {
       setLoading(true);
       api<{ posts: Post[]; next: string | null }>(`/feed${cursor ? `?before=${cursor}` : ""}`)
         .then((r) => {
+          if (!cursor) writeCache("feed", r);
           setApiPosts((p) => [...(cursor ? (p ?? []) : []), ...r.posts]);
           setNext(r.next);
         }, fail)

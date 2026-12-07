@@ -268,9 +268,14 @@ const toPerson = (p: ApiPerson): Person => ({
 });
 
 let inflight: Promise<void> | null = null;
-const refreshPeers = () =>
-  (inflight ??= api<{ [K in keyof PeopleLists]: ApiPerson[] }>("/connections")
+let peersFetchedAt = 0;
+const refreshPeers = (force = false) => {
+  if (!force && people && Date.now() - peersFetchedAt < 20_000) {
+    return Promise.resolve();
+  }
+  return (inflight ??= api<{ [K in keyof PeopleLists]: ApiPerson[] }>("/connections")
     .then((d) => {
+      peersFetchedAt = Date.now();
       people = {
         connections: d.connections.map(toPerson),
         incoming: d.incoming.map(toPerson),
@@ -289,6 +294,7 @@ const refreshPeers = () =>
     .finally(() => {
       inflight = null;
     }));
+};
 
 const post = (id: string) =>
   api("/connections", { method: "POST", body: { username: usernameOf(id) } });
@@ -319,7 +325,7 @@ function setServer(next: Peers | ((p: Peers) => Peers)) {
   cur.connections
     .filter((id) => !nxt.connections.includes(id))
     .forEach((id) => calls.push(del(usernameOf(id))));
-  Promise.allSettled(calls).then(refreshPeers);
+  Promise.allSettled(calls).then(() => refreshPeers(true));
 }
 
 /** Drop-in for useStored("peers", initialPeers) */
@@ -404,5 +410,5 @@ export async function removeConnection(
     return;
   }
   await del(username).catch(() => {});
-  await refreshPeers();
+  await refreshPeers(true);
 }
