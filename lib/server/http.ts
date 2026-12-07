@@ -22,6 +22,8 @@ export const route =
       const out = await fn(...a);
       return out instanceof Response ? out : Response.json(out ?? { ok: true });
     } catch (e) {
+      const digest = (e as { digest?: string } | null)?.digest;
+      if (typeof digest === "string" && digest.startsWith("NEXT_")) throw e;
       if (e instanceof ApiError) return Response.json({ detail: e.message }, { status: e.status });
       console.error(e);
       return Response.json({ detail: "Something went wrong. Try again." }, { status: 500 });
