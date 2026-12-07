@@ -19,18 +19,72 @@ import { Chips, Empty, Meta, PostDialog, SearchBox, errorOf } from "@/components
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { SPACE_KINDS, SPACE_SCOPES } from "@/lib/space-options";
+import { useProfile } from "@/components/dashboard/profile-store";
 
 type Space = {
   id: string; name: string; description: string; kind: string; scope: string; university: string | null;
+  official?: boolean;
   role: "admin" | "moderator" | "member" | null; status: "pending" | "active" | null; members: number; pending: number | null;
 };
 type Member = { username: string; name: string; university: string; avatarV: string | null; role: string; status: string };
 
-const FILTERS = ["All", "My university", "Cross-university", "Joined"] as const;
+const FILTERS = ["All", "Internal", "External", "Joined"] as const;
 const photo = (m: Member) => (m.avatarV ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(m.username)}/avatar?v=${m.avatarV}` : undefined);
 
-const DEMO_SPACES_KEY = "universe:demo-spaces-v1";
+const DEMO_SPACES_KEY = "universe:demo-spaces-v2";
 const INITIAL_DEMO_SPACES: Space[] = [
+  {
+    id: "ds-off-1",
+    name: "BUET Registrar & Academic Office",
+    description: "Official academic calendars, registration windows, exam schedules, and fee notices.",
+    kind: "official",
+    scope: "university",
+    university: "BUET",
+    official: true,
+    role: "member",
+    status: "active",
+    members: 1420,
+    pending: null,
+  },
+  {
+    id: "ds-off-2",
+    name: "BUET CSE Department",
+    description: "Departmental notices, lab schedules, thesis deadlines, and faculty announcements.",
+    kind: "official",
+    scope: "university",
+    university: "BUET",
+    official: true,
+    role: "member",
+    status: "active",
+    members: 640,
+    pending: null,
+  },
+  {
+    id: "ds-off-3",
+    name: "University of Dhaka Academic Portal",
+    description: "Official notices, seminar schedules, and central library updates from DU.",
+    kind: "official",
+    scope: "university",
+    university: "DU",
+    official: true,
+    role: null,
+    status: null,
+    members: 2150,
+    pending: null,
+  },
+  {
+    id: "ds-off-4",
+    name: "Bangladesh Inter-University Olympiad Board",
+    description: "Official national contest circulars, ICPC/NCPC qualifiers, and inter-campus schedules.",
+    kind: "official",
+    scope: "cross",
+    university: null,
+    official: true,
+    role: null,
+    status: null,
+    members: 980,
+    pending: null,
+  },
   {
     id: "ds1",
     name: "BUET Robotics Society",
@@ -38,6 +92,7 @@ const INITIAL_DEMO_SPACES: Space[] = [
     kind: "club",
     scope: "university",
     university: "BUET",
+    official: false,
     role: "member",
     status: "active",
     members: 184,
@@ -50,6 +105,7 @@ const INITIAL_DEMO_SPACES: Space[] = [
     kind: "study",
     scope: "cross",
     university: null,
+    official: false,
     role: null,
     status: null,
     members: 412,
@@ -62,6 +118,7 @@ const INITIAL_DEMO_SPACES: Space[] = [
     kind: "academic",
     scope: "university",
     university: "DU",
+    official: false,
     role: null,
     status: null,
     members: 96,
@@ -74,6 +131,7 @@ const INITIAL_DEMO_SPACES: Space[] = [
     kind: "interest",
     scope: "cross",
     university: null,
+    official: false,
     role: null,
     status: null,
     members: 238,
@@ -96,6 +154,7 @@ const writeDemoSpaces = (next: Space[]) => {
 };
 
 export function DiscoverSpaces() {
+  const profile = useProfile();
   const showToast = useToast();
   const [spaces, setSpaces] = useState<Space[] | null>(null);
   const [q, setQ] = useState("");
@@ -123,7 +182,19 @@ export function DiscoverSpaces() {
     return () => clearTimeout(t);
   }, [load]);
 
-  const shown = (spaces ?? []).filter((s) => filter === "All" || (filter === "Joined" ? s.status === "active" : filter === "Cross-university" ? s.scope === "cross" : s.scope === "university"));
+  const isInternal = (s: Space) =>
+    Boolean(s.university && s.university.toLowerCase() === profile.university.toLowerCase());
+  const isOfficial = (s: Space) => Boolean(s.official || s.kind === "official");
+
+  const shown = (spaces ?? []).filter(
+    (s) =>
+      filter === "All" ||
+      (filter === "Joined"
+        ? s.status === "active"
+        : filter === "Internal"
+          ? isInternal(s)
+          : !isInternal(s)),
+  );
   const ask = (s: Space) => {
     if (isDemo) {
       const next = readDemoSpaces().map((x) =>
@@ -148,6 +219,83 @@ export function DiscoverSpaces() {
     api(`/spaces/${s.id}/join`, { method: "DELETE" }).then(load, fail);
   };
 
+  const renderCard = (s: Space) => {
+    const mod = s.role === "admin" || s.role === "moderator";
+    return (
+      <Card key={s.id} padding={5} width="100%">
+        <VStack gap={3}>
+          <HStack gap={1.5} wrap="wrap">
+            {isOfficial(s) && <Badge label="Official" variant="blue" />}
+            <Badge label={SPACE_KINDS.find((k) => k.value === s.kind)?.label ?? (s.kind === "official" ? "Official" : s.kind)} />
+            <Badge
+              label={isInternal(s) ? `Internal · ${s.university}` : s.university ? `External · ${s.university}` : "External · Cross-university"}
+              variant={isInternal(s) ? "green" : undefined}
+            />
+            {s.role === "admin" && <Badge label="Admin" variant="green" />}
+            {s.role === "moderator" && <Badge label="Moderator" variant="green" />}
+          </HStack>
+          <span className="text-[17px] font-semibold leading-snug text-primary">{s.name}</span>
+          <Text type="supporting" color="secondary">{s.description || "No description yet."}</Text>
+          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+            <HStack gap={1.5} vAlign="center"><Users className="size-4 text-secondary" aria-hidden /><Meta>{s.members} member{s.members === 1 ? "" : "s"}</Meta></HStack>
+            <HStack gap={2}>
+              {mod && <Button label={s.pending ? `Manage · ${s.pending} request${s.pending === 1 ? "" : "s"}` : "Manage"} size="sm" variant="secondary" icon={<Settings2 className="size-3.5" />} onClick={() => setManaging(s)} />}
+              {s.status === "active" && !mod && <Button label="Joined" size="sm" variant="ghost" icon={<Check className="size-3.5" />} onClick={() => leave(s)} />}
+              {s.status === "pending" && <Button label="Requested · Cancel" size="sm" variant="ghost" onClick={() => leave(s)} />}
+              {!s.status && <Button label="Request to join" size="sm" variant="primary" onClick={() => ask(s)} />}
+            </HStack>
+          </HStack>
+        </VStack>
+      </Card>
+    );
+  };
+
+  const renderGroup = (title: string, list: Space[]) => {
+    const internal = list.filter(isInternal);
+    const external = list.filter((s) => !isInternal(s));
+    return (
+      <section className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between border-b border-border pb-2">
+          <h2 className="text-[18px] font-semibold text-primary">{title}</h2>
+          <Meta>{list.length} {list.length === 1 ? "space" : "spaces"}</Meta>
+        </div>
+        {list.length === 0 ? (
+          <Meta>No spaces in this section.</Meta>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {(filter === "All" || filter === "Joined" || filter === "Internal") && (
+              <div className="flex flex-col gap-3">
+                <span className="text-[13px] font-semibold tracking-wide text-secondary uppercase">
+                  Internal ({profile.university}) · {internal.length}
+                </span>
+                {internal.length ? (
+                  <div className="grid gap-4 md:grid-cols-2">{internal.map(renderCard)}</div>
+                ) : (
+                  <Meta>No internal spaces for {profile.university} yet.</Meta>
+                )}
+              </div>
+            )}
+            {(filter === "All" || filter === "Joined" || filter === "External") && (
+              <div className="flex flex-col gap-3">
+                <span className="text-[13px] font-semibold tracking-wide text-secondary uppercase">
+                  External (Other campuses) · {external.length}
+                </span>
+                {external.length ? (
+                  <div className="grid gap-4 md:grid-cols-2">{external.map(renderCard)}</div>
+                ) : (
+                  <Meta>No external spaces match.</Meta>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    );
+  };
+
+  const officialList = shown.filter(isOfficial);
+  const unofficialList = shown.filter((s) => !isOfficial(s));
+
   return (
     <VStack gap={4}>
       <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
@@ -158,34 +306,10 @@ export function DiscoverSpaces() {
       {spaces === null ? null : shown.length === 0 ? (
         <Empty title="No spaces found" body="Try another search, or create the first one." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {shown.map((s) => {
-            const mod = s.role === "admin" || s.role === "moderator";
-            return (
-              <Card key={s.id} padding={5} width="100%">
-                <VStack gap={3}>
-                  <HStack gap={1.5} wrap="wrap">
-                    <Badge label={SPACE_KINDS.find((k) => k.value === s.kind)?.label ?? s.kind} />
-                    <Badge label={s.scope === "cross" ? "Cross-university" : (s.university ?? "")} variant={s.scope === "cross" ? "blue" : undefined} />
-                    {s.role === "admin" && <Badge label="Admin" variant="green" />}
-                    {s.role === "moderator" && <Badge label="Moderator" variant="green" />}
-                  </HStack>
-                  <span className="text-[17px] font-semibold leading-snug text-primary">{s.name}</span>
-                  <Text type="supporting" color="secondary">{s.description || "No description yet."}</Text>
-                  <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                    <HStack gap={1.5} vAlign="center"><Users className="size-4 text-secondary" aria-hidden /><Meta>{s.members} member{s.members === 1 ? "" : "s"}</Meta></HStack>
-                    <HStack gap={2}>
-                      {mod && <Button label={s.pending ? `Manage · ${s.pending} request${s.pending === 1 ? "" : "s"}` : "Manage"} size="sm" variant="secondary" icon={<Settings2 className="size-3.5" />} onClick={() => setManaging(s)} />}
-                      {s.status === "active" && !mod && <Button label="Joined" size="sm" variant="ghost" icon={<Check className="size-3.5" />} onClick={() => leave(s)} />}
-                      {s.status === "pending" && <Button label="Requested · Cancel" size="sm" variant="ghost" onClick={() => leave(s)} />}
-                      {!s.status && <Button label="Request to join" size="sm" variant="primary" onClick={() => ask(s)} />}
-                    </HStack>
-                  </HStack>
-                </VStack>
-              </Card>
-            );
-          })}
-        </div>
+        <VStack gap={6}>
+          {renderGroup("Official Spaces", officialList)}
+          {renderGroup("Unofficial Spaces", unofficialList)}
+        </VStack>
       )}
       <CreateDialog open={creating} onOpenChange={setCreating} onDone={load} />
       {managing && <ManageDialog space={managing} onClose={() => (setManaging(null), load())} />}
