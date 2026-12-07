@@ -2,8 +2,11 @@ import type { ReactNode } from "react";
 import {
   Briefcase,
   Bus,
+  CalendarDays,
   Home,
   MessagesSquare,
+  NotebookPen,
+  PackageSearch,
   ShoppingBag,
   Users,
   type LucideIcon,
@@ -46,6 +49,21 @@ const features: Feature[] = [
     icon: Briefcase,
     name: "Job Board",
     does: "Browse full-time, part-time and remote roles from verified employers, and apply with your student profile.",
+  },
+  {
+    icon: PackageSearch,
+    name: "Lost & Found",
+    does: "Post lost or found items on your campus. Claimers describe the item first so it goes back to the real owner.",
+  },
+  {
+    icon: NotebookPen,
+    name: "Notes & Sharing",
+    does: "Organize course notes and PDFs in workspaces, and share folders or notes directly with your connections.",
+  },
+  {
+    icon: CalendarDays,
+    name: "My Routine",
+    does: "Track your weekly class schedule and see which of your friends are in class or free on campus right now.",
   },
 ];
 

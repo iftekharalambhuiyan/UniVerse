@@ -102,6 +102,13 @@ export function MarketplacePage() {
   const [selling, setSelling] = useState(false);
   const myIds = new Set(mine.map((m) => m.id));
 
+  const messageSeller = (p: Product) => {
+    const about = `Hi ${p.by.split(" ")[0]}, I'm interested in your "${p.title}" (${p.category} · ${p.condition} · ${taka(p.price)}${p.negotiable ? ", negotiable" : ""}). Is it still available?`;
+    router.push(
+      `/chat?with=${encodeURIComponent(usernameOf(p.by))}&about=${encodeURIComponent(about)}`,
+    );
+  };
+
   const all = [...mine, ...productsAll];
   const search = all.filter(
     (p) =>
@@ -181,32 +188,46 @@ export function MarketplacePage() {
           <>
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
               {pages.page.map((p) => (
-                <button
+                <div
                   key={p.id}
-                  type="button"
-                  onClick={() => setOpen(p)}
-                  className="group flex flex-col gap-3 rounded-[var(--radius-card,1rem)] border border-border bg-surface p-3 text-left transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-accent-bg/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="group flex flex-col justify-between gap-3 rounded-[var(--radius-card,1rem)] border border-border bg-surface p-3 text-left transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-accent-bg/40"
                 >
-                  <Tile category={p.category} src={p.image} alt={p.title} />
-                  <span className="flex flex-col gap-1 px-1 pb-1">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-[17px] font-semibold text-primary">
-                        {taka(p.price)}
+                  <button
+                    type="button"
+                    onClick={() => setOpen(p)}
+                    className="flex flex-col gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <Tile category={p.category} src={p.image} alt={p.title} />
+                    <span className="flex flex-col gap-1 px-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-[17px] font-semibold text-primary">
+                          {taka(p.price)}
+                        </span>
+                        {myIds.has(p.id) ? (
+                          <Badge label="Yours" variant="green" />
+                        ) : (
+                          <Badge label={p.condition} />
+                        )}
                       </span>
-                      {myIds.has(p.id) ? (
-                        <Badge label="Yours" variant="green" />
-                      ) : (
-                        <Badge label={p.condition} />
-                      )}
+                      <span className="line-clamp-2 text-[14px] leading-snug text-primary">
+                        {p.title}
+                      </span>
+                      <span className="text-[12px] text-secondary">
+                        {p.university} · {ago(p.posted)}
+                      </span>
                     </span>
-                    <span className="line-clamp-2 text-[14px] leading-snug text-primary">
-                      {p.title}
-                    </span>
-                    <span className="text-[12px] text-secondary">
-                      {p.university} · {ago(p.posted)}
-                    </span>
-                  </span>
-                </button>
+                  </button>
+                  {!myIds.has(p.id) && (
+                    <div className="px-1 pt-0.5">
+                      <Button
+                        label="Message seller"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => messageSeller(p)}
+                      />
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
             {pages.pager}
@@ -270,11 +291,7 @@ export function MarketplacePage() {
                   <Button
                     label="Message seller"
                     variant="primary"
-                    onClick={() => {
-                      // Opens a chat with the seller; the first message about this item is already written, ready to send
-                      const about = `Hi ${open.by.split(" ")[0]}, I'm interested in your "${open.title}" (${open.category} · ${open.condition} · ${taka(open.price)}${open.negotiable ? ", negotiable" : ""}). Is it still available?`;
-                      router.push(`/chat?with=${encodeURIComponent(usernameOf(open.by))}&about=${encodeURIComponent(about)}`);
-                    }}
+                    onClick={() => messageSeller(open)}
                   />
                 )}
               </HStack>
