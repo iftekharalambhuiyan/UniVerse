@@ -2,7 +2,8 @@
 
 // The signed-in frame shared by the dashboard and settings: Astryx AppShell + SideNav, toasts,
 // and the light/dark switch.
-import { forwardRef, type ReactNode } from "react";
+import { forwardRef, useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import {
   BedDouble,
   Briefcase,
@@ -37,11 +38,12 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { ToastViewport } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
 import { Wordmark } from "@/components/landing/wordmark";
-import { clearProfile } from "@/components/dashboard/profile-store";
-import { signOut } from "@/lib/api";
+import { clearProfile, hasDemoSession } from "@/components/dashboard/profile-store";
+import { api, signOut } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
 import { useColorMode } from "@/components/theme-mode";
 import { useStored } from "@/components/dashboard/local-store";
-import { clearMe } from "@/components/dashboard/use-me";
+import { clearMe, saveMe, type Me } from "@/components/dashboard/use-me";
 import { usePeers } from "@/components/dashboard/use-peers";
 
 /** The same icon in a colour of its own (the selected item keeps the plain icon, white on blue) */
@@ -178,9 +180,41 @@ export function AppFrame({
   onDashboard?: boolean;
   children: ReactNode;
 }) {
+  const router = useRouter();
+  const [authed, setAuthed] = useState(false);
   const { isDark, toggle } = useColorMode();
   const [peers] = usePeers();
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
+
+  useEffect(() => {
+    if (isDemo) {
+      if (hasDemoSession()) {
+        setAuthed(true);
+      } else {
+        router.replace("/auth/sign-in");
+      }
+      return;
+    }
+    let live = true;
+    api<Me>("/me").then(
+      (m) => {
+        if (!live) return;
+        saveMe(m);
+        setAuthed(true);
+      },
+      () => {
+        if (!live) return;
+        clearMe();
+        clearProfile();
+        router.replace("/auth/sign-in");
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [router]);
+
+  if (!authed) return null;
 
   const sideNav = (
     <SideNav

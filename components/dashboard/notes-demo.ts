@@ -6,6 +6,7 @@ export type DemoNode = Item & {
   wsId: string;
   parent: string | null;
   body?: string;
+  fileData?: string;
   sharedWith?: string[];
 };
 

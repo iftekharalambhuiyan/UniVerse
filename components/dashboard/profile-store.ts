@@ -41,6 +41,10 @@ const read = () => {
   }
 };
 
+export function hasDemoSession(): boolean {
+  return Boolean(read());
+}
+
 /** Who you are: the signed-in account (what Settings edits) when there is one, else the profile saved at sign-up, else the sample */
 export function useProfile(): DemoProfile {
   const raw = useSyncExternalStore(subscribe, read, () => null);

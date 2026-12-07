@@ -2,7 +2,7 @@
 
 // Shared Notes, in two tabs: what your connections shared with you (read-only), and what you shared (with who, and change it).
 import { useEffect, useState } from "react";
-import { ChevronRight, Share2 } from "lucide-react";
+import { ChevronRight, Download, Share2 } from "lucide-react";
 import { HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -12,6 +12,12 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage } from "@/components/dashboard/feature-ui";
 import { ShareDialog } from "@/components/dashboard/notes-page";
 import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import {
+  dataUrlToBytes,
+  downloadFolderAsZip,
+  downloadNoteAsMd,
+  downloadPdfBytes,
+} from "@/components/dashboard/notes-download";
 import {
   DEMO_SHARED_WITH_ME,
   demoConnections,
@@ -77,6 +83,58 @@ export function SharedNotesPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder]);
+
+  const loadNoteBody = async (it: Item): Promise<string> => {
+    if (isDemo) {
+      const fromWithMe = DEMO_SHARED_WITH_ME.find((x) => x.id === it.id);
+      const fromMine = readDemoNotes().nodes.find((x) => x.id === it.id);
+      return fromWithMe?.body ?? fromMine?.body ?? "";
+    }
+    const n = await api<{ body: string }>(`/notes/nodes/${it.id}`);
+    return n.body;
+  };
+
+  const fetchPdfBytes = async (it: Item): Promise<Uint8Array | null> => {
+    if (isDemo) {
+      const found = readDemoNotes().nodes.find((n) => n.id === it.id);
+      return found?.fileData ? dataUrlToBytes(found.fileData) : null;
+    }
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/notes/nodes/${it.id}/file`, {
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error("Failed to download PDF.");
+    return new Uint8Array(await res.arrayBuffer());
+  };
+
+  const downloadItem = async (it: Item) => {
+    try {
+      if (it.kind === "folder") {
+        await downloadFolderAsZip(
+          it,
+          async (folderId) => {
+            if (isDemo) return readDemoNotes().nodes.filter((n) => n.parent === folderId);
+            const r = await api<{ items: Item[] }>(`/notes/nodes/${folderId}`);
+            return r.items;
+          },
+          loadNoteBody,
+          fetchPdfBytes,
+        );
+        showToast({ body: `Downloaded ${it.name}.zip` });
+      } else if (it.kind === "note") {
+        const body = await loadNoteBody(it);
+        downloadNoteAsMd(it.name, body);
+      } else {
+        const bytes = await fetchPdfBytes(it);
+        if (!bytes) {
+          showToast({ body: "Upload this PDF in My Notes to download it in demo mode." });
+          return;
+        }
+        await downloadPdfBytes(it.name, bytes);
+      }
+    } catch (e) {
+      fail(e);
+    }
+  };
 
   const open = (it: Item) => {
     if (it.kind === "folder") {
@@ -158,14 +216,42 @@ export function SharedNotesPage() {
                         </HStack>
                       ) : null
                     }
-                    actions={b && <Button label={`Change who ${it.name} is shared with`} isIconOnly size="sm" variant="ghost" icon={<Share2 className="size-4" />} onClick={() => setSharing(it)} />}
+                    actions={
+                      <HStack gap={1}>
+                        <Button
+                          label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : "Markdown"}`}
+                          isIconOnly
+                          size="sm"
+                          variant="ghost"
+                          icon={<Download className="size-4" />}
+                          onClick={() => downloadItem(it)}
+                        />
+                        {b && (
+                          <Button
+                            label={`Change who ${it.name} is shared with`}
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            icon={<Share2 className="size-4" />}
+                            onClick={() => setSharing(it)}
+                          />
+                        )}
+                      </HStack>
+                    }
                   />
                 );
               })}
             </div>
           )}
         </>
-      {reading && <NoteReader title={reading.name} body={reading.body} onClose={() => setReading(null)} />}
+      {reading && (
+        <NoteReader
+          title={reading.name}
+          body={reading.body}
+          onClose={() => setReading(null)}
+          onDownload={() => downloadNoteAsMd(reading.name, reading.body)}
+        />
+      )}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} onSaved={() => setTick((t) => t + 1)} />}
     </FeaturePage>
   );

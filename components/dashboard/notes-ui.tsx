@@ -2,7 +2,7 @@
 
 // Pieces My Notes and Shared Notes have in common: the row for a folder, note or PDF, and reading a note.
 import type { ReactNode } from "react";
-import { File, FileText, Folder } from "lucide-react";
+import { Download, File, FileText, Folder } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
@@ -41,11 +41,13 @@ export function NoteReader({
   body,
   onClose,
   onEdit,
+  onDownload,
 }: {
   title: string;
   body: string;
   onClose: () => void;
   onEdit?: () => void;
+  onDownload?: () => void;
 }) {
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={600}>
@@ -53,6 +55,14 @@ export function NoteReader({
       <VStack gap={4}>
         <div className="slim-scroll max-h-[60vh] overflow-y-auto overscroll-contain whitespace-pre-wrap text-[14px] leading-relaxed text-primary">{body || "This note is empty."}</div>
         <HStack gap={2} hAlign="end">
+          {onDownload && (
+            <Button
+              label="Download .md"
+              variant="secondary"
+              icon={<Download className="size-4" />}
+              onClick={onDownload}
+            />
+          )}
           <Button label="Close" variant="secondary" onClick={onClose} />
           {onEdit && <Button label="Edit" variant="primary" onClick={onEdit} />}
         </HStack>

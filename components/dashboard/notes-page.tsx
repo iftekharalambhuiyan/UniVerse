@@ -3,7 +3,7 @@
 // My Notes: you make a workspace first, then folders, typed notes and PDFs inside it, and can share any of them with people
 // you are connected to (they show up under Shared Notes). Everything is stored on the server.
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, FilePlus2, FolderPlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
+import { ChevronRight, Download, FilePlus2, FolderPlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -15,6 +15,12 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
 import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import {
+  dataUrlToBytes,
+  downloadFolderAsZip,
+  downloadNoteAsMd,
+  downloadPdfBytes,
+} from "@/components/dashboard/notes-download";
 import {
   demoConnections,
   readDemoNotes,
@@ -151,25 +157,70 @@ export function NotesPage() {
   const editNote = (it: Item) => {
     loadNote(it).then(setNote, fail);
   };
+  const fetchPdfBytes = async (it: Item): Promise<Uint8Array | null> => {
+    if (isDemo) {
+      const found = readDemoNotes().nodes.find((n) => n.id === it.id);
+      return found?.fileData ? dataUrlToBytes(found.fileData) : null;
+    }
+    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/notes/nodes/${it.id}/file`, {
+      credentials: "include",
+    });
+    if (!res.ok) throw new Error("Failed to download PDF.");
+    return new Uint8Array(await res.arrayBuffer());
+  };
+  const downloadItem = async (it: Item) => {
+    try {
+      if (it.kind === "folder") {
+        await downloadFolderAsZip(
+          it,
+          async (folderId) => {
+            if (isDemo) return readDemoNotes().nodes.filter((n) => n.parent === folderId);
+            const r = await api<{ items: Item[] }>(`/notes/nodes/${folderId}`);
+            return r.items;
+          },
+          async (noteItem) => (await loadNote(noteItem)).body,
+          fetchPdfBytes,
+        );
+        showToast({ body: `Downloaded ${it.name}.zip` });
+      } else if (it.kind === "note") {
+        const n = await loadNote(it);
+        downloadNoteAsMd(it.name, n.body);
+      } else {
+        const bytes = await fetchPdfBytes(it);
+        if (!bytes) {
+          showToast({ body: "Upload this PDF again to download it in demo mode." });
+          return;
+        }
+        await downloadPdfBytes(it.name, bytes);
+      }
+    } catch (e) {
+      fail(e);
+    }
+  };
   const upload = (f?: File) => {
     if (!f) return;
     if (f.size > 10 * 1048576) return showToast({ body: "That PDF is too big (max 10 MB)." });
     if (isDemo && wsId) {
-      const store = readDemoNotes();
-      const node: DemoNode = {
-        id: `dn-${Date.now()}`,
-        wsId,
-        parent: folder,
-        kind: "pdf",
-        name: f.name,
-        size: f.size,
-        updated: new Date().toISOString(),
-        shares: 0,
-        sharedWith: [],
+      const reader = new FileReader();
+      reader.onload = () => {
+        const store = readDemoNotes();
+        const node: DemoNode = {
+          id: `dn-${Date.now()}`,
+          wsId,
+          parent: folder,
+          kind: "pdf",
+          name: f.name,
+          size: f.size,
+          updated: new Date().toISOString(),
+          fileData: typeof reader.result === "string" ? reader.result : undefined,
+          shares: 0,
+          sharedWith: [],
+        };
+        writeDemoNotes({ ...store, nodes: [node, ...store.nodes] });
+        showToast({ body: "PDF added." });
+        reload();
       };
-      writeDemoNotes({ ...store, nodes: [node, ...store.nodes] });
-      showToast({ body: "PDF added." });
-      reload();
+      reader.readAsDataURL(f);
       if (file.current) file.current.value = "";
       return;
     }
@@ -283,6 +334,14 @@ export function NotesPage() {
                       {it.kind === "note" && (
                         <Button label={`Edit ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => editNote(it)} />
                       )}
+                      <Button
+                        label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : "Markdown"}`}
+                        isIconOnly
+                        size="sm"
+                        variant="ghost"
+                        icon={<Download className="size-4" />}
+                        onClick={() => downloadItem(it)}
+                      />
                       <Button label={`Share ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Share2 className="size-4" />} onClick={() => setSharing(it)} />
                       <Button label={`Delete ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => remove(it)} />
                     </HStack>
@@ -321,6 +380,7 @@ export function NotesPage() {
           title={viewing.name}
           body={viewing.body}
           onClose={() => setViewing(null)}
+          onDownload={() => downloadNoteAsMd(viewing.name, viewing.body)}
           onEdit={() => {
             setNote(viewing);
             setViewing(null);
