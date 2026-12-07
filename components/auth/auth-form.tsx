@@ -427,12 +427,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <Wordmark className="text-[20px]" />
           </Link>
           <div className="flex items-center gap-1">
-            <Button
-              label="Back to home"
-              icon={<ArrowLeft className="size-4" aria-hidden />}
-              variant="ghost"
-              href="/"
-            />
+            <Link href="/" className="inline-flex">
+              <Button
+                label="Back to home"
+                icon={<ArrowLeft className="size-4" aria-hidden />}
+                variant="ghost"
+              />
+            </Link>
             <ThemeToggle />
           </div>
         </header>

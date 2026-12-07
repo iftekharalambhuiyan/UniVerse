@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "var d=document.documentElement;d.classList.add('js');setTimeout(function(){d.classList.add('ready')},4000);try{var t=JSON.parse(localStorage.getItem('universe:settings')||'{}').theme;if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}",
+              "var d=document.documentElement;d.classList.add('js');try{var t=JSON.parse(localStorage.getItem('universe:settings')||'{}').theme;if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}try{var p=location.pathname,nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;if(p!=='/'){d.classList.add('ready');sessionStorage.setItem('universe:intro-seen','1')}else if(nav!=='reload'&&sessionStorage.getItem('universe:intro-seen')==='1'){d.classList.add('ready')}}catch(e){}setTimeout(function(){d.classList.add('ready')},4000);",
           }}
         />
       </head>

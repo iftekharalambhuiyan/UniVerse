@@ -21,6 +21,9 @@ export function IntroLoader() {
     const root = document.documentElement;
     if (seenIntro || root.classList.contains("ready")) {
       seenIntro = true;
+      try {
+        sessionStorage.setItem("universe:intro-seen", "1");
+      } catch {}
       root.classList.add("ready");
       lenis?.start();
       setGone(true);
@@ -33,6 +36,9 @@ export function IntroLoader() {
       if (done) return;
       done = true;
       seenIntro = true;
+      try {
+        sessionStorage.setItem("universe:intro-seen", "1");
+      } catch {}
       root.classList.add("ready");
       lenis?.start();
       removeTimer = window.setTimeout(
