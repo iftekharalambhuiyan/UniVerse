@@ -105,7 +105,7 @@ function Panel({
       <Card
         padding={5}
         width="100%"
-        className="!border-accent-bg/45 dark:!border-accent/45"
+        className="!border-[1.5px] !border-accent-bg/40 shadow-[0_2px_10px_-4px_rgb(37_99_235/0.1)] dark:!border-accent/40"
       >
         <VStack gap={4}>
           <HStack hAlign="between" vAlign="center" gap={3}>
@@ -153,7 +153,7 @@ function Stat({
         padding={4}
         width="100%"
         height="100%"
-        className="!border-accent-bg/45 transition-colors group-hover:!border-accent-bg dark:!border-accent/45 dark:group-hover:!border-accent"
+        className="!border-[1.5px] !border-accent-bg/40 shadow-[0_2px_10px_-4px_rgb(37_99_235/0.1)] transition-colors group-hover:!border-accent-bg/75 dark:!border-accent/40 dark:group-hover:!border-accent/75"
       >
         {/* Icon above the text while the tile is narrow (two to a row on a phone), beside it once there is room */}
         <div className="flex flex-col items-start gap-2 @[200px]:flex-row @[200px]:gap-3">
