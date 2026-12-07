@@ -21,7 +21,6 @@ import { departments, YEARS } from "@/components/auth/departments";
 import { saveProfile, useProfile } from "@/components/dashboard/profile-store";
 import { PhotoCropper } from "@/components/dashboard/photo-cropper";
 import { SettingsCard } from "@/components/dashboard/settings-ui";
-import { usePeople } from "@/components/dashboard/use-peers";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { profileSteps, type Extra, type Me } from "@/components/dashboard/use-me";
@@ -125,7 +124,6 @@ export function ApiProfileForm() {
   const [busy, setBusy] = useState(false);
   const [crop, setCrop] = useState<File | null>(null);
   const [demoAvatar, setDemoAvatar] = useState<string | undefined>(undefined);
-  const connections = usePeople()?.connections.length;
   const photoInput = useRef<HTMLInputElement>(null);
   const cvInput = useRef<HTMLInputElement>(null);
 
@@ -316,13 +314,6 @@ export function ApiProfileForm() {
               </Text>
             </div>
           )}
-        </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
-          <VStack gap={0.5}>
-            <Text type="body">{connections === undefined ? "Connections" : `${connections} ${connections === 1 ? "connection" : "connections"}`}</Text>
-            <Text type="supporting" color="secondary">The students you are connected with.</Text>
-          </VStack>
-          <Button label="View all connections" variant="secondary" href="/connections" />
         </div>
       </Card>
 

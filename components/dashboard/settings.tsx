@@ -3,7 +3,8 @@
 // Settings, following the Astryx settings template: one scrolling page, each section a title and
 // explanation beside its controls. Profile saves on demand; preferences apply as soon as they change.
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, MessageCircle, Star, UserMinus } from "lucide-react";
+import { Avatar } from "@astryxdesign/core/Avatar";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -38,9 +39,12 @@ import { universities } from "@/components/landing/universities";
 import { api, ApiFail, signOut } from "@/lib/api";
 import { isDemo, MIN_PASSWORD, USERNAME } from "@/lib/auth";
 import { ApiProfileForm } from "@/components/dashboard/profile-api";
+import { removeConnection, usePeople } from "@/components/dashboard/use-peers";
+import { SearchBox } from "@/components/dashboard/feature-ui";
 
 const sections = [
   { id: "profile", label: "Profile" },
+  { id: "connections", label: "Connections" },
   { id: "security", label: "Security" },
   { id: "privacy", label: "Privacy" },
   { id: "notifications", label: "Notifications" },
@@ -335,6 +339,134 @@ function DeleteAccount() {
   );
 }
 
+function ConnectionsTab() {
+  const showToast = useToast();
+  const people = usePeople();
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<"all" | "close">("all");
+  const [closeList, setCloseList] = useStored<string[]>("close-connections", []);
+  const all = people?.connections ?? [];
+  const shown = all.filter((p) => {
+    if (filter === "close" && !closeList.includes(p.username)) return false;
+    const needle = q.trim().toLowerCase();
+    if (!needle) return true;
+    return `${p.name} ${p.username} ${p.university} ${p.department}`
+      .toLowerCase()
+      .includes(needle);
+  });
+
+  const toggleClose = (username: string, name: string) => {
+    const isClose = closeList.includes(username);
+    setCloseList((list) =>
+      isClose ? list.filter((u) => u !== username) : [...list, username],
+    );
+    showToast({
+      body: isClose
+        ? `Removed ${name.split(" ")[0]} from Close connections.`
+        : `Added ${name.split(" ")[0]} to Close connections.`,
+    });
+  };
+
+  return (
+    <SettingsCard
+      title="Connections"
+      description="Manage the students you are connected with, mark close connections, or remove someone."
+    >
+      <VStack gap={4}>
+        <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+          <SegmentedControl
+            label="Filter connections"
+            value={filter}
+            onChange={(v) => setFilter(v as "all" | "close")}
+          >
+            <SegmentedControlItem value="all" label={`All (${all.length})`} />
+            <SegmentedControlItem
+              value="close"
+              label={`Close (${all.filter((p) => closeList.includes(p.username)).length})`}
+            />
+          </SegmentedControl>
+          <Button label="Find more peers" variant="secondary" size="sm" href="/peers" />
+        </HStack>
+
+        <SearchBox
+          label="Search connections"
+          placeholder="Search by name, university, or department…"
+          value={q}
+          onChange={setQ}
+        />
+
+        {people === null ? (
+          <Text type="supporting" color="secondary">Loading connections…</Text>
+        ) : shown.length === 0 ? (
+          <Text type="supporting" color="secondary">
+            {filter === "close"
+              ? "No close connections yet. Star someone below to add them."
+              : all.length === 0
+                ? "No connections yet. Connect with students in Find Peers."
+                : "No connections match that search."}
+          </Text>
+        ) : (
+          <div className="divide-y divide-border rounded-xl border border-border">
+            {shown.map((p) => {
+              const isClose = closeList.includes(p.username);
+              return (
+                <div
+                  key={p.username}
+                  className="flex flex-wrap items-center justify-between gap-3 p-3.5"
+                >
+                  <HStack gap={3} vAlign="center">
+                    <Avatar name={p.name} src={p.photo} size="md" />
+                    <VStack gap={0}>
+                      <HStack gap={1.5} vAlign="center">
+                        <span className="text-[14px] font-semibold text-primary">
+                          {p.name}
+                        </span>
+                        {isClose && <Badge label="Close" variant="blue" />}
+                      </HStack>
+                      <Text type="supporting" color="secondary">
+                        {p.university} · {p.department}
+                      </Text>
+                    </VStack>
+                  </HStack>
+                  <HStack gap={1.5} wrap="wrap">
+                    <Button
+                      label={isClose ? "Close ✓" : "Close"}
+                      size="sm"
+                      variant={isClose ? "secondary" : "ghost"}
+                      icon={<Star className="size-3.5" />}
+                      onClick={() => toggleClose(p.username, p.name)}
+                    />
+                    <Button
+                      label="Message"
+                      size="sm"
+                      variant="secondary"
+                      icon={<MessageCircle className="size-3.5" />}
+                      href={`/chat?with=${encodeURIComponent(p.username)}`}
+                    />
+                    <Button
+                      label="Remove"
+                      size="sm"
+                      variant="ghost"
+                      icon={<UserMinus className="size-3.5" />}
+                      onClick={async () => {
+                        await removeConnection(p.username);
+                        setCloseList((l) => l.filter((u) => u !== p.username));
+                        showToast({
+                          body: `Removed ${p.name.split(" ")[0]} from your connections.`,
+                        });
+                      }}
+                    />
+                  </HStack>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </VStack>
+    </SettingsCard>
+  );
+}
+
 type SectionId = (typeof sections)[number]["id"];
 
 export function SettingsPage() {
@@ -385,6 +517,8 @@ export function SettingsPage() {
         </header>
 
         {active === "profile" && <ApiProfileForm />}
+
+        {active === "connections" && <ConnectionsTab />}
 
         {active === "security" && (
           <>
