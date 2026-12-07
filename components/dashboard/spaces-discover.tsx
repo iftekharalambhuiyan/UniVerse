@@ -231,9 +231,11 @@ export function DiscoverSpaces({
 
         {list.length === 0 ? (
           <Meta>No spaces match this filter.</Meta>
+        ) : filter === "All" ? (
+          <div className="grid gap-4 md:grid-cols-2">{list.map(renderCard)}</div>
         ) : (
           <div className="flex flex-col gap-5">
-            {(filter === "All" || filter === "Joined" || filter === "Internal") && (
+            {(filter === "Joined" || filter === "Internal") && (
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-[12px] font-semibold tracking-wider text-secondary uppercase">
                   <Building2 className="size-3.5" aria-hidden />
@@ -248,7 +250,7 @@ export function DiscoverSpaces({
                 )}
               </div>
             )}
-            {(filter === "All" || filter === "Joined" || filter === "External") && (
+            {(filter === "Joined" || filter === "External") && (
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-2 text-[12px] font-semibold tracking-wider text-secondary uppercase">
                   <Globe className="size-3.5" aria-hidden />
