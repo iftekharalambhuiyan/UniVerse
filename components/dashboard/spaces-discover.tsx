@@ -154,9 +154,12 @@ export function DiscoverSpaces({
                 </Meta>
               </HStack>
             </HStack>
-            <span className="text-[16px] font-semibold leading-snug text-primary">
-              {s.name}
-            </span>
+            <HStack gap={3} vAlign="center">
+              <Avatar name={s.name} src={s.avatar} size="md" />
+              <span className="text-[16px] font-semibold leading-snug text-primary">
+                {s.name}
+              </span>
+            </HStack>
           </VStack>
         </Card>
       </Link>
@@ -247,15 +250,30 @@ function CreateDialog({
   university: string;
 }) {
   const showToast = useToast();
-  const [f, setF] = useState({ name: "", description: "", kind: "group", scope: "university" });
+  const [f, setF] = useState({ name: "", description: "", kind: "group", scope: "university", avatar: "" });
   const [err, setErr] = useState("");
+  const [avatarErr, setAvatarErr] = useState("");
+  const onPickAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      if (typeof r.result === "string") {
+        setF((prev) => ({ ...prev, avatar: r.result as string }));
+        setAvatarErr("");
+      }
+    };
+    r.readAsDataURL(file);
+  };
   const submit = () => {
+    if (!f.avatar) return setAvatarErr("Upload a profile picture for this space."), false;
     if (f.name.trim().length < 3) return setErr("Give it a name (3+ letters)."), false;
     if (isDemo) {
       const next: Space = {
         id: `ds-${Date.now()}`,
         name: f.name.trim(),
         description: f.description.trim(),
+        avatar: f.avatar,
         kind: f.kind,
         scope: f.scope,
         university: f.scope === "university" ? university : null,
@@ -266,14 +284,14 @@ function CreateDialog({
         pending: 0,
       };
       writeDemoSpaces([next, ...readDemoSpaces()]);
-      setF({ name: "", description: "", kind: "group", scope: "university" });
+      setF({ name: "", description: "", kind: "group", scope: "university", avatar: "" });
       onDone();
       showToast({ body: "Student space created. You are its admin." });
       return true;
     }
     api("/spaces", { method: "POST", body: f }).then(
       () => (
-        setF({ name: "", description: "", kind: "group", scope: "university" }),
+        setF({ name: "", description: "", kind: "group", scope: "university", avatar: "" }),
         onDone(),
         showToast({ body: "Student space created. You are its admin." })
       ),
@@ -290,6 +308,19 @@ function CreateDialog({
       submitLabel="Create space"
       onSubmit={submit}
     >
+      <div className="flex flex-col gap-2">
+        <span className="text-[13px] font-medium text-primary">
+          Space profile picture <span className="text-red-500">*</span>
+        </span>
+        <div className="flex items-center gap-3">
+          <Avatar name={f.name || "Space"} src={f.avatar || undefined} size="lg" />
+          <label className="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-primary transition hover:bg-surface/80">
+            {f.avatar ? "Change photo" : "Upload photo"}
+            <input type="file" accept="image/*" className="sr-only" onChange={onPickAvatar} />
+          </label>
+        </div>
+        {avatarErr && <span className="text-[12px] text-red-500">{avatarErr}</span>}
+      </div>
       <TextInput
         label="Name"
         placeholder="e.g. BUET '23 ML Study Circle"

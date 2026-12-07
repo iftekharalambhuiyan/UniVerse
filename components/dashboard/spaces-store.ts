@@ -4,6 +4,7 @@ export type Space = {
   id: string;
   name: string;
   description: string;
+  avatar?: string;
   kind: string;
   scope: string;
   university: string | null;
@@ -33,7 +34,7 @@ export type SpacePost = {
   time: string;
 };
 
-export const DEMO_SPACES_KEY = "universe:demo-spaces-v3";
+export const DEMO_SPACES_KEY = "universe:demo-spaces-v4";
 
 export const INITIAL_DEMO_SPACES: Space[] = [
   // Official Spaces — Internal (University / Department / Club authorities)
@@ -41,6 +42,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-off-1",
     name: "BUET Registrar & Academic Office",
     description: "Official academic calendars, registration windows, exam schedules, and fee notices.",
+    avatar: "/logos/buet.webp",
     kind: "official",
     scope: "university",
     university: "BUET",
@@ -55,6 +57,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-off-2",
     name: "BUET CSE Department",
     description: "Departmental notices, lab schedules, thesis deadlines, and faculty announcements.",
+    avatar: "/logos/buet.webp",
     kind: "official",
     scope: "university",
     university: "BUET",
@@ -69,6 +72,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-off-club-1",
     name: "BUET Robotics Society",
     description: "Official campus robotics club — autonomous rovers, PCB workshops, and national contest teams.",
+    avatar: "/marketplace/electronics.jpg",
     kind: "club",
     scope: "university",
     university: "BUET",
@@ -84,6 +88,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-off-3",
     name: "University of Dhaka Academic Portal",
     description: "Official notices, seminar schedules, and central library updates from DU authorities.",
+    avatar: "/logos/du.webp",
     kind: "official",
     scope: "university",
     university: "DU",
@@ -98,6 +103,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-off-4",
     name: "Bangladesh Inter-University Olympiad Board",
     description: "Official national contest circulars, ICPC/NCPC qualifiers, and inter-campus schedules.",
+    avatar: "/marketplace/stationery.jpg",
     kind: "official",
     scope: "cross",
     university: null,
@@ -113,6 +119,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-stu-1",
     name: "BUET '22 CSE Study & Notes Circle",
     description: "Student-run peer study group for sharing term-final question banks, lab tips, and class notes.",
+    avatar: "/marketplace/books.jpg",
     kind: "group",
     scope: "university",
     university: "BUET",
@@ -126,6 +133,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-stu-2",
     name: "BUET Hall & Commute Carpool Hub",
     description: "Created by students for coordinating daily campus rides, shared rickshaws, and hall updates.",
+    avatar: "/marketplace/sports-cycles.jpg",
     kind: "community",
     scope: "university",
     university: "BUET",
@@ -140,6 +148,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-stu-3",
     name: "Bangladesh Competitive Programming Circle",
     description: "Student-led ICPC regional prep, weekly virtual contests, and editorials shared across campuses.",
+    avatar: "/marketplace/lab-tools.jpg",
     kind: "group",
     scope: "cross",
     university: null,
@@ -153,6 +162,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-stu-4",
     name: "Dhaka University Research & Data Guild",
     description: "Student-organized peer reviews for undergraduate theses, Stata/R/Python clinics, and study jams.",
+    avatar: "/logos/du.webp",
     kind: "group",
     scope: "university",
     university: "DU",
@@ -166,6 +176,7 @@ export const INITIAL_DEMO_SPACES: Space[] = [
     id: "ds-stu-5",
     name: "Campus Founders & Startup Network",
     description: "Student builders finding technical and business co-founders, pitch practice, and internship leads.",
+    avatar: "/marketplace/furniture.jpg",
     kind: "community",
     scope: "cross",
     university: null,
@@ -373,3 +384,4 @@ export const writeDemoSpaces = (next: Space[]) => {
 
 export const isOfficialSpace = (s: Pick<Space, "official" | "kind">) =>
   Boolean(s.official || s.kind === "official");
+

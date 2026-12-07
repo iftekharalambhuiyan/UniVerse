@@ -210,19 +210,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           <VStack gap={3}>
             <HStack hAlign="between" vAlign="start" gap={3} wrap="wrap">
               <HStack gap={2} vAlign="center">
-                <div
-                  className={`flex size-10 shrink-0 items-center justify-center rounded-xl border border-border ${
-                    official
-                      ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                      : "bg-primary/10 text-primary"
-                  }`}
-                >
-                  {official ? (
-                    <ShieldCheck className="size-5" aria-hidden />
-                  ) : (
-                    <Sparkles className="size-5" aria-hidden />
-                  )}
-                </div>
+                <Avatar name={space.name} src={space.avatar} size="lg" />
                 <VStack gap={0}>
                   <HStack gap={1.5} wrap="wrap">
                     {official ? (
