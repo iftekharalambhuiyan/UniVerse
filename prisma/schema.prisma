@@ -38,6 +38,8 @@ model User {
   createdSpaces        Space[]
   spaceMemberships     SpaceMember[]
 
+  @@index([verified_at, suspended_at, name], map: "users_peers")
+  @@index([university], map: "users_university")
   @@map("users")
 }
 
@@ -57,6 +59,8 @@ model Session {
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
+  @@index([user_id], map: "sessions_user")
+  @@index([expires_at], map: "sessions_expires")
   @@map("sessions")
 }
 
@@ -72,6 +76,8 @@ model Item {
   responses Response[]
 
   @@index([kind, created_at(sort: Desc)], map: "items_kind")
+  @@index([created_at(sort: Desc)], map: "items_created_at")
+  @@index([owner_id], map: "items_owner")
   @@map("items")
 }
 
@@ -86,6 +92,7 @@ model Response {
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@id([item_id, user_id, type])
+  @@index([user_id, item_id], map: "responses_user_item")
   @@map("responses")
 }
 
@@ -99,6 +106,8 @@ model Connection {
   addressee User @relation("ConnectionAddressee", fields: [addressee_id], references: [id], onDelete: Cascade)
 
   @@id([requester_id, addressee_id])
+  @@index([addressee_id, status, requester_id], map: "connections_addressee")
+  @@index([status], map: "connections_status")
   @@map("connections")
 }
 
@@ -139,6 +148,7 @@ model Workspace {
   owner User       @relation(fields: [owner_id], references: [id], onDelete: Cascade)
   nodes NoteNode[]
 
+  @@index([owner_id, created_at], map: "workspaces_owner")
   @@map("workspaces")
 }
 
@@ -266,6 +276,7 @@ model IdVerification {
   status        String   @default("pending")
   created_at    DateTime @default(now()) @db.Timestamptz()
 
+  @@index([status, created_at], map: "id_verifications_status")
   @@map("id_verifications")
 }
 
@@ -281,6 +292,7 @@ model ModerationItem {
   created_label String
   created_at    DateTime @default(now()) @db.Timestamptz()
 
+  @@index([flagged, status, created_at(sort: Desc)], map: "moderation_items_queue")
   @@map("moderation_items")
 }
 
@@ -292,6 +304,7 @@ model AuditLog {
   time_label String
   created_at DateTime @default(now()) @db.Timestamptz()
 
+  @@index([created_at(sort: Desc)], map: "audit_logs_created")
   @@map("audit_logs")
 }
 

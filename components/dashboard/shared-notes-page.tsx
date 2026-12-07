@@ -22,7 +22,7 @@ import {
   readDemoNotes,
 } from "@/components/dashboard/notes-demo";
 import { api } from "@/lib/api";
-import { readCache, writeCache } from "@/lib/api-cache";
+import { fetchCached, readCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl } from "@/lib/people";
 
@@ -66,14 +66,15 @@ export function SharedNotesPage() {
 
   useEffect(() => {
     if (isDemo) return;
-    api<WithMe[]>("/notes/shared").then((r) => {
-      writeCache("notes:shared-with", r);
-      setApiWithMe(r);
-    }, fail);
-    api<ByMe[]>("/notes/shared?by=you").then((r) => {
-      writeCache("notes:shared-by", r);
-      setApiByMe(r);
-    }, fail);
+    const stale = tick > 0 ? 0 : 20_000;
+    fetchCached<WithMe[]>("notes:shared-with", () => api<WithMe[]>("/notes/shared"), stale).then(
+      setApiWithMe,
+      fail,
+    );
+    fetchCached<ByMe[]>("notes:shared-by", () => api<ByMe[]>("/notes/shared?by=you"), stale).then(
+      setApiByMe,
+      fail,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 

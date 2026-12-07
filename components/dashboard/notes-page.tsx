@@ -27,7 +27,7 @@ import {
   type DemoNode,
 } from "@/components/dashboard/notes-demo";
 import { api, apiUpload } from "@/lib/api";
-import { readCache, useCachedValue, writeCache } from "@/lib/api-cache";
+import { fetchCached, readCache, useCachedValue, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl } from "@/lib/people";
 
@@ -75,8 +75,11 @@ export function NotesPage() {
 
   useEffect(() => {
     if (isDemo) return;
-    api<Workspace[]>("/notes").then((w) => {
-      writeCache("notes:workspaces", w);
+    fetchCached<Workspace[]>(
+      "notes:workspaces",
+      () => api<Workspace[]>("/notes"),
+      20_000,
+    ).then((w) => {
       setApiSpaces(w);
       setPickedWsId((cur) => cur ?? w[0]?.id ?? null);
     }, fail);

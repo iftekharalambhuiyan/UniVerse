@@ -237,6 +237,8 @@ export function AppFrame({
       return;
     }
     let live = true;
+    // Start bootstrap concurrently when a cached session already exists so data arrives alongside /me
+    if (clientSession) void primeBootstrapCache();
     refreshMe().then(
       () => {
         if (!live) return;

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { readCache, writeCache } from "@/lib/api-cache";
+import { fetchCached, readCache, subscribeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { students } from "@/components/dashboard/samples";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -166,20 +166,26 @@ export function useChats(every = 5000) {
       };
     }
     let live = true;
-    const load = () => {
+    const unsub = subscribeCache("chats", () => {
+      const cached = readCache<Chat[]>("chats");
+      if (live && cached) set({ chats: cached, signedOut: false });
+    });
+    const load = (force = false) => {
       if (document.hidden) return;
-      api<Chat[]>("/chats").then(
-        (chats) => {
-          writeCache("chats", chats);
-          if (live) set({ chats, signedOut: false });
-        },
+      fetchCached<Chat[]>(
+        "chats",
+        () => api<Chat[]>("/chats"),
+        force ? 0 : 10_000,
+      ).then(
+        (chats) => live && set({ chats, signedOut: false }),
         (e) => live && e.status === 401 && set({ chats: [], signedOut: true }),
       );
     };
-    load();
-    const t = setInterval(load, every);
+    load(false);
+    const t = setInterval(() => load(true), every);
     return () => {
       live = false;
+      unsub();
       clearInterval(t);
     };
   }, [every, profile.username]);

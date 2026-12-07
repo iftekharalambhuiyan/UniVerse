@@ -29,6 +29,13 @@ export function readCache<T>(key: string): T | null {
   }
 }
 
+export function isFresh(key: string, staleMs: number): boolean {
+  if (staleMs <= 0) return false;
+  readCache(key);
+  const hit = mem.get(key);
+  return Boolean(hit && Date.now() - hit.updatedAt < staleMs);
+}
+
 export function writeCache<T>(key: string, value: T) {
   const entry: Entry<T> = { value, updatedAt: Date.now() };
   mem.set(key, entry);
@@ -83,15 +90,19 @@ export async function fetchCached<T>(
   fetcher: () => Promise<T>,
   staleMs = 20_000,
 ): Promise<T> {
-  const hit = mem.get(key);
-  if (hit && Date.now() - hit.updatedAt < staleMs) {
-    return hit.value as T;
+  if (isFresh(key, staleMs)) {
+    return mem.get(key)!.value as T;
   }
-  // Ensure sessionStorage is hydrated into `mem` before deciding staleness
-  readCache<T>(key);
-  const hydrated = mem.get(key);
-  if (hydrated && Date.now() - hydrated.updatedAt < staleMs) {
-    return hydrated.value as T;
+
+  // Coalesce onto an active /api/bootstrap request instead of spawning parallel Lambdas
+  if (key !== "bootstrap" && staleMs > 0) {
+    const boot = inflight.get("bootstrap");
+    if (boot) {
+      await boot.catch(() => null);
+      if (isFresh(key, staleMs)) {
+        return mem.get(key)!.value as T;
+      }
+    }
   }
 
   const running = inflight.get(key) as Promise<T> | undefined;
@@ -114,24 +125,46 @@ type BootstrapPayload = {
   itemsByKind: Record<string, unknown[]>;
   spaces: unknown[];
   peers: unknown[];
+  connections: { connections: unknown[]; incoming: unknown[]; sent: unknown[] };
+  chats: unknown[];
+  routine: unknown[];
   feed: { posts: unknown[]; next: string | null };
   workspaces: unknown[];
+  sharedWith: unknown[];
+  sharedBy: unknown[];
 };
 
-/** Preloads all primary campus views in one round-trip so tab switches render in 0ms */
+const ALL_ITEM_KINDS = [
+  "commute-groups",
+  "rides",
+  "listings",
+  "wanted",
+  "marketplace",
+  "lost-found",
+  "jobs",
+  "deadlines",
+  "spaces",
+];
+
+/** Preloads all primary campus views in one SQL round-trip so tab switches render in 0ms */
 export function primeBootstrapCache() {
   return fetchCached<BootstrapPayload>(
     "bootstrap",
     async () => {
       const data = await api<BootstrapPayload>("/bootstrap");
       writeCache("dashboard:noteCount", data.noteCount);
-      for (const [k, rows] of Object.entries(data.itemsByKind ?? {})) {
-        writeCache(`items:${k}`, rows);
+      for (const k of ALL_ITEM_KINDS) {
+        writeCache(`items:${k}`, data.itemsByKind?.[k] ?? []);
       }
       writeCache("spaces", data.spaces);
       writeCache("peers", data.peers);
+      writeCache("connections", data.connections);
+      writeCache("chats", data.chats);
+      writeCache("routine", data.routine);
       writeCache("feed", data.feed);
       writeCache("notes:workspaces", data.workspaces);
+      writeCache("notes:shared-with", data.sharedWith);
+      writeCache("notes:shared-by", data.sharedBy);
       return data;
     },
     30_000,

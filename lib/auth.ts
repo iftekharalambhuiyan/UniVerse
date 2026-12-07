@@ -47,8 +47,8 @@ export function checkProfile(p: Profile & { confirm: string }) {
   return e;
 }
 
-async function post(path: string, body: Record<string, string>) {
-  if (!API) return;
+async function post<T = unknown>(path: string, body: Record<string, string>): Promise<T> {
+  if (!API) return undefined as T;
   const res = await fetch(`${API}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -56,15 +56,16 @@ async function post(path: string, body: Record<string, string>) {
     signal: AbortSignal.timeout(15000),
     body: JSON.stringify(body),
   });
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
     // FastAPI puts the reason in `detail`
-    const data = await res.json().catch(() => null);
     throw new Error(
       typeof data?.detail === "string"
         ? data.detail
         : "Something went wrong. Try again.",
     );
   }
+  return data as T;
 }
 
 /** Creates the account and emails a code to the university address */

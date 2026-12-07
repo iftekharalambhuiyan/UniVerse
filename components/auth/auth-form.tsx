@@ -22,6 +22,8 @@ import { ThemeToggle } from "@/components/theme-mode";
 import { universities } from "@/components/landing/universities";
 import { departments, YEARS } from "@/components/auth/departments";
 import { clearProfile, saveProfile } from "@/components/dashboard/profile-store";
+import { saveMe, type Me } from "@/components/dashboard/use-me";
+import { primeBootstrapCache } from "@/lib/api-cache";
 import { students } from "@/components/dashboard/samples";
 import {
   MIN_PASSWORD,
@@ -318,11 +320,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (Object.keys(next).length) return focusFirstError();
       return run(async () => {
         const id = f.identifier.trim();
-        await signIn(id, f.password);
+        const res = (await signIn(id, f.password)) as { me?: Me } | undefined;
         if (isDemo) {
           saveProfile(resolveDemoSignIn(id));
         } else {
           clearProfile();
+          if (res?.me) saveMe(res.me);
+          void primeBootstrapCache();
         }
         router.replace("/dashboard");
       });

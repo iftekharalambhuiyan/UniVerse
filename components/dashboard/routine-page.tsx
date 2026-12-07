@@ -16,6 +16,7 @@ import { FeaturePage, InlineLoader, PostDialog, errorOf } from "@/components/das
 import { useStored } from "@/components/dashboard/local-store";
 import { saveMe, useMe, type Me, type Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
+import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { photoOf } from "@/lib/people";
 import { DAYS } from "@/lib/profile-options";
@@ -153,7 +154,7 @@ export function RoutinePage() {
 
 /** Friends in class now, and friends on campus today (between their first and last class) who are free */
 function FriendsNow({ now, today }: { now: Date | null; today: string }) {
-  const [apiFriends, setApiFriends] = useState<Friend[] | null>(null);
+  const apiFriends = useCachedValue<Friend[]>("routine");
   const demoFriends = useMemo<Friend[] | null>(() => {
     if (!isDemo) return null;
     return [
@@ -190,7 +191,7 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
   }, [today]);
   useEffect(() => {
     if (isDemo) return;
-    api<Friend[]>("/routine").then(setApiFriends, () => setApiFriends([]));
+    fetchCached<Friend[]>("routine", () => api<Friend[]>("/routine"), 20_000).catch(() => {});
   }, []);
   const friends = isDemo ? demoFriends : apiFriends;
   if (!now) return null;

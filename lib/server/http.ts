@@ -71,7 +71,7 @@ const cookie = (name: string, value: string, path: string, seconds: number) =>
   `${name}=${value}; HttpOnly; SameSite=Lax; Path=${path}; Max-Age=${seconds}${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 
 /** Signs the user in: a new refresh token row, plus both cookies on the response */
-export async function startSession(userId: string) {
+export async function startSession(userId: string, extraBody?: Record<string, unknown>) {
   const refresh = randomBytes(32).toString("hex");
   await q("INSERT INTO sessions VALUES ($1,$2, now() + $3 * interval '1 day')", [sha(refresh), userId, REFRESH_DAYS]);
   const access = await new SignJWT({})
@@ -83,7 +83,7 @@ export async function startSession(userId: string) {
   const h = new Headers();
   h.append("Set-Cookie", cookie(ACCESS, access, "/", ACCESS_SECONDS));
   h.append("Set-Cookie", cookie(REFRESH, refresh, "/api/auth", REFRESH_DAYS * 86400));
-  return Response.json({ ok: true }, { headers: h });
+  return Response.json(extraBody ? { ok: true, ...extraBody } : { ok: true }, { headers: h });
 }
 
 /** Swaps a valid refresh token for a new pair. The old one is deleted in the same statement, so it works once. */

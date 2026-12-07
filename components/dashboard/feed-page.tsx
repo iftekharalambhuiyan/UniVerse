@@ -14,7 +14,7 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { FeaturePage, InlineLoader } from "@/components/dashboard/feature-ui";
 import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 import { api, apiUpload } from "@/lib/api";
-import { readCache, writeCache } from "@/lib/api-cache";
+import { fetchCached, readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { REACTIONS } from "@/lib/feed-options";
 
@@ -164,11 +164,18 @@ export function FeedPage() {
     : null;
 
   const load = useCallback(
-    (cursor: string | null) => {
+    (cursor: string | null, force = false) => {
       if (busy.current) return;
       busy.current = true;
       setLoading(true);
-      api<{ posts: Post[]; next: string | null }>(`/feed${cursor ? `?before=${cursor}` : ""}`)
+      const req = cursor
+        ? api<{ posts: Post[]; next: string | null }>(`/feed?before=${cursor}`)
+        : fetchCached<{ posts: Post[]; next: string | null }>(
+            "feed",
+            () => api<{ posts: Post[]; next: string | null }>("/feed"),
+            force ? 0 : 20_000,
+          );
+      req
         .then((r) => {
           if (!cursor) writeCache("feed", r);
           setApiPosts((p) => [...(cursor ? (p ?? []) : []), ...r.posts]);
@@ -213,7 +220,7 @@ export function FeedPage() {
           me={me}
           onPosted={(demoPost) => {
             if (isDemo && demoPost) saveDemoPosts((l) => [demoPost, ...l]);
-            else load(null);
+            else load(null, true);
           }}
         />
         {posts === null ? (

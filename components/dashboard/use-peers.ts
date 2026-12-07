@@ -5,6 +5,7 @@
 // sent from one account arrive in the recipient's incoming requests and accepting connects both accounts.
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
+import { fetchCached, readCache, subscribeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { initialPeers, students } from "@/components/dashboard/samples";
@@ -269,32 +270,52 @@ const toPerson = (p: ApiPerson): Person => ({
 
 let inflight: Promise<void> | null = null;
 let peersFetchedAt = 0;
+
+function applyConnections(d: { [K in keyof PeopleLists]: ApiPerson[] }) {
+  peersFetchedAt = Date.now();
+  people = {
+    connections: d.connections.map(toPerson),
+    incoming: d.incoming.map(toPerson),
+    sent: d.sent.map(toPerson),
+  };
+  const ids = (l: Person[]) =>
+    l.map((p) => idOf(p.username)).filter((x): x is string => !!x);
+  snap = {
+    connections: ids(people.connections),
+    incoming: ids(people.incoming),
+    sent: ids(people.sent),
+  };
+  emit();
+}
+
 const refreshPeers = (force = false) => {
-  if (!force && people && Date.now() - peersFetchedAt < 20_000) {
-    return Promise.resolve();
+  if (!force) {
+    const cached = readCache<{ [K in keyof PeopleLists]: ApiPerson[] }>("connections");
+    if (cached && (!people || Date.now() - peersFetchedAt < 20_000)) {
+      applyConnections(cached);
+      if (Date.now() - peersFetchedAt < 20_000) return Promise.resolve();
+    }
   }
-  return (inflight ??= api<{ [K in keyof PeopleLists]: ApiPerson[] }>("/connections")
+  return (inflight ??= fetchCached(
+    "connections",
+    () => api<{ [K in keyof PeopleLists]: ApiPerson[] }>("/connections"),
+    force ? 0 : 20_000,
+  )
     .then((d) => {
-      peersFetchedAt = Date.now();
-      people = {
-        connections: d.connections.map(toPerson),
-        incoming: d.incoming.map(toPerson),
-        sent: d.sent.map(toPerson),
-      };
-      const ids = (l: Person[]) =>
-        l.map((p) => idOf(p.username)).filter((x): x is string => !!x);
-      snap = {
-        connections: ids(people.connections),
-        incoming: ids(people.incoming),
-        sent: ids(people.sent),
-      };
-      emit();
+      applyConnections(d);
     })
     .catch(() => {})
     .finally(() => {
       inflight = null;
     }));
 };
+
+if (typeof window !== "undefined") {
+  subscribeCache("connections", () => {
+    const cached = readCache<{ [K in keyof PeopleLists]: ApiPerson[] }>("connections");
+    if (cached) applyConnections(cached);
+  });
+}
 
 const post = (id: string) =>
   api("/connections", { method: "POST", body: { username: usernameOf(id) } });
