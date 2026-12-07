@@ -48,6 +48,7 @@ const topSkills = Object.entries(
   .map(([k]) => k);
 const SKILLS = ["Any skill", ...topSkills];
 const UNIS = [...new Set(students.map((s) => s.university))].sort();
+const DEPTS = [...new Set(students.map((s) => s.department))].sort();
 
 function UniLogo({ short }: { short: string }) {
   return (
@@ -72,6 +73,7 @@ export function PeersPage() {
   );
   const [q, setQ] = useState("");
   const [uni, setUni] = useState("all");
+  const [dept, setDept] = useState("all");
   const [skill, setSkill] = useState("Any skill");
   const [open, setOpen] = useState<Student | null>(null);
 
@@ -162,6 +164,7 @@ export function PeersPage() {
     (s) =>
       s.username.toLowerCase() !== profile.username.toLowerCase() &&
       (uni === "all" || s.university === uni) &&
+      (dept === "all" || s.department === dept) &&
       (skill === "Any skill" || s.skills.includes(skill)) &&
       (!needle ||
         [
@@ -177,7 +180,7 @@ export function PeersPage() {
           .toLowerCase()
           .includes(needle)),
   );
-  const pages = usePaged(found, 12, `${q}|${uni}|${skill}`);
+  const pages = usePaged(found, 12, `${q}|${uni}|${dept}|${skill}`);
 
   const row = (s: Student, end: React.ReactNode) => (
     <ListItem
@@ -244,7 +247,7 @@ export function PeersPage() {
 
         {tab === "discover" && (
           <>
-            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_260px]">
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_220px]">
               <SearchBox
                 label="Search students"
                 placeholder="Search by skill, university, department or name, e.g. React"
@@ -262,6 +265,18 @@ export function PeersPage() {
                 ]}
                 value={uni}
                 onChange={(v) => setUni(v ?? "all")}
+              />
+              <Selector
+                label="Department"
+                isLabelHidden
+                hasSearch
+                searchPlaceholder="Search departments"
+                options={[
+                  { value: "all", label: "All departments" },
+                  ...DEPTS.map((d) => ({ value: d, label: d })),
+                ]}
+                value={dept}
+                onChange={(v) => setDept(v ?? "all")}
               />
             </div>
             <Chips options={SKILLS} value={skill} onChange={setSkill} />

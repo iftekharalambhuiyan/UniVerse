@@ -3,7 +3,6 @@
 // Marketplace: buy and sell between verified students. Search, category filter, condition and sort.
 import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
-import { isDemo } from "@/lib/auth";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -273,8 +272,6 @@ export function MarketplacePage() {
                     variant="primary"
                     onClick={() => {
                       // Opens a chat with the seller; the first message about this item is already written, ready to send
-                      if (isDemo)
-                        return showToast({ body: `Messages open when the API is connected. ${open.by.split(" ")[0]} would get your message about this item.` });
                       const about = `Hi ${open.by.split(" ")[0]}, I'm interested in your "${open.title}" (${open.category} · ${open.condition} · ${taka(open.price)}${open.negotiable ? ", negotiable" : ""}). Is it still available?`;
                       router.push(`/chat?with=${encodeURIComponent(usernameOf(open.by))}&about=${encodeURIComponent(about)}`);
                     }}

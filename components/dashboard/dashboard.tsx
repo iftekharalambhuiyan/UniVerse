@@ -34,9 +34,11 @@ import { AppFrame } from "@/components/dashboard/app-frame";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import { universities } from "@/components/landing/universities";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { useStored } from "@/components/dashboard/local-store";
 import { useChats } from "@/components/dashboard/use-chats";
 import { avatarUrl, profileSteps, useMe } from "@/components/dashboard/use-me";
 import { ampm, nextClass, useMinute } from "@/components/dashboard/routine-page";
+import type { Slot } from "@/components/dashboard/use-me";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { students } from "@/components/dashboard/samples";
@@ -203,8 +205,10 @@ export function Dashboard() {
   const reqCount = incomingPeople.length;
   const firstName = profile.name.split(/\s+/)[0];
   const [hello, today] = useToday();
+  const [localRoutine] = useStored<Slot[]>("routine", []);
+  const routine = isDemo ? localRoutine : (me?.profile.routine ?? []);
   const minute = useMinute();
-  const upNext = me?.profile.routine?.length && minute ? nextClass(me.profile.routine, minute) : null;
+  const upNext = routine.length && minute ? nextClass(routine, minute) : null;
   const [noteCount, setNoteCount] = useState<number>();
   useEffect(() => {
     if (isDemo) {

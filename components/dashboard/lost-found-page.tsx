@@ -3,6 +3,7 @@
 // Lost & Found: students post what they lost and list what they found. Claims go through a description
 // check: the finder asks you to describe the item before handing it over.
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Backpack,
   BookOpen,
@@ -41,6 +42,7 @@ import {
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { usernameOf } from "@/lib/people";
 import {
   LF_CATEGORIES,
   lostFoundAll,
@@ -69,6 +71,7 @@ const LF_IMAGE: Record<LfCategory, string> = {
 const ALL = ["All", ...LF_CATEGORIES] as const;
 
 export function LostFoundPage() {
+  const router = useRouter();
   const profile = useProfile();
   const showToast = useToast();
   const [tab, setTab] = useState<"lost" | "found">("lost");
@@ -99,13 +102,15 @@ export function LostFoundPage() {
   const pages = usePaged(shown, 6, `${tab}|${q}|${cat}`);
 
   const reply = (p: LfPost) => {
-    setReplied((r) => [...r, p.id]);
-    showToast({
-      body:
-        p.kind === "found"
-          ? `${p.by.split(" ")[0]} will ask you to describe it before handing it over.`
-          : `${p.by.split(" ")[0]} will get your message and can arrange to collect it.`,
-    });
+    setReplied((r) => (r.includes(p.id) ? r : [...r, p.id]));
+    const first = p.by.split(" ")[0];
+    const about =
+      p.kind === "found"
+        ? `Hi ${first}, I think the "${p.item}" you found (${p.where}) might be mine.`
+        : `Hi ${first}, I think I saw your "${p.item}" (${p.where}).`;
+    router.push(
+      `/chat?with=${encodeURIComponent(usernameOf(p.by))}&about=${encodeURIComponent(about)}`,
+    );
   };
 
   return (

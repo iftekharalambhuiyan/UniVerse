@@ -3,7 +3,6 @@
 // Accommodation: seats, rooms, flats and hostels on offer, and students looking for a place by type and area.
 import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
-import { isDemo } from "@/lib/auth";
 import { useState } from "react";
 import { BedDouble, MapPin, Plus, Search } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -91,9 +90,9 @@ function AskButton({ label, by, about }: { label: string; by: string; about: str
       size="sm"
       variant="primary"
       onClick={() =>
-        isDemo
-          ? showToast({ body: `Messages open when the API is connected. ${by.split(" ")[0]} would get your message about this post.` })
-          : router.push(`/chat?with=${encodeURIComponent(usernameOf(by))}&about=${encodeURIComponent(about)}`)
+        router.push(
+          `/chat?with=${encodeURIComponent(usernameOf(by))}&about=${encodeURIComponent(about)}`,
+        )
       }
     />
   );
