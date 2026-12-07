@@ -42,6 +42,7 @@ export function NotesPage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [tick, setTick] = useState(0); // bump to reload the list
   const [naming, setNaming] = useState<"workspace" | "folder" | null>(null);
+  const [renaming, setRenaming] = useState<Item | null>(null);
   const [note, setNote] = useState<{ id?: string; name: string; body: string } | null>(null);
   const [viewing, setViewing] = useState<{ id: string; name: string; body: string } | null>(null);
   const [sharing, setSharing] = useState<Item | null>(null);
@@ -331,9 +332,15 @@ export function NotesPage() {
                   onOpen={() => open(it)}
                   actions={
                     <HStack gap={1}>
-                      {it.kind === "note" && (
-                        <Button label={`Edit ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => editNote(it)} />
-                      )}
+                      <Button
+                        label={it.kind === "note" ? `Edit ${it.name}` : `Rename ${it.name}`}
+                        isIconOnly
+                        size="sm"
+                        variant="ghost"
+                        icon={<Pencil className="size-4" />}
+                        onClick={() => (it.kind === "note" ? editNote(it) : setRenaming(it))}
+                        className="!text-blue-600 dark:!text-blue-400 hover:!bg-blue-500/10 [&_*]:!text-blue-600 dark:[&_*]:!text-blue-400"
+                      />
                       <Button
                         label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : "Markdown"}`}
                         isIconOnly
@@ -341,9 +348,26 @@ export function NotesPage() {
                         variant="ghost"
                         icon={<Download className="size-4" />}
                         onClick={() => downloadItem(it)}
+                        className="!text-emerald-600 dark:!text-emerald-400 hover:!bg-emerald-500/10 [&_*]:!text-emerald-600 dark:[&_*]:!text-emerald-400"
                       />
-                      <Button label={`Share ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Share2 className="size-4" />} onClick={() => setSharing(it)} />
-                      <Button label={`Delete ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => remove(it)} />
+                      <Button
+                        label={`Share ${it.name}`}
+                        isIconOnly
+                        size="sm"
+                        variant="ghost"
+                        icon={<Share2 className="size-4" />}
+                        onClick={() => setSharing(it)}
+                        className="!text-violet-600 dark:!text-violet-400 hover:!bg-violet-500/10 [&_*]:!text-violet-600 dark:[&_*]:!text-violet-400"
+                      />
+                      <Button
+                        label={`Delete ${it.name}`}
+                        isIconOnly
+                        size="sm"
+                        variant="ghost"
+                        icon={<Trash2 className="size-4" />}
+                        onClick={() => remove(it)}
+                        className="!text-red-600 dark:!text-red-400 hover:!bg-red-500/10 [&_*]:!text-red-600 dark:[&_*]:!text-red-400"
+                      />
                     </HStack>
                   }
                 />
@@ -353,6 +377,35 @@ export function NotesPage() {
         </>
       )}
 
+      {renaming && (
+        <NameDialog
+          key={renaming.id}
+          title={renaming.kind === "folder" ? "Rename folder" : "Rename PDF"}
+          placeholder={renaming.kind === "folder" ? "Folder name" : "PDF name"}
+          initialValue={renaming.name}
+          submitLabel="Save"
+          onClose={() => setRenaming(null)}
+          onSubmit={(name) => {
+            if (isDemo) {
+              const store = readDemoNotes();
+              writeDemoNotes({
+                ...store,
+                nodes: store.nodes.map((x) =>
+                  x.id === renaming.id
+                    ? { ...x, name, updated: new Date().toISOString() }
+                    : x,
+                ),
+              });
+              reload();
+              return;
+            }
+            return api(`/notes/nodes/${renaming.id}`, {
+              method: "PATCH",
+              body: { name },
+            }).then(reload, fail);
+          }}
+        />
+      )}
       {naming && (
         <NameDialog
           key={naming}
@@ -544,15 +597,29 @@ export function ShareDialog({ item, onClose, onSaved }: { item: Item; onClose: (
   );
 }
 
-function NameDialog({ title, placeholder, onClose, onSubmit }: { title: string; placeholder: string; onClose: () => void; onSubmit: (name: string) => unknown }) {
-  const [name, setName] = useState("");
+function NameDialog({
+  title,
+  placeholder,
+  initialValue = "",
+  submitLabel = "Create",
+  onClose,
+  onSubmit,
+}: {
+  title: string;
+  placeholder: string;
+  initialValue?: string;
+  submitLabel?: string;
+  onClose: () => void;
+  onSubmit: (name: string) => unknown;
+}) {
+  const [name, setName] = useState(initialValue);
   const [error, setError] = useState("");
   return (
     <PostDialog
       isOpen
       onOpenChange={(o) => !o && onClose()}
       title={title}
-      submitLabel="Create"
+      submitLabel={submitLabel}
       onSubmit={() => {
         if (!name.trim()) return (setError("Give it a name."), false);
         onSubmit(name.trim());

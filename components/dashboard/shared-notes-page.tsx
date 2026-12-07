@@ -225,6 +225,7 @@ export function SharedNotesPage() {
                           variant="ghost"
                           icon={<Download className="size-4" />}
                           onClick={() => downloadItem(it)}
+                          className="!text-emerald-600 dark:!text-emerald-400 hover:!bg-emerald-500/10 [&_*]:!text-emerald-600 dark:[&_*]:!text-emerald-400"
                         />
                         {b && (
                           <Button
@@ -234,6 +235,7 @@ export function SharedNotesPage() {
                             variant="ghost"
                             icon={<Share2 className="size-4" />}
                             onClick={() => setSharing(it)}
+                            className="!text-violet-600 dark:!text-violet-400 hover:!bg-violet-500/10 [&_*]:!text-violet-600 dark:[&_*]:!text-violet-400"
                           />
                         )}
                       </HStack>
