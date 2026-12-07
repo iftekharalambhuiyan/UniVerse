@@ -664,7 +664,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           >
             <ChevronRight className="size-5" strokeWidth={2} aria-hidden />
           </button>
-          <div className="overflow-hidden rounded-[inherit]">
+          <div className="slim-scroll max-h-[85vh] overflow-y-auto overscroll-contain rounded-[inherit]">
             {campusPhotos[selected.short.toLowerCase()] && (
             <figure className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized 880x400 webp */}
@@ -721,11 +721,11 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
               ).map(([k, v]) => (
                 <Fragment key={k}>
                   <dt className="text-secondary">{k}</dt>
-                  <dd className="font-medium text-primary">{v}</dd>
+                  <dd className="min-w-0 break-words font-medium text-primary">{v}</dd>
                 </Fragment>
               ))}
               <dt className="text-secondary">Website</dt>
-              <dd>
+              <dd className="min-w-0 break-all">
                 <a
                   href={`https://${details[selected.short].web}`}
                   target="_blank"

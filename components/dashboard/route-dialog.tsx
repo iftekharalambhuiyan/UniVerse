@@ -91,43 +91,45 @@ export function RouteDialog({ info, onClose, onPerson }: { info: RouteInfo; onCl
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={640}>
       <DialogHeader title={`${info.from} → ${info.to}`} subtitle="Ride details" onOpenChange={onClose} />
-      <VStack gap={4}>
-        <div ref={box} role="img" aria-label={`Map of the route from ${info.from} to ${info.to}`} className="h-72 w-full overflow-hidden rounded-xl bg-wash" />
-        <Text type="supporting" color="secondary" role="status">{status}</Text>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-          {info.rows.map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-[12px] text-secondary">{k}</dt>
-              <dd className="text-[14px] font-medium text-primary">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        {info.people && (
-          <VStack gap={2}>
-            <Text type="supporting" color="secondary">{info.people.title}</Text>
-            {info.people.hidden ? (
-              <Text type="body" color="secondary">The organiser keeps the member list private.</Text>
-            ) : (
-              <HStack gap={2} wrap="wrap">
-                {info.people.names.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => onPerson(n)}
-                    aria-label={`View ${n}'s profile`}
-                    className="flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-[13px] font-medium text-primary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    <Avatar name={n} src={photoOf(n)} size="sm" />
-                    {n}
-                  </button>
-                ))}
-              </HStack>
-            )}
-          </VStack>
-        )}
-        {info.note && <Text type="body" color="secondary">{info.note}</Text>}
-        <HStack hAlign="end"><Button label="Close" variant="secondary" onClick={onClose} /></HStack>
-      </VStack>
+      <div className="slim-scroll max-h-[75vh] overflow-y-auto overscroll-contain pr-1 pt-2">
+        <VStack gap={4}>
+          <div ref={box} role="img" aria-label={`Map of the route from ${info.from} to ${info.to}`} className="h-64 w-full shrink-0 overflow-hidden rounded-xl bg-wash sm:h-72" />
+          <Text type="supporting" color="secondary" role="status">{status}</Text>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+            {info.rows.map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-[12px] text-secondary">{k}</dt>
+                <dd className="break-words text-[14px] font-medium text-primary">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {info.people && (
+            <VStack gap={2}>
+              <Text type="supporting" color="secondary">{info.people.title}</Text>
+              {info.people.hidden ? (
+                <Text type="body" color="secondary">The organiser keeps the member list private.</Text>
+              ) : (
+                <HStack gap={2} wrap="wrap">
+                  {info.people.names.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => onPerson(n)}
+                      aria-label={`View ${n}'s profile`}
+                      className="flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-[13px] font-medium text-primary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <Avatar name={n} src={photoOf(n)} size="sm" />
+                      {n}
+                    </button>
+                  ))}
+                </HStack>
+              )}
+            </VStack>
+          )}
+          {info.note && <Text type="body" color="secondary">{info.note}</Text>}
+          <HStack hAlign="end"><Button label="Close" variant="secondary" onClick={onClose} /></HStack>
+        </VStack>
+      </div>
     </Dialog>
   );
 }

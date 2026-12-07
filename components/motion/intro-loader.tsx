@@ -7,21 +7,32 @@ const MIN_VISIBLE_MS = 1400;
 const MAX_VISIBLE_MS = 2600;
 const EXIT_MS = 850;
 
+// Module-level flag resets on full page load / browser refresh, but persists across client-side route navigations
+let seenIntro = false;
+
 /**
  * Covers the first paint, then slides up and sets html.ready, which releases the hero entrance and scrolling.
  * Shown only when JS runs (.js); the inline script in the layout releases it after 4s if this never mounts.
  */
 export function IntroLoader() {
-  const [gone, setGone] = useState(false);
+  const [gone, setGone] = useState(() => seenIntro);
 
   useEffect(() => {
     const root = document.documentElement;
+    if (seenIntro || root.classList.contains("ready")) {
+      seenIntro = true;
+      root.classList.add("ready");
+      lenis?.start();
+      setGone(true);
+      return;
+    }
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let done = false;
     let removeTimer = 0;
     const finish = () => {
       if (done) return;
       done = true;
+      seenIntro = true;
       root.classList.add("ready");
       lenis?.start();
       removeTimer = window.setTimeout(
@@ -29,7 +40,6 @@ export function IntroLoader() {
         reduce ? 0 : EXIT_MS,
       );
     };
-    if (root.classList.contains("ready")) return finish();
 
     let minTimer = 0;
     const begin = () =>
