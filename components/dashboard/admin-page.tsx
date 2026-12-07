@@ -24,10 +24,10 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { useToast } from "@astryxdesign/core/Toast";
+import { AppFrame } from "@/components/dashboard/app-frame";
 import {
   Chips,
   Empty,
-  FeaturePage,
   Meta,
   SearchBox,
 } from "@/components/dashboard/feature-ui";
@@ -45,7 +45,7 @@ import {
 } from "@/components/dashboard/samples";
 import { photoOf } from "@/lib/people";
 
-type AdminTab = "overview" | "verifications" | "content" | "spaces" | "users";
+type AdminTab = "overview" | "audit" | "verifications" | "content" | "spaces" | "users";
 
 type IdVerification = {
   id: string;
@@ -242,6 +242,7 @@ export function AdminPage() {
   const [contentQ, setContentQ] = useState("");
   const [userQ, setUserQ] = useState("");
   const [spaceQ, setSpaceQ] = useState("");
+  const [auditQ, setAuditQ] = useState("");
 
   const logAction = (action: string, target: string) => {
     setAudit((prev) => [
@@ -368,18 +369,31 @@ export function AdminPage() {
   });
 
   return (
-    <FeaturePage
-      id="admin"
-      title="Admin Panel"
-      description="Platform-wide metrics, student ID verification, content moderation, and spaces governance."
-      action={
-        <Badge
-          label={queueTotal ? `${queueTotal} pending review` : "All queues clear"}
-          variant={queueTotal ? "blue" : "green"}
-        />
-      }
+    <AppFrame
+      mode="admin"
+      selected={tab}
+      onSelect={(id) => setTab(id as AdminTab)}
+      adminBadges={{
+        verifications: pendingVerifications.length,
+        content: flaggedItems.length,
+      }}
     >
-      <VStack gap={5}>
+      <div className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <VStack gap={1}>
+            <h1 className="text-[28px] font-semibold tracking-tight text-primary sm:text-[32px]">
+              Admin Panel
+            </h1>
+            <Text type="body" color="secondary">
+              Platform-wide metrics, student ID verification, content moderation, and spaces governance.
+            </Text>
+          </VStack>
+          <Badge
+            label={queueTotal ? `${queueTotal} pending review` : "All queues clear"}
+            variant={queueTotal ? "blue" : "green"}
+          />
+        </header>
+        <VStack gap={5}>
         {/* Top KPI Cards */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card padding={4} width="100%">
@@ -455,6 +469,7 @@ export function AdminPage() {
         {/* Navigation Tabs */}
         <TabList value={tab} onChange={(v) => setTab(v as AdminTab)} hasDivider>
           <Tab value="overview" label="Stats & Metrics" icon={<Activity className="size-4" />} />
+          <Tab value="audit" label="Audit Log" icon={<ShieldCheck className="size-4" />} />
           <Tab
             value="verifications"
             label="ID Verifications"
@@ -541,6 +556,77 @@ export function AdminPage() {
               </VStack>
             </Card>
           </div>
+        )}
+
+        {tab === "audit" && (
+          <VStack gap={4}>
+            <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+              <div className="min-w-60 flex-1">
+                <SearchBox
+                  label="Search audit log"
+                  value={auditQ}
+                  onChange={setAuditQ}
+                  placeholder="Search audit actions, actors, or targets…"
+                />
+              </div>
+              {audit.length > 0 && (
+                <Button
+                  label="Reset to demo log"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setAudit(INITIAL_AUDIT);
+                    showToast({ body: "Audit log reset to demo entries." });
+                  }}
+                />
+              )}
+            </HStack>
+
+            {(() => {
+              const q = auditQ.trim().toLowerCase();
+              const filteredAudit = q
+                ? audit.filter(
+                    (a) =>
+                      a.action.toLowerCase().includes(q) ||
+                      a.target.toLowerCase().includes(q) ||
+                      a.actor.toLowerCase().includes(q),
+                  )
+                : audit;
+
+              if (filteredAudit.length === 0) {
+                return (
+                  <Empty
+                    title="No audit entries found"
+                    body="Actions taken on verifications, content, spaces, and users appear here."
+                  />
+                );
+              }
+
+              return (
+                <Card padding={5} width="100%">
+                  <div className="flex flex-col divide-y divide-border">
+                    {filteredAudit.map((a) => (
+                      <div
+                        key={a.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                      >
+                        <VStack gap={0.5}>
+                          <HStack gap={2} vAlign="center">
+                            <Badge label={a.actor} variant="blue" />
+                            <span className="text-[14px] font-medium text-primary">
+                              {a.action}
+                            </span>
+                          </HStack>
+                          <Meta>{a.target}</Meta>
+                        </VStack>
+                        <Meta>{a.time}</Meta>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              );
+            })()}
+          </VStack>
         )}
 
         {tab === "verifications" && (
@@ -778,7 +864,8 @@ export function AdminPage() {
             </VStack>
           </VStack>
         )}
-      </VStack>
-    </FeaturePage>
+        </VStack>
+      </div>
+    </AppFrame>
   );
 }

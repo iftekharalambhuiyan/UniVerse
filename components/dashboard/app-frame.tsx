@@ -5,6 +5,9 @@
 import { forwardRef, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Activity,
+  ArrowLeft,
+  BadgeCheck,
   BedDouble,
   Briefcase,
   CalendarClock,
@@ -12,6 +15,7 @@ import {
   NotebookPen,
   Share2,
   Car,
+  Flag,
   Gem,
   House,
   LogOut,
@@ -167,20 +171,48 @@ const nav: {
 
 const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));
 
+const ADMIN_COLORS: Record<string, string> = {
+  overview: "text-sky-500",
+  audit: "text-emerald-500",
+  verifications: "text-blue-500",
+  content: "text-amber-500",
+  spaces: "text-orange-500",
+  users: "text-violet-500",
+};
+
+const adminNav: { id: string; label: string; icon: LucideIcon; section: string }[] = [
+  { id: "overview", label: "Stats & Metrics", icon: Activity, section: "Analytics" },
+  { id: "audit", label: "Audit Log", icon: ShieldCheck, section: "Analytics" },
+  { id: "verifications", label: "ID Verifications", icon: BadgeCheck, section: "Moderation" },
+  { id: "content", label: "Content Queue", icon: Flag, section: "Moderation" },
+  { id: "spaces", label: "Spaces Governance", icon: LayoutGrid, section: "Governance" },
+  { id: "users", label: "Users & Access", icon: Users, section: "Governance" },
+];
+
+const ADMIN_COLORED = Object.fromEntries(
+  adminNav.map((n) => [n.id, tint(n.icon, ADMIN_COLORS[n.id] ?? "")]),
+);
+
 const SUN = tint(Sun, "text-yellow-500");
 const MOON = tint(Moon, "text-indigo-400");
 const SETTINGS = tint(Settings, "text-slate-400");
+const BACK = tint(ArrowLeft, "text-sky-500");
 
 export function AppFrame({
   selected,
   onSelect,
   onDashboard = false,
+  mode = "student",
+  adminBadges,
   children,
 }: {
   selected: string;
   onSelect?: (id: string) => void;
   /** On the dashboard the nav scrolls to sections in place; elsewhere it opens the dashboard there */
   onDashboard?: boolean;
+  /** Admin pages use their own governance navigation instead of student campus life links */
+  mode?: "student" | "admin";
+  adminBadges?: Partial<Record<string, number>>;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -274,12 +306,20 @@ export function AppFrame({
             icon={isDark ? SUN : MOON}
             onClick={toggle}
           />
-          <SideNavItem
-            label="Settings"
-            icon={SETTINGS}
-            href="/settings"
-            isSelected={selected === "settings"}
-          />
+          {mode === "admin" ? (
+            <SideNavItem
+              label="Student App"
+              icon={BACK}
+              href="/dashboard"
+            />
+          ) : (
+            <SideNavItem
+              label="Settings"
+              icon={SETTINGS}
+              href="/settings"
+              isSelected={selected === "settings"}
+            />
+          )}
           <SideNavItem
             label="Sign out"
             icon={LogOut}
@@ -295,30 +335,52 @@ export function AppFrame({
         </div>
       }
     >
-      {["Overview", "Study", "Campus life", "Account"].map((section) => (
-        <SideNavSection key={section} title={section}>
-          {nav
-            .filter((n) => n.section === section)
-            .map((n) => (
-              <SideNavItem
-                key={n.id}
-                label={n.label}
-                icon={selected === n.id ? n.icon : (COLORED[n.id] ?? n.icon)}
-                href={n.page ?? `${onDashboard ? "" : "/dashboard"}#${n.id}`}
-                isSelected={selected === n.id}
-                onClick={n.page ? undefined : () => onSelect?.(n.id)}
-                endContent={
-                  n.id === "peers" && peers.incoming.length > 0 ? (
-                    <Badge
-                      label={String(peers.incoming.length)}
-                      variant="blue"
+      {mode === "admin"
+        ? ["Analytics", "Moderation", "Governance"].map((section) => (
+            <SideNavSection key={section} title={section}>
+              {adminNav
+                .filter((n) => n.section === section)
+                .map((n) => {
+                  const count = adminBadges?.[n.id] ?? 0;
+                  return (
+                    <SideNavItem
+                      key={n.id}
+                      label={n.label}
+                      icon={selected === n.id ? n.icon : (ADMIN_COLORED[n.id] ?? n.icon)}
+                      isSelected={selected === n.id}
+                      onClick={() => onSelect?.(n.id)}
+                      endContent={
+                        count > 0 ? <Badge label={String(count)} variant="blue" /> : undefined
+                      }
                     />
-                  ) : undefined
-                }
-              />
-            ))}
-        </SideNavSection>
-      ))}
+                  );
+                })}
+            </SideNavSection>
+          ))
+        : ["Overview", "Study", "Campus life", "Account"].map((section) => (
+            <SideNavSection key={section} title={section}>
+              {nav
+                .filter((n) => n.section === section)
+                .map((n) => (
+                  <SideNavItem
+                    key={n.id}
+                    label={n.label}
+                    icon={selected === n.id ? n.icon : (COLORED[n.id] ?? n.icon)}
+                    href={n.page ?? `${onDashboard ? "" : "/dashboard"}#${n.id}`}
+                    isSelected={selected === n.id}
+                    onClick={n.page ? undefined : () => onSelect?.(n.id)}
+                    endContent={
+                      n.id === "peers" && peers.incoming.length > 0 ? (
+                        <Badge
+                          label={String(peers.incoming.length)}
+                          variant="blue"
+                        />
+                      ) : undefined
+                    }
+                  />
+                ))}
+            </SideNavSection>
+          ))}
     </SideNav>
   );
 
