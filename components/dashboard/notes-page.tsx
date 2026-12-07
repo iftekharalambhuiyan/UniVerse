@@ -3,7 +3,7 @@
 // My Notes: you make a workspace first, then folders, typed notes and PDFs inside it, and can share any of them with people
 // you are connected to (they show up under Shared Notes). Everything is stored on the server.
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, FilePlus2, FolderPlus, Plus, Share2, Trash2, Upload } from "lucide-react";
+import { ChevronRight, FilePlus2, FolderPlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -14,7 +14,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
-import { ItemRow, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
 import {
   demoConnections,
   readDemoNotes,
@@ -37,6 +37,7 @@ export function NotesPage() {
   const [tick, setTick] = useState(0); // bump to reload the list
   const [naming, setNaming] = useState<"workspace" | "folder" | null>(null);
   const [note, setNote] = useState<{ id?: string; name: string; body: string } | null>(null);
+  const [viewing, setViewing] = useState<{ id: string; name: string; body: string } | null>(null);
   const [sharing, setSharing] = useState<Item | null>(null);
   const [ask, setAsk] = useState<{ text: string; yes: () => void } | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -128,6 +129,14 @@ export function NotesPage() {
         api(`/notes/nodes/${it.id}`, { method: "DELETE" }).then(reload, fail);
       },
     });
+  const loadNote = async (it: Item) => {
+    if (isDemo) {
+      const found = readDemoNotes().nodes.find((n) => n.id === it.id);
+      return { id: it.id, name: it.name, body: found?.body ?? "" };
+    }
+    const n = await api<{ body: string }>(`/notes/nodes/${it.id}`);
+    return { id: it.id, name: it.name, body: n.body };
+  };
   const open = async (it: Item) => {
     if (it.kind === "folder") {
       setItems(null);
@@ -135,10 +144,12 @@ export function NotesPage() {
     } else if (it.kind === "pdf") {
       if (isDemo) showToast({ body: `${it.name} saved locally in demo mode.` });
       else openPdf(it.id);
-    } else if (isDemo) {
-      const found = readDemoNotes().nodes.find((n) => n.id === it.id);
-      setNote({ id: it.id, name: it.name, body: found?.body ?? "" });
-    } else api<{ body: string }>(`/notes/nodes/${it.id}`).then((n) => setNote({ id: it.id, name: it.name, body: n.body }), fail);
+    } else {
+      loadNote(it).then(setViewing, fail);
+    }
+  };
+  const editNote = (it: Item) => {
+    loadNote(it).then(setNote, fail);
   };
   const upload = (f?: File) => {
     if (!f) return;
@@ -269,6 +280,9 @@ export function NotesPage() {
                   onOpen={() => open(it)}
                   actions={
                     <HStack gap={1}>
+                      {it.kind === "note" && (
+                        <Button label={`Edit ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => editNote(it)} />
+                      )}
                       <Button label={`Share ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Share2 className="size-4" />} onClick={() => setSharing(it)} />
                       <Button label={`Delete ${it.name}`} isIconOnly size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => remove(it)} />
                     </HStack>
@@ -299,6 +313,17 @@ export function NotesPage() {
               return api<Workspace>("/notes", { method: "POST", body: { name } }).then((w) => (setSpaces((s) => [...(s ?? []), w]), goTo(w.id)), fail);
             }
             return create({ kind: "folder", name });
+          }}
+        />
+      )}
+      {viewing && (
+        <NoteReader
+          title={viewing.name}
+          body={viewing.body}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            setNote(viewing);
+            setViewing(null);
           }}
         />
       )}

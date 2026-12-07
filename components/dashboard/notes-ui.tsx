@@ -35,15 +35,26 @@ export function ItemRow({ item, onOpen, note, actions }: { item: Item; onOpen: (
   );
 }
 
-/** A note's text, read-only (for notes shared with you) */
-export function NoteReader({ title, body, onClose }: { title: string; body: string; onClose: () => void }) {
+/** A note's text, read-only (with optional Edit action for your own notes) */
+export function NoteReader({
+  title,
+  body,
+  onClose,
+  onEdit,
+}: {
+  title: string;
+  body: string;
+  onClose: () => void;
+  onEdit?: () => void;
+}) {
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={600}>
       <DialogHeader title={title} onOpenChange={onClose} />
       <VStack gap={4}>
-        <div className="max-h-[60vh] overflow-y-auto overscroll-contain whitespace-pre-wrap text-[14px] leading-relaxed text-primary">{body || "This note is empty."}</div>
-        <HStack hAlign="end">
+        <div className="slim-scroll max-h-[60vh] overflow-y-auto overscroll-contain whitespace-pre-wrap text-[14px] leading-relaxed text-primary">{body || "This note is empty."}</div>
+        <HStack gap={2} hAlign="end">
           <Button label="Close" variant="secondary" onClick={onClose} />
+          {onEdit && <Button label="Edit" variant="primary" onClick={onEdit} />}
         </HStack>
       </VStack>
     </Dialog>
