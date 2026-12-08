@@ -126,6 +126,7 @@ type BootstrapPayload = {
   spaces: unknown[];
   peers: unknown[];
   connections: { connections: unknown[]; incoming: unknown[]; sent: unknown[] };
+  notifications?: unknown[];
   chats: unknown[];
   routine: unknown[];
   feed: { posts: unknown[]; next: string | null };
@@ -159,6 +160,7 @@ export function primeBootstrapCache() {
       writeCache("spaces", data.spaces);
       writeCache("peers", data.peers);
       writeCache("connections", data.connections);
+      if (data.notifications) writeCache("notifications", data.notifications);
       writeCache("chats", data.chats);
       writeCache("routine", data.routine);
       writeCache("feed", data.feed);

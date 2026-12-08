@@ -27,7 +27,7 @@ import {
 } from "@/components/dashboard/feature-ui";
 import { universities } from "@/components/landing/universities";
 import { students, type Student } from "@/components/dashboard/samples";
-import { resolveDemoStudent, usePeers } from "@/components/dashboard/use-peers";
+import { refreshPeers, resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { api } from "@/lib/api";
 import { fetchCached, useCachedValue } from "@/lib/api-cache";
@@ -84,6 +84,7 @@ export function PeersPage() {
   const router = useRouter();
   const profile = useProfile();
   const [peers, setPeers] = usePeers();
+  const people = usePeople();
   const cachedApiPeers = useCachedValue<ApiPeer[]>("peers");
   const [tab, setTab] = useState<"discover" | "requests" | "connections">(
     "discover",
@@ -96,8 +97,23 @@ export function PeersPage() {
 
   useEffect(() => {
     if (isDemo) return;
-    fetchCached<ApiPeer[]>("peers", () => api<ApiPeer[]>("/peers"), 20_000).catch(() => {});
-  }, []);
+    fetchCached<ApiPeer[]>("peers", () => api<ApiPeer[]>("/peers"), 0).catch(() => {});
+    void refreshPeers(true);
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refreshPeers(true);
+      }
+    }, 10_000);
+    const onErr = (e: Event) => {
+      const msg = (e as CustomEvent<string>).detail;
+      if (msg) showToast({ body: msg });
+    };
+    window.addEventListener("universe:peers-error", onErr);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener("universe:peers-error", onErr);
+    };
+  }, [showToast]);
 
   const apiPeers = useMemo<Student[] | null>(
     () =>
@@ -150,8 +166,30 @@ export function PeersPage() {
     [catalog],
   );
 
-  const byId = (id: string) =>
-    catalog.find((s) => s.id === id || s.username === id) ?? resolveDemoStudent(id);
+  const byId = (id: string) => {
+    const inCatalog = catalog.find((s) => s.id === id || s.username === id);
+    if (inCatalog) return inCatalog;
+    if (people) {
+      const p = [...people.incoming, ...people.sent, ...people.connections].find(
+        (x) => x.username.toLowerCase() === id.toLowerCase(),
+      );
+      if (p) {
+        return {
+          id: p.username,
+          name: p.name,
+          username: p.username,
+          university: p.university,
+          department: p.department,
+          year: p.year,
+          skills: [],
+          lookingFor: "Collaboration",
+          bio: "",
+          avatar: p.photo ?? photoOf(p.name) ?? "",
+        };
+      }
+    }
+    return resolveDemoStudent(id);
+  };
   const status = (id: string) =>
     peers.connections.includes(id)
       ? "connected"
@@ -294,7 +332,10 @@ export function PeersPage() {
       <VStack gap={4}>
         <TabList
           value={tab}
-          onChange={(v) => setTab(v as typeof tab)}
+          onChange={(v) => {
+            setTab(v as typeof tab);
+            if (!isDemo) void refreshPeers(true);
+          }}
           hasDivider
         >
           <Tab

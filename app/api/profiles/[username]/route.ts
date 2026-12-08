@@ -1,7 +1,6 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
 import { fail, me, route } from "@/lib/server/http";
-import { visibleTo } from "@/lib/server/visibility";
 
 type Row = { username: string; name: string; university: string; department: string; year: string; profile: Record<string, unknown> };
 
@@ -11,8 +10,8 @@ export const GET = route(async (req: NextRequest, { params }: { params: Promise<
   const { username } = await params;
   const [u] = await q<Row & { id: string }>(
     `SELECT id, username, name, university, department, year, profile FROM users u
-     WHERE username=$1 AND verified_at IS NOT NULL AND ${visibleTo("u", 2, 3, 4)}`,
-    [username, viewer.id, viewer.university, viewer.department],
+     WHERE LOWER(username)=LOWER($1) AND verified_at IS NOT NULL AND suspended_at IS NULL`,
+    [username],
   );
   if (!u) fail(404, "No such student.");
   const { avatarV, cvName, cvSize, cvV, cvPublic, ...shown } = u.profile as Record<string, unknown>;

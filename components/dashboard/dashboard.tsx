@@ -44,6 +44,7 @@ import { api } from "@/lib/api";
 import { readCache, useCachedValue, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
+import { useNotifications } from "@/components/dashboard/use-notifications";
 import { useItemKind } from "@/components/dashboard/use-items";
 import type { DeadlineItem } from "@/lib/data/platform-data";
 import type { SpacePost } from "@/components/dashboard/spaces-store";
@@ -173,26 +174,16 @@ function Stat({
   );
 }
 
-const NOTIFICATIONS = [
-  {
-    id: "n1",
-    title: "CSE 205 class test moved to Thursday, 10:00 in Room 302",
-    time: "35 min ago",
-    href: "/spaces",
-  },
-  {
-    id: "n2",
-    title: "2 teammate requests waiting in Find Peers",
-    time: "2 h ago",
-    href: "/peers",
-  },
-  {
-    id: "n3",
-    title: "Course registration closes in 4 days",
-    time: "Yesterday",
-    href: "/deadlines",
-  },
-];
+function formatRelativeTime(iso: string) {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} min ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  return diffDay === 1 ? "Yesterday" : `${diffDay} d ago`;
+}
 
 export function Dashboard() {
   const profile = useProfile();
@@ -202,11 +193,28 @@ export function Dashboard() {
   const uni = universities.find((u) => u.short === profile.university);
   const [current, setCurrent] = useState("home");
   const [menu, setMenu] = useState<"requests" | "notifications" | null>(null);
-  const [readIds, setReadIds] = useState<string[]>([]);
+  const { items: notifications, unreadCount: unread, markRead } = useNotifications(profile.username);
   const [peers, setPeers] = usePeers();
-  const connectionCount = usePeople()?.connections.length;
-  const incomingPeople = peers.incoming.map((id) => resolveDemoStudent(id));
-  const unread = NOTIFICATIONS.filter((n) => !readIds.includes(n.id)).length;
+  const people = usePeople();
+  const connectionCount = people?.connections.length;
+  const incomingPeople = peers.incoming.map((id) => {
+    const match = people?.incoming.find(
+      (p) => p.username.toLowerCase() === id.toLowerCase(),
+    );
+    if (match) {
+      return {
+        ...resolveDemoStudent(id),
+        id,
+        name: match.name,
+        username: match.username,
+        university: match.university,
+        department: match.department,
+        year: match.year,
+        avatar: match.photo ?? resolveDemoStudent(id).avatar,
+      };
+    }
+    return { ...resolveDemoStudent(id), id };
+  });
   const reqCount = incomingPeople.length;
   const firstName = profile.name.split(/\s+/)[0];
   const [hello, today] = useToday();
@@ -235,7 +243,9 @@ export function Dashboard() {
     () => undefined,
   );
   const noteCount = isDemo ? demoNoteCount : (cachedNoteCount ?? undefined);
-  const unreadChats = (useChats(15000).chats ?? []).reduce((n, c) => n + c.unread, 0);
+  const chatListUnread = (useChats(5000).chats ?? []).reduce((n, c) => n + c.unread, 0);
+  const liveUnreadChats = useCachedValue<number>("realtime:unreadChats");
+  const unreadChats = isDemo ? chatListUnread : (liveUnreadChats ?? chatListUnread);
 
   const homeSpaces = isDemo ? spacePosts.slice(0, 3) : (apiSpaces.rows ?? []).slice(0, 3);
   const homeDeadlines = isDemo
@@ -463,43 +473,45 @@ export function Dashboard() {
                     {unread > 0 && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setReadIds(NOTIFICATIONS.map((n) => n.id))
-                        }
+                        onClick={() => void markRead()}
                         className="text-[12px] font-medium text-accent hover:underline"
                       >
                         Mark all read
                       </button>
                     )}
                   </div>
-                  <ul className="flex flex-col divide-y divide-border">
-                    {NOTIFICATIONS.map((n) => {
-                      const isRead = readIds.includes(n.id);
-                      return (
-                        <li key={n.id} className="py-2.5 first:pt-0 last:pb-0">
-                          <a
-                            href={n.href}
-                            onClick={() => {
-                              setReadIds((ids) =>
-                                ids.includes(n.id) ? ids : [...ids, n.id],
-                              );
-                              setMenu(null);
-                            }}
-                            className="-m-1 flex flex-col gap-0.5 rounded-lg p-1 transition-colors hover:bg-wash"
-                          >
-                            <span
-                              className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                  {notifications.length ? (
+                    <ul className="flex flex-col divide-y divide-border">
+                      {notifications.map((n) => {
+                        const isRead = Boolean(n.readAt);
+                        return (
+                          <li key={n.id} className="py-2.5 first:pt-0 last:pb-0">
+                            <a
+                              href={n.href}
+                              onClick={() => {
+                                void markRead(n.id);
+                                setMenu(null);
+                              }}
+                              className="-m-1 flex flex-col gap-0.5 rounded-lg p-1 transition-colors hover:bg-wash"
                             >
-                              {n.title}
-                            </span>
-                            <span className="text-[12px] text-secondary">
-                              {n.time}
-                            </span>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                              <span
+                                className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                              >
+                                {n.title}
+                              </span>
+                              <span className="text-[12px] text-secondary">
+                                {formatRelativeTime(n.createdAt)}
+                              </span>
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <Text type="supporting" color="secondary">
+                      No notifications yet.
+                    </Text>
+                  )}
                 </div>
               )}
             </div>

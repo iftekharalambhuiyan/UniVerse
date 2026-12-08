@@ -2,7 +2,6 @@ import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
 import { me, route } from "@/lib/server/http";
 import { connected, ITEM } from "@/lib/server/notes";
-import { visibleTo } from "@/lib/server/visibility";
 
 type BootstrapRow = {
   payload: {
@@ -21,6 +20,7 @@ type BootstrapRow = {
     spaces: unknown[];
     peers: unknown[];
     connections: { rel: string; username: string; name: string; university: string; department: string; year: string; avatarV: string | null }[];
+    notifications: unknown[];
     chats: unknown[];
     routine: unknown[];
     feed: { seq: string }[];
@@ -74,9 +74,13 @@ export const GET = route(async (req: NextRequest) => {
            FROM users
            WHERE verified_at IS NOT NULL AND suspended_at IS NULL AND id<>$1
              AND username <> 'universe_official'
-             AND COALESCE(settings->>'inFindPeers','true') <> 'false'
-             AND ${visibleTo("users", 1, 2, 3)}
-           ORDER BY name LIMIT 100
+           ORDER BY name
+         ) t
+       ), '[]'::json),
+       'notifications', COALESCE((
+         SELECT json_agg(t ORDER BY t."createdAt" DESC) FROM (
+           SELECT id, kind, actor_username AS "actorUsername", title, href, read_at AS "readAt", created_at AS "createdAt"
+           FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 25
          ) t
        ), '[]'::json),
        'connections', COALESCE((
@@ -142,7 +146,7 @@ export const GET = route(async (req: NextRequest) => {
          ) t
        ), '[]'::json)
      ) AS payload`,
-    [u.id, u.university, u.department],
+    [u.id, u.university],
   );
 
   const itemsByKind: Record<string, unknown[]> = {};
@@ -186,6 +190,7 @@ export const GET = route(async (req: NextRequest) => {
       incoming: byRel("incoming"),
       sent: byRel("sent"),
     },
+    notifications: payload.notifications,
     chats: payload.chats,
     routine: payload.routine,
     feed: { posts, next: payload.feed.length > 10 ? payload.feed[9].seq : null },

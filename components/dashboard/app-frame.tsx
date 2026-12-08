@@ -53,6 +53,7 @@ import { useColorMode } from "@/components/theme-mode";
 import { useStored } from "@/components/dashboard/local-store";
 import { clearMe, refreshMe } from "@/components/dashboard/use-me";
 import { usePeers } from "@/components/dashboard/use-peers";
+import { useRealtimeSync } from "@/components/dashboard/use-realtime";
 
 /** The same icon in a colour of its own (the selected item keeps the plain icon, white on blue) */
 const tint = (Icon: LucideIcon, color: string): LucideIcon => {
@@ -416,8 +417,14 @@ export function AppFrame({
   return (
     <AppShell sideNav={sideNav} variant="wash">
       <ToastViewport />
+      <RealtimeBridge enabled={isDemo ? Boolean(clientSession) : Boolean(clientSession || apiAuthed)} />
       {/* centred, so the space beside the content is the same on the side-panel side and on the far right */}
       <div className="flex w-full justify-center">{children}</div>
     </AppShell>
   );
+}
+
+function RealtimeBridge({ enabled }: { enabled: boolean }) {
+  useRealtimeSync(enabled);
+  return null;
 }

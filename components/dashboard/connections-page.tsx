@@ -1,7 +1,7 @@
 "use client";
 
 // All your connections, as a grid of people you can message or remove. Opened from your profile's connection count.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -10,7 +10,8 @@ import { Text } from "@astryxdesign/core/Text";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PageLoader, SearchBox } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
-import { removeConnection, usePeople, type Person } from "@/components/dashboard/use-peers";
+import { refreshPeers, removeConnection, usePeople, type Person } from "@/components/dashboard/use-peers";
+import { isDemo } from "@/lib/auth";
 import { initialPeers } from "@/components/dashboard/samples";
 import { universities } from "@/components/landing/universities";
 
@@ -20,6 +21,9 @@ export function ConnectionsPage() {
   const people = usePeople();
   const [, setLocal] = useStored("peers", initialPeers);
   const [q, setQ] = useState("");
+  useEffect(() => {
+    if (!isDemo) void refreshPeers(true);
+  }, []);
   const all = people?.connections ?? [];
   const shown = all.filter((p) => `${p.name} ${p.username} ${p.university} ${p.department}`.toLowerCase().includes(q.trim().toLowerCase()));
   const requests = people?.incoming.length ?? 0;

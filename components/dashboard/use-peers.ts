@@ -9,6 +9,7 @@ import { fetchCached, readCache, subscribeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { initialPeers, students } from "@/components/dashboard/samples";
+import { pushDemoNotification } from "@/components/dashboard/use-notifications";
 
 export type Peers = typeof initialPeers;
 export type Person = {
@@ -76,6 +77,11 @@ function readGraph(): Edge[] {
 function writeGraph(next: Edge[]) {
   try {
     localStorage.setItem(GRAPH_KEY, JSON.stringify(next));
+    if (typeof BroadcastChannel !== "undefined") {
+      const ch = new BroadcastChannel("universe:realtime");
+      ch.postMessage({ type: "demo-peers" });
+      ch.close();
+    }
   } catch {}
   dispatchEvent(new Event(GRAPH_EVENT));
 }
@@ -209,6 +215,12 @@ function setDemoPeers(
         edges = edges.map((e) =>
           e === existing ? { ...e, status: "accepted" } : e,
         );
+        pushDemoNotification(otherU, {
+          kind: "connection_accepted",
+          actorUsername: meUsername,
+          title: `${resolveDemoPerson(meUsername).name} accepted your connection request`,
+          href: "/connections",
+        });
       }
     } else {
       edges = [...edges, { from: meUsername, to: otherU, status: "pending" }];
@@ -230,6 +242,12 @@ function setDemoPeers(
           ? { ...e, status: "accepted" }
           : e,
       );
+      pushDemoNotification(otherU, {
+        kind: "connection_accepted",
+        actorUsername: meUsername,
+        title: `${resolveDemoPerson(meUsername).name} accepted your connection request`,
+        href: "/connections",
+      });
     } else {
       edges = edges.filter(
         (e) => !(e.status === "pending" && e.from.toLowerCase() === otherU.toLowerCase() && e.to.toLowerCase() === meL),
@@ -288,18 +306,19 @@ function applyConnections(d: { [K in keyof PeopleLists]: ApiPerson[] }) {
   emit();
 }
 
-const refreshPeers = (force = false) => {
+export const refreshPeers = (force = false) => {
+  if (isDemo) return Promise.resolve();
   if (!force) {
     const cached = readCache<{ [K in keyof PeopleLists]: ApiPerson[] }>("connections");
-    if (cached && (!people || Date.now() - peersFetchedAt < 20_000)) {
+    if (cached && (!people || Date.now() - peersFetchedAt < 10_000)) {
       applyConnections(cached);
-      if (Date.now() - peersFetchedAt < 20_000) return Promise.resolve();
+      if (Date.now() - peersFetchedAt < 10_000) return Promise.resolve();
     }
   }
   return (inflight ??= fetchCached(
     "connections",
     () => api<{ [K in keyof PeopleLists]: ApiPerson[] }>("/connections"),
-    force ? 0 : 20_000,
+    force ? 0 : 10_000,
   )
     .then((d) => {
       applyConnections(d);
@@ -310,11 +329,27 @@ const refreshPeers = (force = false) => {
     }));
 };
 
+function resetPeersMemory() {
+  snap = EMPTY;
+  people = null;
+  peersFetchedAt = 0;
+  inflight = null;
+  emit();
+}
+
 if (typeof window !== "undefined") {
   subscribeCache("connections", () => {
     const cached = readCache<{ [K in keyof PeopleLists]: ApiPerson[] }>("connections");
     if (cached) applyConnections(cached);
+    else resetPeersMemory();
   });
+  window.addEventListener("universe:signed-out", resetPeersMemory);
+  const syncOnReturn = () => {
+    if (isDemo || document.visibilityState === "hidden") return;
+    if (Date.now() - peersFetchedAt > 2_000) void refreshPeers(true);
+  };
+  window.addEventListener("focus", syncOnReturn);
+  document.addEventListener("visibilitychange", syncOnReturn);
 }
 
 const post = (id: string) =>
@@ -346,7 +381,17 @@ function setServer(next: Peers | ((p: Peers) => Peers)) {
   cur.connections
     .filter((id) => !nxt.connections.includes(id))
     .forEach((id) => calls.push(del(usernameOf(id))));
-  Promise.allSettled(calls).then(() => refreshPeers(true));
+  Promise.allSettled(calls).then((results) => {
+    const rejected = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+    if (rejected && typeof window !== "undefined") {
+      const msg =
+        rejected.reason instanceof Error
+          ? rejected.reason.message
+          : "Could not update connection.";
+      window.dispatchEvent(new CustomEvent("universe:peers-error", { detail: msg }));
+    }
+    return refreshPeers(true);
+  });
 }
 
 /** Drop-in for useStored("peers", initialPeers) */

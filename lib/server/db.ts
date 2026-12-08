@@ -249,12 +249,25 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   time_label text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL,
+  actor_username text,
+  title text NOT NULL,
+  href text NOT NULL DEFAULT '/peers',
+  read_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, created_at DESC);
 `;
 
 async function ensureReady(db: DbRunner) {
   try {
     const { rows } = await db.query<{ ok: boolean }>(
-      `SELECT EXISTS (SELECT 1 FROM users WHERE username='tanvir_01') AND EXISTS (SELECT 1 FROM items) AS ok`,
+      `SELECT EXISTS (SELECT 1 FROM users WHERE username='tanvir_01')
+         AND EXISTS (SELECT 1 FROM items)
+         AND to_regclass('public.notifications') IS NOT NULL AS ok`,
     );
     if (rows[0]?.ok) return;
   } catch {
@@ -265,6 +278,32 @@ async function ensureReady(db: DbRunner) {
     const { seedAllData } = await import("./seed-all");
     await seedAllData(db as Pool);
   }
+}
+
+export async function withRealtimeDb(
+  fn: (run: <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>) => Promise<void>,
+) {
+  if (IS_SERVERLESS) {
+    const c = new Client({
+      connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: 8000,
+    });
+    await c.connect();
+    try {
+      await (g.ready ??= ensureReady(c).catch((e) => { g.ready = undefined; throw e; }));
+      await fn(async <T = Record<string, unknown>>(text: string, params: unknown[] = []) => {
+        return (await c.query(text, params)).rows as T[];
+      });
+    } finally {
+      await c.end().catch(() => {});
+    }
+    return;
+  }
+  const pool = getPool();
+  await (g.ready ??= ensureReady(pool).catch((e) => { g.ready = undefined; throw e; }));
+  await fn(async <T = Record<string, unknown>>(text: string, params: unknown[] = []) => {
+    return (await pool.query(text, params)).rows as T[];
+  });
 }
 
 export async function q<T = Record<string, unknown>>(text: string, params: unknown[] = []) {
