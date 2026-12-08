@@ -1,28 +1,27 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
 import { body, fail, limit, me, route, str, type User } from "@/lib/server/http";
-import { visibleTo } from "@/lib/server/visibility";
+import { emitUserUpdate } from "@/lib/server/realtime";
 
 type Ctx = { params: Promise<{ username: string }> };
 
-/** A verified student you may talk to: one whose profile you can see, or one you already have messages with */
-async function person(username: string, viewer: User) {
-  const [p] = await q<{ id: string; open: boolean; reachable: boolean }>(
-    `SELECT id, username, name, university, department, year, COALESCE(settings->>'allowMessages','true') <> 'false' AS open,
-            (${visibleTo("u", 2, 3, 4)} OR EXISTS (SELECT 1 FROM messages m
-               WHERE (m.sender_id=u.id AND m.recipient_id=$2) OR (m.sender_id=$2 AND m.recipient_id=u.id))) AS reachable
-     FROM users u WHERE username=$1 AND verified_at IS NOT NULL`,
-    [username, viewer.id, viewer.university, viewer.department],
+/** Any verified, non-suspended student you may talk to */
+async function person(username: string, _viewer: User) {
+  void _viewer;
+  const [p] = await q<{ id: string; open: boolean }>(
+    `SELECT id, username, name, university, department, year, COALESCE(settings->>'allowMessages','true') <> 'false' AS open
+     FROM users u WHERE LOWER(username)=LOWER($1) AND verified_at IS NOT NULL AND suspended_at IS NULL`,
+    [username],
   );
-  return p?.reachable ? p : fail(404, "No such student.");
+  return p ?? fail(404, "No such student.");
 }
 
 /** The conversation, oldest first: the last 100 messages, or only those after ?after=<id> (for polling). Opening it marks theirs as read. */
 export const GET = route(async (req: NextRequest, { params }: Ctx) => {
   const viewer = await me(req);
   const id = viewer.id;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `open` and `reachable` only matter when sending
-  const { id: other, open: _open, reachable: _r, ...who } = await person((await params).username, viewer);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `open` only matters when sending
+  const { id: other, open: _open, ...who } = await person((await params).username, viewer);
   const after = Number(req.nextUrl.searchParams.get("after")) || 0;
   await q("UPDATE messages SET read_at=now() WHERE sender_id=$1 AND recipient_id=$2 AND read_at IS NULL", [other, id]);
   const messages = await q(
@@ -50,5 +49,7 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
      RETURNING id, true AS mine, body, created_at AS "createdAt"`,
     [id, to, str((await body(req)).body, "message", 2000)],
   );
+  emitUserUpdate(id);
+  emitUserUpdate(to);
   return Response.json(m, { status: 201 });
 });

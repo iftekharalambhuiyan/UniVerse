@@ -3,6 +3,7 @@
 // Messages: your conversations on the left, the open one on the right. Everything is saved on the server.
 import { photoOf } from "@/lib/people";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Send } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -35,12 +36,22 @@ const clock = (iso: string) => {
     : d.toLocaleDateString([], { day: "numeric", month: "short" });
 };
 
-function Conversation({ username, onBack }: { username: string; onBack: () => void }) {
+function Conversation({
+  username,
+  initialAbout,
+  onBack,
+  onSent,
+}: {
+  username: string;
+  initialAbout: string;
+  onBack: () => void;
+  onSent?: () => void;
+}) {
   const profile = useProfile();
   const [apiThread, setApiThread] = useState<Thread | null>(null);
   const [error, setError] = useState("");
   // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
-  const [text, setText] = useState(() => new URLSearchParams(location.search).get("about") ?? "");
+  const [text, setText] = useState(initialAbout);
   const [sending, setSending] = useState(false);
   const [liveMode, setLiveMode] = useState<"ws" | "channel" | "polling">(
     isDemo ? "channel" : "polling",
@@ -222,6 +233,7 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
       setApiThread((t) => t && (t.messages.some((x) => x.id === m.id) ? t : { ...t, messages: [...t.messages, m] }));
       setText("");
       setError("");
+      onSent?.();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -286,23 +298,23 @@ function Conversation({ username, onBack }: { username: string; onBack: () => vo
   );
 }
 
-// The open chat is ?with=username in the address bar, so a link or a reload opens the same one
-const WITH = "universe:chat-with";
-const subscribe = (cb: () => void) => {
-  addEventListener("popstate", cb);
-  addEventListener(WITH, cb);
-  return () => {
-    removeEventListener("popstate", cb);
-    removeEventListener(WITH, cb);
-  };
-};
-
 export function ChatPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { chats, signedOut } = useChats();
-  const open = useSyncExternalStore(subscribe, () => new URLSearchParams(location.search).get("with"), () => null);
-  const choose = useCallback((u: string) => {
-    history.replaceState(null, "", `/chat?with=${encodeURIComponent(u)}`);
-    dispatchEvent(new Event(WITH));
+  const open = searchParams.get("with");
+  const about = searchParams.get("about") ?? "";
+  const choose = useCallback(
+    (u: string) => {
+      router.replace(`/chat?with=${encodeURIComponent(u)}`);
+    },
+    [router],
+  );
+  const refreshChatsList = useCallback(() => {
+    if (isDemo) return;
+    import("@/lib/api-cache").then(({ fetchCached }) =>
+      fetchCached("chats", () => api<Chat[]>("/chats"), 0).catch(() => {}),
+    );
   }, []);
 
   return (
@@ -350,7 +362,13 @@ export function ChatPage() {
             </aside>
             <section className={`${open ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
               {open ? (
-                <Conversation key={open} username={open} onBack={() => { history.replaceState(null, "", "/chat"); dispatchEvent(new Event(WITH)); }} />
+                <Conversation
+                  key={open}
+                  username={open}
+                  initialAbout={about}
+                  onSent={refreshChatsList}
+                  onBack={() => router.replace("/chat")}
+                />
               ) : (
                 <div className="grid flex-1 place-items-center p-6"><Text type="supporting" color="secondary">Choose a chat to read it.</Text></div>
               )}

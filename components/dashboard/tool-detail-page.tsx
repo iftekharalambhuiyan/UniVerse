@@ -10,6 +10,7 @@ import { TOOL_ICONS } from "@/components/dashboard/tools-page";
 import { CgpaCalculatorTool } from "@/components/dashboard/tools/cgpa-calculator";
 import { TargetCgpaPlannerTool } from "@/components/dashboard/tools/target-cgpa-planner";
 import { AttendanceTrackerTool } from "@/components/dashboard/tools/attendance-tracker";
+import { PomodoroTimerTool } from "@/components/dashboard/tools/pomodoro-timer";
 import { WordToPdfTool } from "@/components/dashboard/tools/word-to-pdf";
 import { PdfCompressorTool } from "@/components/dashboard/tools/pdf-compressor";
 import { PdfMergerTool } from "@/components/dashboard/tools/pdf-merger";
@@ -26,6 +27,8 @@ function renderToolWorkspace(slug: ToolSlug) {
       return <TargetCgpaPlannerTool />;
     case "attendance-tracker":
       return <AttendanceTrackerTool />;
+    case "pomodoro-timer":
+      return <PomodoroTimerTool />;
     case "word-to-pdf":
       return <WordToPdfTool />;
     case "pdf-compressor":

@@ -10,6 +10,7 @@ export type ToolSlug =
   | "cgpa-calculator"
   | "target-cgpa-planner"
   | "attendance-tracker"
+  | "pomodoro-timer"
   | "word-to-pdf"
   | "pdf-compressor"
   | "pdf-merger"
@@ -58,6 +59,16 @@ export const TOOLS: ToolDefinition[] = [
     badge: "Saved locally",
     accentClass: "bg-cyan-500/12 text-cyan-600 dark:text-cyan-400",
     highlights: ["Safe-skip buffer", "Recovery count", "Custom % threshold"],
+  },
+  {
+    slug: "pomodoro-timer",
+    name: "Pomodoro Timer",
+    description:
+      "Stay focused with timed 25/5/15 study blocks, audio chimes, and automatic break transitions.",
+    category: "Academic",
+    badge: "Saved locally",
+    accentClass: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
+    highlights: ["Custom durations", "Audio chime", "Session counter"],
   },
 
   // Documents & PDF (3)

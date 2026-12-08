@@ -13,6 +13,7 @@ import {
   Images,
   RefreshCw,
   Target,
+  Timer,
   type LucideIcon,
 } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
@@ -26,6 +27,7 @@ export const TOOL_ICONS: Record<ToolSlug, LucideIcon> = {
   "cgpa-calculator": Calculator,
   "target-cgpa-planner": Target,
   "attendance-tracker": CalendarCheck,
+  "pomodoro-timer": Timer,
   "word-to-pdf": FileText,
   "pdf-compressor": FileArchive,
   "pdf-merger": Files,
