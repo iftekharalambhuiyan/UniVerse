@@ -17,6 +17,14 @@ import { PdfMergerTool } from "@/components/dashboard/tools/pdf-merger";
 import { ImageResizerTool } from "@/components/dashboard/tools/image-resizer";
 import { ImagesToPdfTool } from "@/components/dashboard/tools/images-to-pdf";
 import { ImageConverterTool } from "@/components/dashboard/tools/image-converter";
+import { BackgroundRemoverTool } from "@/components/dashboard/tools/background-remover";
+import { WebcamPhotoTool } from "@/components/dashboard/tools/webcam-photo";
+import { TrimVideoTool } from "@/components/dashboard/tools/trim-video";
+import { CropVideoTool } from "@/components/dashboard/tools/crop-video";
+import { CompressVideoTool } from "@/components/dashboard/tools/compress-video";
+import { ResizeVideoTool } from "@/components/dashboard/tools/resize-video";
+import { VoiceRecorderTool } from "@/components/dashboard/tools/voice-recorder";
+import { AudioTrimmerTool } from "@/components/dashboard/tools/audio-trimmer";
 import { TOOL_BY_SLUG, type ToolSlug } from "@/lib/data/tools";
 
 function renderToolWorkspace(slug: ToolSlug) {
@@ -41,6 +49,22 @@ function renderToolWorkspace(slug: ToolSlug) {
       return <ImagesToPdfTool />;
     case "image-converter":
       return <ImageConverterTool />;
+    case "background-remover":
+      return <BackgroundRemoverTool />;
+    case "webcam-photo":
+      return <WebcamPhotoTool />;
+    case "trim-video":
+      return <TrimVideoTool />;
+    case "crop-video":
+      return <CropVideoTool />;
+    case "compress-video":
+      return <CompressVideoTool />;
+    case "resize-video":
+      return <ResizeVideoTool />;
+    case "voice-recorder":
+      return <VoiceRecorderTool />;
+    case "audio-trimmer":
+      return <AudioTrimmerTool />;
   }
 }
 

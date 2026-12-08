@@ -4,7 +4,6 @@
 import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { VStack } from "@astryxdesign/core/Layout";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Selector } from "@astryxdesign/core/Selector";
@@ -169,18 +168,13 @@ const guides = {
 /** A titled group of fields, laid out in two columns on wide screens */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-4">
-      <legend className="mb-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-secondary">
+    <fieldset className="flex min-w-0 flex-col gap-3">
+      <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-secondary">
         {title}
       </legend>
-      <Grid
-        columns={{ minWidth: 220, max: 2 }}
-        columnGap={5}
-        rowGap={3}
-        align="start"
-      >
+      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
         {children}
-      </Grid>
+      </div>
     </fieldset>
   );
 }
@@ -381,8 +375,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const Icon = step === "done" ? Check : step === "code" ? MailCheck : null;
 
   return (
-    <main className="auth-form min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid lg:place-items-center lg:p-8">
-      <div className="grid min-h-svh w-full lg:min-h-0 lg:max-w-[1260px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch lg:gap-8 xl:gap-12">
+    <main className="auth-form min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid lg:place-items-center lg:px-8 lg:py-6">
+      <div className="grid min-h-svh w-full lg:min-h-0 lg:max-w-[1180px] lg:grid-cols-[minmax(360px,430px)_minmax(0,1fr)] lg:items-stretch lg:gap-8 xl:gap-10">
         {/* Brand side: Campus Blue with the network motif. Hidden on small screens, where the form is the page */}
         <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden rounded-[1.75rem] bg-accent-bg p-10 text-on-accent lg:flex xl:p-11">
         <span
@@ -450,8 +444,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
       </aside>
 
       {/* Form side */}
-      <section className="flex min-h-svh flex-col px-5 py-4 sm:px-10 lg:min-h-[680px] lg:px-0 lg:py-2">
-        <header className="flex items-center justify-between gap-4">
+      <section className="flex min-h-svh flex-col px-4 py-4 sm:px-8 lg:min-h-0 lg:px-0 lg:py-0">
+        <header className="flex items-center justify-between gap-4 lg:mb-3">
           <Link href="/" aria-label="UniVerse BD home" className="lg:invisible">
             <Wordmark className="text-[20px]" />
           </Link>
@@ -467,10 +461,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </div>
         </header>
 
-        <div className="grid flex-1 place-items-center py-10 lg:py-4">
+        <div className="grid flex-1 place-items-center py-4 sm:py-6 lg:py-2">
           <div
             key={step}
-            className={`flex w-full flex-col gap-7 motion-safe:animate-[reveal_480ms_var(--ease-out)_both] ${mode === "sign-up" && step === "form" ? "max-w-[600px] lg:max-w-[680px]" : "max-w-[400px] lg:max-w-[480px]"} lg:rounded-[1.75rem] lg:border lg:border-primary/50 lg:p-8`}
+            className={`flex w-full flex-col gap-6 rounded-[1.5rem] border border-border/80 bg-surface p-6 shadow-xs motion-safe:animate-[reveal_480ms_var(--ease-out)_both] sm:p-8 ${mode === "sign-up" && step === "form" ? "max-w-[640px]" : "max-w-[440px]"}`}
           >
             <VStack gap={2} hAlign="center">
               {Icon && (
@@ -567,18 +561,21 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           isRequired
                           status={status("lastName")}
                         />
-                        <TextInput
-                          label="Username"
-                          placeholder="e.g. tanvir_01"
-                          autoComplete="username"
-                          autoCapitalize="none"
-                          hasSpellCheck={false}
-                          value={f.username}
-                          onChange={(v) => set("username")(v.toLowerCase())}
-                          size="lg"
-                          isRequired
-                          status={status("username")}
-                        />
+                        <div className="sm:col-span-2">
+                          <TextInput
+                            label="Username"
+                            placeholder="e.g. tanvir_01"
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            hasSpellCheck={false}
+                            value={f.username}
+                            onChange={(v) => set("username")(v.toLowerCase())}
+                            size="lg"
+                            width="100%"
+                            isRequired
+                            status={status("username")}
+                          />
+                        </div>
                       </Section>
                       <Section title="Your university">
                         <Typeahead

@@ -2,6 +2,7 @@ export const TOOL_CATEGORIES = [
   "Academic",
   "Documents & PDF",
   "Images & Media",
+  "Video & Audio",
 ] as const;
 
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
@@ -16,7 +17,15 @@ export type ToolSlug =
   | "pdf-merger"
   | "image-resizer"
   | "images-to-pdf"
-  | "image-converter";
+  | "image-converter"
+  | "background-remover"
+  | "webcam-photo"
+  | "trim-video"
+  | "crop-video"
+  | "compress-video"
+  | "resize-video"
+  | "voice-recorder"
+  | "audio-trimmer";
 
 export type ToolDefinition = {
   slug: ToolSlug;
@@ -29,7 +38,7 @@ export type ToolDefinition = {
 };
 
 export const TOOLS: ToolDefinition[] = [
-  // Academic (3)
+  // Academic (4)
   {
     slug: "cgpa-calculator",
     name: "CGPA Calculator",
@@ -100,10 +109,10 @@ export const TOOLS: ToolDefinition[] = [
     category: "Documents & PDF",
     badge: "Client-side",
     accentClass: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
-    highlights: ["Drag-free reorder", "Multi-file merge", "Instant download"],
+    highlights: ["Reorder pages", "Multi-file merge", "Instant download"],
   },
 
-  // Images & Media (3)
+  // Images & Media (5)
   {
     slug: "image-resizer",
     name: "Image Resizer",
@@ -131,8 +140,90 @@ export const TOOLS: ToolDefinition[] = [
       "Convert images between WEBP, JPEG, and PNG cleanly in your browser while stripping EXIF data.",
     category: "Images & Media",
     badge: "Private",
-    accentClass: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
+    accentClass: "bg-pink-500/12 text-pink-600 dark:text-pink-400",
     highlights: ["EXIF stripped", "Size comparison", "Zero uploads"],
+  },
+  {
+    slug: "background-remover",
+    name: "Image Background Remove",
+    description:
+      "Remove solid or outer backgrounds locally with edge feathering and export transparent PNGs.",
+    category: "Images & Media",
+    badge: "Client-side",
+    accentClass: "bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-400",
+    highlights: ["Click-to-sample", "Edge feathering", "Transparent PNG"],
+  },
+  {
+    slug: "webcam-photo",
+    name: "Webcam Photo",
+    description:
+      "Take photos directly with your camera using a configurable countdown timer and mirror view.",
+    category: "Images & Media",
+    badge: "Camera",
+    accentClass: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+    highlights: ["3s / 5s / 10s timer", "Mirror toggle", "PNG / JPEG download"],
+  },
+
+  // Video & Audio (6)
+  {
+    slug: "trim-video",
+    name: "Trim Video",
+    description:
+      "Cut a clip out of a video by start and end timestamps and save it (re-encoded in real time).",
+    category: "Video & Audio",
+    badge: "Real time",
+    accentClass: "bg-blue-500/12 text-blue-600 dark:text-blue-400",
+    highlights: ["Start & end time", "Live progress", "Client-side"],
+  },
+  {
+    slug: "crop-video",
+    name: "Crop Video",
+    description:
+      "Center-crop any video to 1:1, 9:16, 4:5, or 16:9 directly in your browser.",
+    category: "Video & Audio",
+    badge: "Real time",
+    accentClass: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+    highlights: ["1:1 / 9:16 / 4:5 / 16:9", "Auto center", "Zero uploads"],
+  },
+  {
+    slug: "compress-video",
+    name: "Compress Video",
+    description:
+      "Shrink video file size by lowering max resolution and target bitrate in your browser.",
+    category: "Video & Audio",
+    badge: "Real time",
+    accentClass: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+    highlights: ["720p / 480p / 360p", "Bitrate presets", "Size savings badge"],
+  },
+  {
+    slug: "resize-video",
+    name: "Resize Video",
+    description:
+      "Scale a video down to any custom width and height with optional aspect ratio lock.",
+    category: "Video & Audio",
+    badge: "Real time",
+    accentClass: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+    highlights: ["Custom W × H", "Aspect lock", "Local encoding"],
+  },
+  {
+    slug: "voice-recorder",
+    name: "Voice Recorder",
+    description:
+      "Record audio from your microphone and save locally as WebM/M4A or lossless WAV.",
+    category: "Video & Audio",
+    badge: "Microphone",
+    accentClass: "bg-red-500/12 text-red-600 dark:text-red-400",
+    highlights: ["WebM / M4A / WAV", "Instant playback", "Private"],
+  },
+  {
+    slug: "audio-trimmer",
+    name: "Audio Trimmer",
+    description:
+      "Trim voice notes, lectures, or audio clips by start and end seconds and export as WAV.",
+    category: "Video & Audio",
+    badge: "Client-side",
+    accentClass: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-400",
+    highlights: ["Exact timestamps", "Instant preview", "Lossless WAV"],
   },
 ];
 

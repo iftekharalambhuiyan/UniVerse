@@ -6,14 +6,22 @@ import {
   ArrowRight,
   Calculator,
   CalendarCheck,
+  Camera,
+  Crop,
+  Eraser,
   FileArchive,
   Files,
   FileText,
   Image as ImageIcon,
   Images,
+  Maximize2,
+  Mic,
+  Minimize2,
   RefreshCw,
+  Scissors,
   Target,
   Timer,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
@@ -34,6 +42,14 @@ export const TOOL_ICONS: Record<ToolSlug, LucideIcon> = {
   "image-resizer": ImageIcon,
   "images-to-pdf": Images,
   "image-converter": RefreshCw,
+  "background-remover": Eraser,
+  "webcam-photo": Camera,
+  "trim-video": Video,
+  "crop-video": Crop,
+  "compress-video": Minimize2,
+  "resize-video": Maximize2,
+  "voice-recorder": Mic,
+  "audio-trimmer": Scissors,
 };
 
 const CATEGORY_OPTIONS = ["All", ...TOOL_CATEGORIES] as const;
