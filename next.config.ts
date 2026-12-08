@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    inlineCss: true,
+    optimizePackageImports: ["@astryxdesign/core", "motion"],
+  },
 };
 
 export default nextConfig;

@@ -125,7 +125,7 @@ function SectionHead({
         level={2}
         type="display-3"
         id={id}
-        className={onInk ? "text-ink-accent" : "text-accent-bg"}
+        className={onInk ? "text-ink-accent" : "text-accent"}
       >
         <Masked text={title} />
       </Heading>

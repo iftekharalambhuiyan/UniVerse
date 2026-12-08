@@ -5,7 +5,7 @@ import Link from "next/link";
 import { MotionConfig, motion } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { Wordmark } from "@/components/landing/wordmark";
-import { ThemeToggle } from "@/components/theme-mode";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { hasDemoSession } from "@/components/dashboard/profile-store";
 import { isDemo } from "@/lib/auth";
 

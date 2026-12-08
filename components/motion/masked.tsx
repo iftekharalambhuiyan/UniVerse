@@ -21,7 +21,7 @@ export function Masked({
           style={
             { "--l": 0, "--d": `${delay + i * stagger}ms` } as CSSProperties
           }
-          className={accent.includes(w) ? "text-accent-bg" : undefined}
+          className={accent.includes(w) ? "text-accent" : undefined}
         >
           {w}
         </span>

@@ -46,7 +46,17 @@ export function Wordmark({
   animate?: boolean;
   inverse?: boolean;
 }) {
-  const blue = inverse ? "text-on-accent/75" : "text-accent-bg";
+  const blue = inverse ? "text-on-accent/75" : "text-accent";
+  const badge = (
+    <span
+      className={cn(
+        "ml-[1em] mt-[1.7em] self-start rounded-[0.35em] border border-current py-[0.2em] pl-[0.5em] pr-[0.32em] font-mono text-[0.25em] font-semibold leading-none tracking-[0.18em]",
+        blue,
+      )}
+    >
+      BD
+    </span>
+  );
   return (
     <span
       className={cn(
@@ -59,27 +69,32 @@ export function Wordmark({
         inverse={inverse}
         className={cn("size-[1.3em]", animate && "reveal")}
       />
-      <span className="sr-only">UniVerse BD</span>
-      <span aria-hidden className="inline-flex items-baseline">
-        {Array.from("UniVerse").map((ch, i) => (
-          <span
-            key={i}
-            className={cn("inline-block", i >= 3 && blue, animate && "reveal")}
-            style={letter(i + 1)}
-          >
-            {ch}
+      {animate ? (
+        <>
+          <span className="sr-only">UniVerse BD</span>
+          <span aria-hidden className="inline-flex items-baseline">
+            {Array.from("UniVerse").map((ch, i) => (
+              <span
+                key={i}
+                className={cn("inline-block", i >= 3 && blue, "reveal")}
+                style={letter(i + 1)}
+              >
+                {ch}
+              </span>
+            ))}
+            {/* As in logo.png: a small outlined badge, its top level with the capitals (they start 0.425em into the line box) */}
+            {badge}
           </span>
-        ))}
-        {/* As in logo.png: a small outlined badge, its top level with the capitals (they start 0.425em into the line box) */}
-        <span
-          className={cn(
-            "ml-[1em] mt-[1.7em] self-start rounded-[0.35em] border border-current py-[0.2em] pl-[0.5em] pr-[0.32em] font-mono text-[0.25em] font-semibold leading-none tracking-[0.18em]",
-            blue,
-          )}
-        >
-          BD
+        </>
+      ) : (
+        <span className="inline-flex items-baseline">
+          <span>
+            Uni<span className={blue}>Verse</span>
+          </span>
+          <span className="sr-only"> </span>
+          {badge}
         </span>
-      </span>
+      )}
     </span>
   );
 }

@@ -18,7 +18,7 @@ import {
 } from "@astryxdesign/core/Typeahead";
 import { ArrowLeft, Check, MailCheck } from "lucide-react";
 import { Wordmark } from "@/components/landing/wordmark";
-import { ThemeToggle } from "@/components/theme-mode";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { universities } from "@/components/landing/universities";
 import { departments, YEARS } from "@/components/auth/departments";
 import { clearProfile, saveProfile } from "@/components/dashboard/profile-store";
@@ -470,7 +470,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               {Icon && (
                 <span
                   aria-hidden
-                  className="mb-2 grid size-14 place-items-center rounded-full bg-accent-bg/10 text-accent-bg"
+                  className="mb-2 grid size-14 place-items-center rounded-full bg-accent-bg/10 text-accent"
                 >
                   <Icon className="size-6" strokeWidth={2} />
                 </span>

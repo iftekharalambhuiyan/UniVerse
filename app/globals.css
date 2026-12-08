@@ -263,8 +263,7 @@ input:-webkit-autofill:focus {
 /* No scrollbar in the side panel; on a short screen it still scrolls with the wheel or touch */
 .astryx-app-shell-sidenav * { scrollbar-width: none; }
 .astryx-app-shell-sidenav *::-webkit-scrollbar { display: none; }
-/* The side panel's menu does not scroll at all */
-.astryx-side-nav :has(> .astryx-side-nav-section) { overflow-y: hidden !important; }
+.astryx-side-nav > :last-child { background-color: var(--color-surface); }
 
 /* Selected tabs, filter chips, and segmented controls use Campus Blue instead of grey */
 [role="tab"][aria-selected="true"] {

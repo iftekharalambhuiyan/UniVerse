@@ -284,7 +284,7 @@ export function AppFrame({
       }}
       header={
         <div
-          className={`flex w-full ${isCollapsed ? "flex-col items-center gap-2 pt-6 pb-1" : "items-center gap-1.5 px-2 pt-6 pb-1"}`}
+          className={`flex w-full ${isCollapsed ? "flex-col items-center gap-2 pt-2 pb-1" : "items-center gap-1.5 px-2 pt-2 pb-1"}`}
         >
           {isCollapsed ? (
             <>
@@ -293,6 +293,7 @@ export function AppFrame({
               </SideNavCollapseButton>
               <NextLink
                 href="/"
+                prefetch={false}
                 aria-label="UniVerse BD home"
                 className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
               >
@@ -306,6 +307,7 @@ export function AppFrame({
               {/* The brand wordmark ("Verse" in Campus Blue) rather than SideNavHeading, whose heading is plain text */}
               <NextLink
                 href="/"
+                prefetch={false}
                 aria-label="UniVerse BD home"
                 className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
               >
@@ -319,7 +321,7 @@ export function AppFrame({
         </div>
       }
       footer={
-        <div className="pb-10">
+        <div className="pb-1">
         <VStack gap={1}>
           <SideNavItem
             label={isDark ? "Light mode" : "Dark mode"}

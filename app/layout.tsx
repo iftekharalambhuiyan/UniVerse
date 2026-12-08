@@ -1,6 +1,5 @@
 // globals.css must load first: its @layer statement fixes the cascade order for every sheet after it
 import "./globals.css";
-import "lenis/dist/lenis.css";
 import type { Metadata } from "next";
 import { Google_Sans } from "next/font/google";
 import { ThemeRoot } from "@/components/theme-mode";
