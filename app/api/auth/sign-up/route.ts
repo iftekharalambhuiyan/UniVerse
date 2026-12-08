@@ -4,6 +4,8 @@ import { q } from "@/lib/server/db";
 import { body, fail, hashPassword, ip, limit, route, str } from "@/lib/server/http";
 import { sendCode } from "@/lib/server/otp";
 
+const ALLOWED_EMAIL_DOMAINS = ["bracu.ac.bd", "buet.ac.bd", "du.ac.bd"];
+
 export const POST = route(async (req: Request) => {
   limit(`up-ip:${ip(req)}`, 20, 60 * 60_000);
   const b = await body(req);
@@ -17,7 +19,12 @@ export const POST = route(async (req: Request) => {
   if (password.length < MIN_PASSWORD) fail(400, `Use at least ${MIN_PASSWORD} characters.`);
   const web = details[university]?.web ?? fail(400, "Choose your university.");
   const domain = email.split("@")[1];
-  if (domain !== web && !domain.endsWith(`.${web}`)) fail(400, `Use your ${university} email address (@${web}).`);
+  const matchesAllowed = ALLOWED_EMAIL_DOMAINS.some(
+    (d) => domain === d || domain.endsWith(`.${d}`),
+  );
+  if (domain !== web && !domain.endsWith(`.${web}`) && !matchesAllowed) {
+    fail(400, `Use your ${university} email address (@${web}).`);
+  }
 
   // an unverified attempt can be retried; a verified account can't be taken over
   await q("DELETE FROM users WHERE verified_at IS NULL AND (email=$1 OR username=$2)", [email, username]);
