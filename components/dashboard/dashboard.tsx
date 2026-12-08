@@ -107,8 +107,8 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6">
-      <Card padding={5} width="100%">
+    <section id={id} aria-labelledby={`${id}-title`} className="h-full scroll-mt-6">
+      <Card padding={5} width="100%" height="100%">
         <VStack gap={4}>
           <HStack hAlign="between" vAlign="center" gap={3}>
             <VStack gap={0.5}>
@@ -550,138 +550,131 @@ export function Dashboard() {
           />
         </Grid>
 
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          {/* Main column */}
-          <div className="flex min-w-0 flex-col gap-6">
-            <Panel
-              id="space"
-              eyebrow="Campus & clubs"
-              title="Spaces"
-              action={<Button label="See all" size="sm" variant="primary" href="/spaces" />}
-            >
-              <List hasDividers edge="flush">
-                {!isDemo && apiSpaces.rows === null ? (
-                  <InlineLoader label="Loading spaces updates…" />
-                ) : homeSpaces.map((p) => (
-                  <ListItem
-                    key={p.title}
-                    align="start"
-                    startContent={<Avatar name={p.from} size="md" />}
-                    label={<Text type="body">{p.title}</Text>}
-                    description={
-                      <HStack gap={2} vAlign="center" wrap="wrap">
-                        <Text type="supporting" color="secondary">
-                          {p.from} · {p.time}
-                        </Text>
-                        {p.official && (
-                          <Badge label="Official" variant="blue" />
-                        )}
-                        {!p.official && <Badge label={p.kind} />}
-                      </HStack>
-                    }
-                  />
-                ))}
-              </List>
-            </Panel>
+        <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <Panel
+            id="space"
+            eyebrow="Campus & clubs"
+            title="Spaces"
+            action={<Button label="See all" size="sm" variant="primary" href="/spaces" />}
+          >
+            <List hasDividers edge="flush">
+              {!isDemo && apiSpaces.rows === null ? (
+                <InlineLoader label="Loading spaces updates…" />
+              ) : homeSpaces.map((p) => (
+                <ListItem
+                  key={p.title}
+                  align="start"
+                  startContent={<Avatar name={p.from} size="md" />}
+                  label={<Text type="body">{p.title}</Text>}
+                  description={
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      <Text type="supporting" color="secondary">
+                        {p.from} · {p.time}
+                      </Text>
+                      {p.official && (
+                        <Badge label="Official" variant="blue" />
+                      )}
+                      {!p.official && <Badge label={p.kind} />}
+                    </HStack>
+                  }
+                />
+              ))}
+            </List>
+          </Panel>
 
-            <Panel
-              id="commute"
-              eyebrow="Commute"
-              title="Your ride groups"
-              action={
-                <Button label="See all rides" size="sm" variant="primary" href="/commute" />
-              }
-            >
-              <List hasDividers edge="flush">
-                {!isDemo && apiGroups.rows === null ? (
-                  <InlineLoader label="Loading commute groups…" />
-                ) : homeCommute.map((g) => (
-                  <ListItem
-                    key={g.route}
-                    startContent={
-                      <StatusDot
-                        variant={
-                          g.status === "confirmed" ? "success" : "warning"
-                        }
-                        label={
-                          g.status === "confirmed"
-                            ? "Confirmed"
-                            : "Still forming"
-                        }
-                      />
-                    }
-                    label={<Text type="body">{g.route}</Text>}
-                    description={`${g.when} · ${g.seats} · with ${g.members.slice(0, 3).join(", ")}`}
-                    endContent={
-                      <span className="flex -space-x-2">
-                        {g.members.slice(0, 4).map((m) => (
-                          <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
-                        ))}
+          <Panel
+            id="deadlines"
+            eyebrow="From your academic calendar"
+            title="Deadlines"
+            action={<Button label="See all" size="sm" variant="primary" href="/deadlines" />}
+          >
+            <List hasDividers edge="flush" density="compact">
+              {!isDemo && apiDeadlines.rows === null ? (
+                <InlineLoader label="Loading deadlines…" />
+              ) : homeDeadlines.map((d) => (
+                <ListItem
+                  key={d.title}
+                  startContent={
+                    <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-accent-bg/12 py-1.5 text-center text-[12px] font-semibold leading-tight text-accent">
+                      {d.date.split(" ")[0]}
+                      <span className="text-[11px] font-medium uppercase">
+                        {d.date.split(" ")[1]}
                       </span>
-                    }
-                  />
-                ))}
-              </List>
-            </Panel>
+                    </span>
+                  }
+                  label={<Text type="body">{d.title}</Text>}
+                  description={`In ${d.inDays} days`}
+                />
+              ))}
+            </List>
+          </Panel>
 
-          </div>
+          <Panel
+            id="commute"
+            eyebrow="Commute"
+            title="Your ride groups"
+            action={
+              <Button label="See all rides" size="sm" variant="primary" href="/commute" />
+            }
+          >
+            <List hasDividers edge="flush">
+              {!isDemo && apiGroups.rows === null ? (
+                <InlineLoader label="Loading commute groups…" />
+              ) : homeCommute.map((g) => (
+                <ListItem
+                  key={g.route}
+                  startContent={
+                    <StatusDot
+                      variant={
+                        g.status === "confirmed" ? "success" : "warning"
+                      }
+                      label={
+                        g.status === "confirmed"
+                          ? "Confirmed"
+                          : "Still forming"
+                      }
+                    />
+                  }
+                  label={<Text type="body">{g.route}</Text>}
+                  description={`${g.when} · ${g.seats} · with ${g.members.slice(0, 3).join(", ")}`}
+                  endContent={
+                    <span className="flex -space-x-2">
+                      {g.members.slice(0, 4).map((m) => (
+                        <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
+                      ))}
+                    </span>
+                  }
+                />
+              ))}
+            </List>
+          </Panel>
 
-          {/* Side column */}
-          <div className="flex min-w-0 flex-col gap-6">
-            <Panel
-              id="deadlines"
-              eyebrow="From your academic calendar"
-              title="Deadlines"
-              action={<Button label="See all" size="sm" variant="primary" href="/deadlines" />}
-            >
-              <List hasDividers edge="flush" density="compact">
-                {!isDemo && apiDeadlines.rows === null ? (
-                  <InlineLoader label="Loading deadlines…" />
-                ) : homeDeadlines.map((d) => (
-                  <ListItem
-                    key={d.title}
-                    startContent={
-                      <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-accent-bg/12 py-1.5 text-center text-[12px] font-semibold leading-tight text-accent">
-                        {d.date.split(" ")[0]}
-                        <span className="text-[11px] font-medium uppercase">
-                          {d.date.split(" ")[1]}
-                        </span>
-                      </span>
-                    }
-                    label={<Text type="body">{d.title}</Text>}
-                    description={`In ${d.inDays} days`}
-                  />
-                ))}
-              </List>
-            </Panel>
-
-            <Panel
-              id="market"
-              eyebrow="Marketplace"
-              title="New near you"
-              action={
-                <Button label="See all" size="sm" variant="primary" href="/marketplace" />
-              }
-            >
-              <List hasDividers edge="flush">
-                {!isDemo && apiMarket.rows === null ? (
-                  <InlineLoader label="Loading marketplace items…" />
-                ) : homeMarket.map((m) => (
-                  <ListItem
-                    key={m.title}
-                    startContent={<Avatar name={m.title} src={m.photo} size="md" />}
-                    label={<Text type="body">{m.title}</Text>}
-                    description={`${m.where} · ${m.time}`}
-                    endContent={
-                      <span className="font-semibold text-primary">
-                        {m.price}
-                      </span>
-                    }
-                  />
-                ))}
-              </List>
-            </Panel>
-          </div>
+          <Panel
+            id="market"
+            eyebrow="Marketplace"
+            title="New near you"
+            action={
+              <Button label="See all" size="sm" variant="primary" href="/marketplace" />
+            }
+          >
+            <List hasDividers edge="flush">
+              {!isDemo && apiMarket.rows === null ? (
+                <InlineLoader label="Loading marketplace items…" />
+              ) : homeMarket.map((m) => (
+                <ListItem
+                  key={m.title}
+                  startContent={<Avatar name={m.title} src={m.photo} size="md" />}
+                  label={<Text type="body">{m.title}</Text>}
+                  description={`${m.where} · ${m.time}`}
+                  endContent={
+                    <span className="font-semibold text-primary">
+                      {m.price}
+                    </span>
+                  }
+                />
+              ))}
+            </List>
+          </Panel>
         </div>
       </div>
     </AppFrame>
