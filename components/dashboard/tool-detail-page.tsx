@@ -8,21 +8,36 @@ import { Text } from "@astryxdesign/core/Text";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import { TOOL_ICONS } from "@/components/dashboard/tools-page";
 import { CgpaCalculatorTool } from "@/components/dashboard/tools/cgpa-calculator";
+import { TargetCgpaPlannerTool } from "@/components/dashboard/tools/target-cgpa-planner";
+import { AttendanceTrackerTool } from "@/components/dashboard/tools/attendance-tracker";
 import { WordToPdfTool } from "@/components/dashboard/tools/word-to-pdf";
 import { PdfCompressorTool } from "@/components/dashboard/tools/pdf-compressor";
+import { PdfMergerTool } from "@/components/dashboard/tools/pdf-merger";
 import { ImageResizerTool } from "@/components/dashboard/tools/image-resizer";
+import { ImagesToPdfTool } from "@/components/dashboard/tools/images-to-pdf";
+import { ImageConverterTool } from "@/components/dashboard/tools/image-converter";
 import { TOOL_BY_SLUG, type ToolSlug } from "@/lib/data/tools";
 
 function renderToolWorkspace(slug: ToolSlug) {
   switch (slug) {
     case "cgpa-calculator":
       return <CgpaCalculatorTool />;
+    case "target-cgpa-planner":
+      return <TargetCgpaPlannerTool />;
+    case "attendance-tracker":
+      return <AttendanceTrackerTool />;
     case "word-to-pdf":
       return <WordToPdfTool />;
     case "pdf-compressor":
       return <PdfCompressorTool />;
+    case "pdf-merger":
+      return <PdfMergerTool />;
     case "image-resizer":
       return <ImageResizerTool />;
+    case "images-to-pdf":
+      return <ImagesToPdfTool />;
+    case "image-converter":
+      return <ImageConverterTool />;
   }
 }
 

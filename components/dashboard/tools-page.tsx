@@ -5,9 +5,14 @@ import NextLink from "next/link";
 import {
   ArrowRight,
   Calculator,
+  CalendarCheck,
   FileArchive,
+  Files,
   FileText,
   Image as ImageIcon,
+  Images,
+  RefreshCw,
+  Target,
   type LucideIcon,
 } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
@@ -19,9 +24,14 @@ import { TOOL_CATEGORIES, TOOLS, type ToolSlug } from "@/lib/data/tools";
 
 export const TOOL_ICONS: Record<ToolSlug, LucideIcon> = {
   "cgpa-calculator": Calculator,
+  "target-cgpa-planner": Target,
+  "attendance-tracker": CalendarCheck,
   "word-to-pdf": FileText,
   "pdf-compressor": FileArchive,
+  "pdf-merger": Files,
   "image-resizer": ImageIcon,
+  "images-to-pdf": Images,
+  "image-converter": RefreshCw,
 };
 
 const CATEGORY_OPTIONS = ["All", ...TOOL_CATEGORIES] as const;

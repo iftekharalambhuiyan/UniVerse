@@ -40,7 +40,7 @@ import {
 
 type Mode = "sign-up" | "sign-in";
 type Uni = { id: string; label: string };
-type Field = keyof Profile | "confirm" | "identifier" | "code" | "form";
+type Field = keyof Profile | "firstName" | "lastName" | "confirm" | "identifier" | "code" | "form";
 
 const DEMO_ACCOUNTS_KEY = "universe:demo-accounts-v1";
 type StoredDemoProfile = {
@@ -267,7 +267,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     (prefilledMatch ? { id: prefilledMatch.short, label: prefilledMatch.name } : null);
   const setUniversity = (u: Uni | null) => setPickedUniversity(u);
   const [f, setF] = useState({
-    name: "",
+    firstName: "",
+    lastName: "",
     username: "",
     email: "",
     department: "",
@@ -300,7 +301,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   };
 
   const profile = (): Profile => ({
-    name: f.name.trim(),
+    name: [f.firstName.trim(), f.lastName.trim()].filter(Boolean).join(" "),
     username: f.username,
     university: university?.id ?? "",
     email: f.email.trim(),
@@ -332,7 +333,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
       });
     }
     if (step === "form") {
-      const next = checkProfile({ ...profile(), confirm: f.confirm });
+      const next: Partial<Record<Field, string>> = omit(
+        checkProfile({ ...profile(), confirm: f.confirm }),
+        "name",
+      );
+      if (!f.firstName.trim()) next.firstName = "Enter your first name.";
+      if (!f.lastName.trim()) next.lastName = "Enter your last name.";
       setErrors(next);
       if (Object.keys(next).length) return focusFirstError();
       return run(async () => {
@@ -481,7 +487,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               <Text type="body" color="secondary" justify="center">
                 {step === "done" ? (
                   mode === "sign-up" ? (
-                    `Welcome, ${f.name.trim().split(/\s+/)[0]}. Your ${university?.id} account is ready.`
+                    `Welcome, ${f.firstName.trim()}. Your ${university?.id} account is ready.`
                   ) : (
                     "Good to see you again."
                   )
@@ -542,14 +548,24 @@ export function AuthForm({ mode }: { mode: Mode }) {
                     <>
                       <Section title="About you">
                         <TextInput
-                          label="Full name"
-                          autoComplete="name"
+                          label="First name"
+                          autoComplete="given-name"
                           autoCapitalize="words"
-                          value={f.name}
-                          onChange={set("name")}
+                          value={f.firstName}
+                          onChange={set("firstName")}
                           size="lg"
                           isRequired
-                          status={status("name")}
+                          status={status("firstName")}
+                        />
+                        <TextInput
+                          label="Last name"
+                          autoComplete="family-name"
+                          autoCapitalize="words"
+                          value={f.lastName}
+                          onChange={set("lastName")}
+                          size="lg"
+                          isRequired
+                          status={status("lastName")}
                         />
                         <TextInput
                           label="Username"
