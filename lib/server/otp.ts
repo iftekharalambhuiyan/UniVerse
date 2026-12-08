@@ -1,8 +1,9 @@
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import { q } from "./db";
 import { fail, hashCode, newCode } from "./http";
 
-const DEFAULT_FROM = "UniVerse BD <onboarding@resend.dev>";
+const DEFAULT_RESEND_FROM = "UniVerse BD <onboarding@resend.dev>";
 
 function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (ch) => {
@@ -21,7 +22,49 @@ function escapeHtml(text: string) {
   });
 }
 
+function buildOtpMessage(email: string, code: string) {
+  const subject = "Your UniVerse BD verification code";
+  const text = `Your UniVerse BD verification code is ${code}.\n\nThis code expires in 10 minutes. If you didn't request this, you can safely ignore this email.`;
+  const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff">
+  <p style="margin:0 0 12px;font-size:14px;font-weight:600;color:#1d4ed8">UniVerse BD</p>
+  <h1 style="margin:0 0 12px;font-size:20px;font-weight:600">Verify your university email</h1>
+  <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#475569">Enter this 6-digit code to finish creating your account for <strong>${escapeHtml(email)}</strong>:</p>
+  <div style="margin:0 0 20px;padding:16px 20px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;text-align:center;font-size:32px;font-weight:700;letter-spacing:0.25em;color:#1d4ed8">${code}</div>
+  <p style="margin:0;font-size:13px;line-height:1.5;color:#64748b">This code expires in 10 minutes. If you didn't request it, you can safely ignore this email.</p>
+</div>`;
+  return { subject, text, html };
+}
+
 async function deliverOtpEmail(email: string, code: string) {
+  const { subject, text, html } = buildOtpMessage(email, code);
+
+  // Prefer SMTP (e.g. Gmail App Password) when configured, since Resend without a custom domain restricts recipients.
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "");
+  if (smtpUser && smtpPass) {
+    try {
+      const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
+      const port = Number(process.env.SMTP_PORT || 465);
+      const transporter = nodemailer.createTransport({
+        host,
+        port,
+        secure: port === 465,
+        auth: { user: smtpUser, pass: smtpPass },
+      });
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM?.trim() || `UniVerse BD <${smtpUser}>`,
+        to: email,
+        subject,
+        text,
+        html,
+      });
+      return;
+    } catch (error) {
+      console.error("[otp] SMTP delivery failed:", error);
+      fail(502, "Could not send verification email. Try again.");
+    }
+  }
+
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     if (process.env.NODE_ENV !== "production") {
@@ -31,21 +74,9 @@ async function deliverOtpEmail(email: string, code: string) {
     fail(500, "Email delivery is not configured.");
   }
 
-  const from = process.env.RESEND_FROM?.trim() || DEFAULT_FROM;
+  const from = process.env.RESEND_FROM?.trim() || DEFAULT_RESEND_FROM;
   const resend = new Resend(apiKey);
-  const { error } = await resend.emails.send({
-    from,
-    to: email,
-    subject: "Your UniVerse BD verification code",
-    text: `Your UniVerse BD verification code is ${code}.\n\nThis code expires in 10 minutes. If you didn't request this, you can safely ignore this email.`,
-    html: `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff">
-  <p style="margin:0 0 12px;font-size:14px;font-weight:600;color:#1d4ed8">UniVerse BD</p>
-  <h1 style="margin:0 0 12px;font-size:20px;font-weight:600">Verify your university email</h1>
-  <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#475569">Enter this 6-digit code to finish creating your account for <strong>${escapeHtml(email)}</strong>:</p>
-  <div style="margin:0 0 20px;padding:16px 20px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;text-align:center;font-size:32px;font-weight:700;letter-spacing:0.25em;color:#1d4ed8">${code}</div>
-  <p style="margin:0;font-size:13px;line-height:1.5;color:#64748b">This code expires in 10 minutes. If you didn't request it, you can safely ignore this email.</p>
-</div>`,
-  });
+  const { error } = await resend.emails.send({ from, to: email, subject, text, html });
 
   if (error) {
     console.error("[otp] Resend delivery failed:", error);

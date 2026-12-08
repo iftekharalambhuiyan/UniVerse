@@ -1,0 +1,74 @@
+"use client";
+
+import NextLink from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { Text } from "@astryxdesign/core/Text";
+import { AppFrame } from "@/components/dashboard/app-frame";
+import { TOOL_ICONS } from "@/components/dashboard/tools-page";
+import { CgpaCalculatorTool } from "@/components/dashboard/tools/cgpa-calculator";
+import { WordToPdfTool } from "@/components/dashboard/tools/word-to-pdf";
+import { PdfCompressorTool } from "@/components/dashboard/tools/pdf-compressor";
+import { ImageResizerTool } from "@/components/dashboard/tools/image-resizer";
+import { TOOL_BY_SLUG, type ToolSlug } from "@/lib/data/tools";
+
+function renderToolWorkspace(slug: ToolSlug) {
+  switch (slug) {
+    case "cgpa-calculator":
+      return <CgpaCalculatorTool />;
+    case "word-to-pdf":
+      return <WordToPdfTool />;
+    case "pdf-compressor":
+      return <PdfCompressorTool />;
+    case "image-resizer":
+      return <ImageResizerTool />;
+  }
+}
+
+export function ToolDetailPage({ slug }: { slug: string }) {
+  const tool = TOOL_BY_SLUG[slug];
+  if (!tool) return null;
+
+  const Icon = TOOL_ICONS[tool.slug];
+
+  return (
+    <AppFrame selected="tools">
+      <div className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div>
+          <NextLink
+            href="/tools"
+            className="inline-flex items-center gap-1.5 rounded-md text-[14px] font-medium text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            Back to Tools
+          </NextLink>
+        </div>
+
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <HStack gap={4} vAlign="center">
+            <span
+              aria-hidden
+              className={`grid size-12 shrink-0 place-items-center rounded-2xl ${tool.accentClass}`}
+            >
+              <Icon className="size-6" />
+            </span>
+            <VStack gap={1}>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[30px]">
+                  {tool.name}
+                </h1>
+                <Badge label={tool.category} variant="blue" />
+              </HStack>
+              <Text type="body" color="secondary">
+                {tool.description}
+              </Text>
+            </VStack>
+          </HStack>
+        </header>
+
+        {renderToolWorkspace(tool.slug)}
+      </div>
+    </AppFrame>
+  );
+}

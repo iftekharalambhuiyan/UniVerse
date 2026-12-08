@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { AppShell } from "@astryxdesign/core/AppShell";
@@ -77,7 +78,7 @@ const COLORS: Record<string, string> = {
   "lost-found": "text-yellow-500",
   jobs: "text-indigo-500",
   plans: "text-cyan-500",
-  admin: "text-red-500",
+  tools: "text-emerald-500",
 };
 
 // "page" items open their own page; the rest are sections of the dashboard
@@ -126,6 +127,13 @@ const nav: {
     page: "/shared-notes",
   },
   {
+    id: "tools",
+    label: "Tools",
+    icon: Wrench,
+    section: "Study",
+    page: "/tools",
+  },
+  {
     id: "commute",
     label: "Commute",
     icon: Car,
@@ -168,7 +176,6 @@ const nav: {
     page: "/jobs",
   },
   { id: "plans", label: "Plans", icon: Gem, section: "Account", page: "/plans" },
-  { id: "admin", label: "Admin Panel", icon: ShieldCheck, section: "Account", page: "/admin" },
 ];
 
 const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));
