@@ -343,7 +343,7 @@ export function Dashboard() {
             <a
               href="/chat"
               aria-label={`Messages${unreadChats ? ` (${unreadChats} unread)` : ""}`}
-              className="relative grid size-12 place-items-center rounded-full border border-border bg-surface text-primary shadow-xs transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+              className="relative grid size-12 place-items-center rounded-full border border-sky-500/35 bg-sky-500/12 text-sky-600 shadow-xs transition-colors hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-sky-400"
             >
               <MessageCircle className="size-6" aria-hidden />
               {unreadChats > 0 && (
@@ -362,7 +362,7 @@ export function Dashboard() {
                 onClick={() =>
                   setMenu((m) => (m === "requests" ? null : "requests"))
                 }
-                className="relative grid size-12 place-items-center rounded-full border border-border bg-surface text-primary shadow-xs transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+                className="relative grid size-12 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-violet-400"
               >
                 <UserPlus className="size-6" aria-hidden />
                 {reqCount > 0 && (
@@ -455,7 +455,7 @@ export function Dashboard() {
                     m === "notifications" ? null : "notifications",
                   )
                 }
-                className="relative grid size-12 place-items-center rounded-full border border-border bg-surface text-primary shadow-xs transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+                className="relative grid size-12 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-amber-400"
               >
                 <Bell className="size-6" aria-hidden />
                 {unread > 0 && (
@@ -555,6 +555,7 @@ export function Dashboard() {
           <div className="flex min-w-0 flex-col gap-6">
             <Panel
               id="space"
+              eyebrow="Campus & clubs"
               title="Spaces"
               action={<Button label="See all" size="sm" variant="primary" href="/spaces" />}
             >
