@@ -25,7 +25,10 @@ export type ToolSlug =
   | "compress-video"
   | "resize-video"
   | "voice-recorder"
-  | "audio-trimmer";
+  | "audio-trimmer"
+  | "marks-tracker"
+  | "exam-countdown"
+  | "image-compressor";
 
 export type ToolDefinition = {
   slug: ToolSlug;
@@ -38,7 +41,7 @@ export type ToolDefinition = {
 };
 
 export const TOOLS: ToolDefinition[] = [
-  // Academic (4)
+  // Academic (6)
   {
     slug: "cgpa-calculator",
     name: "CGPA Calculator",
@@ -80,6 +83,27 @@ export const TOOLS: ToolDefinition[] = [
     highlights: ["Custom durations", "Audio chime", "Session counter"],
   },
 
+  {
+    slug: "marks-tracker",
+    name: "Marks Tracker",
+    description:
+      "Log every quiz, assignment, lab, project and exam per course and see your running total and percentage.",
+    category: "Academic",
+    badge: "Saved locally",
+    accentClass: "bg-teal-500/12 text-teal-600 dark:text-teal-400",
+    highlights: ["Quizzes, labs, projects", "Running % per course", "Multiple courses"],
+  },
+  {
+    slug: "exam-countdown",
+    name: "Exam Countdown",
+    description:
+      "Add your exam dates and see a live countdown in days, hours, minutes and seconds for each one.",
+    category: "Academic",
+    badge: "Saved locally",
+    accentClass: "bg-fuchsia-500/12 text-fuchsia-600 dark:text-fuchsia-400",
+    highlights: ["Multiple exams", "Live to the second", "Sorted by date"],
+  },
+
   // Documents & PDF (3)
   {
     slug: "word-to-pdf",
@@ -112,7 +136,7 @@ export const TOOLS: ToolDefinition[] = [
     highlights: ["Reorder pages", "Multi-file merge", "Instant download"],
   },
 
-  // Images & Media (5)
+  // Images & Media (6)
   {
     slug: "image-resizer",
     name: "Image Resizer",
@@ -162,6 +186,17 @@ export const TOOLS: ToolDefinition[] = [
     badge: "Camera",
     accentClass: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
     highlights: ["3s / 5s / 10s timer", "Mirror toggle", "PNG / JPEG download"],
+  },
+
+  {
+    slug: "image-compressor",
+    name: "Image Compressor",
+    description:
+      "Shrink a photo to a size limit such as 100 KB for portals and forms, with the best quality that still fits.",
+    category: "Images & Media",
+    badge: "Private",
+    accentClass: "bg-lime-500/12 text-lime-600 dark:text-lime-400",
+    highlights: ["Target size in KB", "Quality auto-picked", "No upload"],
   },
 
   // Video & Audio (6)

@@ -56,6 +56,7 @@ import {
   marketItems,
   spacePosts,
 } from "@/components/dashboard/demo-data";
+import { currentSemester, deptName } from "@/components/auth/departments";
 
 type IconType = LucideIcon;
 
@@ -81,7 +82,7 @@ function getNowSnapshot() {
     second: "2-digit",
     hour12: true,
   });
-  const next = `${hello}|${day} · ${time}`;
+  const next = `${hello}|${day} · ${currentSemester(now)} · ${time}`;
   if (next !== lastStamp) lastStamp = next;
   return lastStamp;
 }
@@ -343,7 +344,7 @@ export function Dashboard() {
                 icon={<BadgeCheck className="size-3.5" />}
               />
               <Text type="body" color="secondary">
-                {uni?.name ?? profile.university} · {profile.department} ·{" "}
+                {uni?.name ?? profile.university} · {deptName(profile.department)} ·{" "}
                 {profile.year}
               </Text>
             </HStack>
@@ -428,7 +429,7 @@ export function Dashboard() {
                                 {s.name}
                               </div>
                               <div className="truncate text-[12px] text-secondary">
-                                {s.university} · {s.department} · {s.year}
+                                {s.university} · {deptName(s.department)} · {s.year}
                               </div>
                             </div>
                           </a>

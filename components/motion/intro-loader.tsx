@@ -64,10 +64,10 @@ export function IntroLoader() {
   return (
     <div
       aria-hidden
-      className="loader fixed inset-0 z-[200] items-center justify-center bg-[light-dark(#ffffff,var(--color-ink))] text-[light-dark(var(--color-ink),var(--color-on-ink))]"
+      className="loader loader-glass fixed inset-0 z-[200] items-center justify-center"
     >
       {/* Same oversized title as the footer sign-off, written one letter at a time */}
-      <div className="flex flex-col items-center gap-4 px-6 text-center">
+      <div className="flex max-w-[94vw] flex-col items-center gap-4 px-6 text-center">
         <p className="select-none text-[clamp(4rem,15vw,13rem)] font-semibold leading-[0.9] tracking-[-0.06em]">
           {Array.from("UniVerse").map((ch, i) => (
             <span

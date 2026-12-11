@@ -129,7 +129,7 @@ export function VoiceRecorderTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={5}>
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-border/80 bg-surface px-6 py-8 text-center">
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-border/80 tool-glass px-6 py-8 text-center">
             <Badge
               label={recording ? "Recording" : audioData ? "Recorded" : "Ready"}
               variant={recording ? "red" : audioData ? "green" : "blue"}
@@ -157,7 +157,7 @@ export function VoiceRecorderTool() {
           </div>
 
           {audioData && (
-            <div className="rounded-xl border border-border/80 bg-surface p-4">
+            <div className="rounded-xl border border-border/80 tool-glass p-4">
               <audio src={audioData.url} controls className="w-full" />
             </div>
           )}

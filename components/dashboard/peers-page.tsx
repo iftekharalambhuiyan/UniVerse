@@ -33,6 +33,7 @@ import { api } from "@/lib/api";
 import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
+import { deptName } from "@/components/auth/departments";
 
 const uniName = (short: string) =>
   universities.find((u) => u.short === short)?.name ?? short;
@@ -310,7 +311,7 @@ export function PeersPage() {
       description={
         <VStack gap={1.5}>
           <Meta>
-            {s.university} · {s.department} · {s.year} · @{s.username}
+            {s.university} · {deptName(s.department)} · {s.year} · @{s.username}
           </Meta>
           <HStack gap={1.5} wrap="wrap">
             {s.skills.slice(0, 4).map((k) => (
@@ -420,7 +421,7 @@ export function PeersPage() {
                         </HStack>
                         <span className="flex items-center gap-2 text-[13px] text-primary">
                           <UniLogo short={s.university} />
-                          {s.university} · {s.department} · {s.year}
+                          {s.university} · {deptName(s.department)} · {s.year}
                         </span>
                         <Text type="supporting" color="secondary">
                           Looking for:{" "}
@@ -588,7 +589,7 @@ export function PeersPage() {
                     {uniName(open.university)}
                   </span>
                   <Meta>
-                    {open.department} · {open.year}
+                    {deptName(open.department)} · {open.year}
                   </Meta>
                   <Badge label="Verified student" variant="success" />
                 </VStack>

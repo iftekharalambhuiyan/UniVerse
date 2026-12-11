@@ -26,6 +26,7 @@ import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
+import { deptName } from "@/components/auth/departments";
 
 type Message = { id: number; mine: boolean; body: string; createdAt: string };
 type Thread = { person: Omit<Chat, "lastBody" | "lastAt" | "lastMine" | "unread">; messages: Message[] };
@@ -264,7 +265,7 @@ function Conversation({
         <Avatar name={p.name} src={photoOf(p.name)} size="sm" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[14px] font-semibold text-primary">{p.name}</div>
-          <div className="truncate text-[12px] text-secondary">{p.university} · {p.department} · {p.year}</div>
+          <div className="truncate text-[12px] text-secondary">{p.university} · {deptName(p.department)} · {p.year}</div>
         </div>
         <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-secondary">
           <span className={`size-2 rounded-full ${liveMode === "polling" ? "bg-amber-500" : "bg-emerald-500"}`} aria-hidden />

@@ -115,7 +115,7 @@ export function ImageConverterTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface p-6 text-center transition-colors hover:border-accent">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
             <Upload className="size-6 text-accent" aria-hidden />
             <span className="text-[15px] font-medium text-primary">
               {source ? `Loaded: ${source.name} (click to replace)` : "Upload PNG, JPEG, WEBP, or AVIF image"}
@@ -132,7 +132,7 @@ export function ImageConverterTool() {
           </label>
 
           {converted && source && (
-            <div className="flex flex-col items-center gap-2 rounded-xl border border-border/80 bg-surface p-4">
+            <div className="flex flex-col items-center gap-2 rounded-xl border border-border/80 tool-glass p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
               <img
                 src={converted.url}

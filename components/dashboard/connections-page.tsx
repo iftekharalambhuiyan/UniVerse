@@ -14,6 +14,7 @@ import { refreshPeers, removeConnection, usePeople, type Person } from "@/compon
 import { isDemo } from "@/lib/auth";
 import { initialPeers } from "@/components/dashboard/samples";
 import { universities } from "@/components/landing/universities";
+import { deptName } from "@/components/auth/departments";
 
 export function ConnectionsPage() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export function ConnectionsPage() {
     if (!isDemo) void refreshPeers(true);
   }, []);
   const all = people?.connections ?? [];
-  const shown = all.filter((p) => `${p.name} ${p.username} ${p.university} ${p.department}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = all.filter((p) => `${p.name} ${p.username} ${p.university} ${deptName(p.department)}`.toLowerCase().includes(q.trim().toLowerCase()));
   const pages = usePaged(shown, 5, q, shown.length > 0);
   const requests = people?.incoming.length ?? 0;
 
@@ -60,7 +61,7 @@ export function ConnectionsPage() {
                   <div className="min-w-0">
                     <div className="truncate text-[15px] font-semibold text-primary">{p.name}</div>
                     <div className="truncate text-[12px] text-secondary">
-                      {universities.find((u) => u.short === p.university)?.short ?? p.university} · {p.department} · {p.year}
+                      {universities.find((u) => u.short === p.university)?.short ?? p.university} · {deptName(p.department)} · {p.year}
                     </div>
                   </div>
                   <div className="flex gap-2">

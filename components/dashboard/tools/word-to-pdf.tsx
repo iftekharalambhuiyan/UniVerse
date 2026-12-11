@@ -238,7 +238,7 @@ export function WordToPdfTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface p-5 text-center transition-colors hover:border-accent">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-5 text-center transition-colors hover:border-accent">
             <Upload className="size-5 text-accent" aria-hidden />
             <span className="text-[14px] font-medium text-primary">
               {sourceName ? `Loaded: ${sourceName} (click to replace)` : "Upload .docx, .txt, or .md file"}

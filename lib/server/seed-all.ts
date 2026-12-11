@@ -14,6 +14,9 @@ import {
 } from "../../components/dashboard/samples";
 import { INITIAL_DEMO_SPACES, INITIAL_SPACE_POSTS } from "../../components/dashboard/spaces-store";
 import { DEMO_LOGIN } from "../auth";
+import { canonicalDept } from "../../components/auth/departments";
+import { genderOfName } from "../data/gender";
+import { demoDistrict, demoInterests, demoSkills } from "../data/demo-profile";
 import {
   INITIAL_AUDIT,
   INITIAL_DEADLINES,
@@ -61,9 +64,9 @@ export async function seedAllData(pool: Pool) {
     `INSERT INTO users (email, username, name, university, department, year, password_hash, verified_at, settings, profile)
      VALUES ($1, $2, 'Tanvir Ahmed', 'BUET', 'Computer Science and Engineering (CSE)', '2nd year', $3, now(),
              '{"visibility":"everyone"}',
-             '{"headline":"CSE sophomore at BUET","bio":"Interested in algorithms, systems, and campus rideshares.","skills":["C++","TypeScript","React","PostgreSQL"],"lookingFor":["Hackathon team","Study group"]}')
+             '{"gender":"Male","headline":"CSE sophomore at BUET","bio":"Interested in algorithms, systems, and campus rideshares.","skills":["C++","TypeScript","React","PostgreSQL"],"lookingFor":["Hackathon team","Study group"]}')
      ON CONFLICT (username) DO UPDATE SET
-       profile = '{"headline":"CSE sophomore at BUET","bio":"Interested in algorithms, systems, and campus rideshares.","skills":["C++","TypeScript","React","PostgreSQL"],"lookingFor":["Hackathon team","Study group"]}'::jsonb || users.profile`,
+       profile = '{"gender":"Male","headline":"CSE sophomore at BUET","bio":"Interested in algorithms, systems, and campus rideshares.","skills":["C++","TypeScript","React","PostgreSQL"],"lookingFor":["Hackathon team","Study group"]}'::jsonb || users.profile`,
     [`${DEMO_LOGIN.identifier}@stud.buet.ac.bd`, DEMO_LOGIN.identifier, demoPass],
   );
 
@@ -118,7 +121,10 @@ export async function seedAllData(pool: Pool) {
 
   for (const p of people.values()) {
     const profilePatch = JSON.stringify({
-      ...(p.skills ? { skills: p.skills } : {}),
+      gender: genderOfName(p.name),
+      hometown: demoDistrict(p.username),
+      interests: demoInterests(p.username),
+      skills: p.skills ?? demoSkills(p.username, p.department),
       ...(p.lookingFor ? { lookingFor: [p.lookingFor] } : {}),
       ...(p.bio ? { bio: p.bio } : {}),
     });
@@ -130,7 +136,7 @@ export async function seedAllData(pool: Pool) {
          settings = '{"visibility":"everyone"}'::jsonb || users.settings,
          profile = $8::jsonb || users.profile
        WHERE users.email LIKE '%@demo.invalid'`,
-      [`${p.username}@demo.invalid`, p.username, p.name, p.university, p.department, p.year, sharedPass, profilePatch],
+      [`${p.username}@demo.invalid`, p.username, p.name, p.university, canonicalDept(p.department), p.year, sharedPass, profilePatch],
     );
   }
 

@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { photoOf, usernameOf } from "@/lib/people";
 import { students } from "@/components/dashboard/samples";
+import { deptName } from "@/components/auth/departments";
 
 type Profile = {
   username: string; name: string; university: string; department: string; year: string;
@@ -38,7 +39,7 @@ export function ProfileDialog({ name, onClose }: { name: string; onClose: () => 
       university: found.university,
       department: found.department,
       year: found.year,
-      headline: `${found.department} · ${found.year}`,
+      headline: `${deptName(found.department)} · ${found.year}`,
       bio: found.bio,
       skills: found.skills,
       lookingFor: [found.lookingFor],
@@ -69,7 +70,7 @@ export function ProfileDialog({ name, onClose }: { name: string; onClose: () => 
 
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={480}>
-      <DialogHeader title={p?.name ?? name} subtitle={p ? `${p.university} · ${p.department} · ${p.year}` : undefined} onOpenChange={onClose} />
+      <DialogHeader title={p?.name ?? name} subtitle={p ? `${p.university} · ${deptName(p.department)} · ${p.year}` : undefined} onOpenChange={onClose} />
       <VStack gap={4}>
         <HStack gap={3} vAlign="center">
           <Avatar name={name} src={photo} size={72} />

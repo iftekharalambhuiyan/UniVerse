@@ -95,7 +95,7 @@ export function PdfCompressorTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface p-8 text-center transition-colors hover:border-accent">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-8 text-center transition-colors hover:border-accent">
             <Upload className="size-6 text-accent" aria-hidden />
             <span className="text-[15px] font-medium text-primary">
               {busy ? "Compressing PDF…" : "Choose a PDF file to optimize"}

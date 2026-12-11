@@ -213,7 +213,7 @@ export function CgpaCalculatorTool() {
                 return (
                   <div
                     key={course.id}
-                    className="grid items-end gap-2.5 rounded-xl border border-border/80 bg-surface p-3 sm:grid-cols-[minmax(0,1.4fr)_110px_1fr_auto]"
+                    className="grid items-end gap-2.5 rounded-xl border border-border/80 tool-glass p-3 sm:grid-cols-[minmax(0,1.4fr)_110px_1fr_auto]"
                   >
                     <TextInput
                       label={`Course ${idx + 1}`}

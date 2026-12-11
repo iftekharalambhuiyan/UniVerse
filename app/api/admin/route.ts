@@ -37,6 +37,10 @@ export const GET = route(async (req: NextRequest) => {
     q(
       `SELECT username, name, university, department, year,
               profile->>'avatarV' AS "avatarV",
+              profile->>'gender' AS gender,
+              profile->'skills' AS skills,
+              profile->'interests' AS interests,
+              profile->>'hometown' AS hometown,
               (suspended_at IS NOT NULL) AS suspended
        FROM users
        WHERE username <> 'universe_official'

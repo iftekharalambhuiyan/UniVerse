@@ -7,8 +7,10 @@ import {
   Calculator,
   CalendarCheck,
   Camera,
+  ClipboardList,
   Crop,
   Eraser,
+  Hourglass,
   FileArchive,
   Files,
   FileText,
@@ -19,6 +21,7 @@ import {
   Minimize2,
   RefreshCw,
   Scissors,
+  Shrink,
   Target,
   Timer,
   Video,
@@ -50,6 +53,9 @@ export const TOOL_ICONS: Record<ToolSlug, LucideIcon> = {
   "resize-video": Maximize2,
   "voice-recorder": Mic,
   "audio-trimmer": Scissors,
+  "marks-tracker": ClipboardList,
+  "exam-countdown": Hourglass,
+  "image-compressor": Shrink,
 };
 
 const CATEGORY_OPTIONS = ["All", ...TOOL_CATEGORIES] as const;

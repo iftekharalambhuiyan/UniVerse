@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Pause, Play, RotateCcw, SkipForward, Timer } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -24,6 +24,22 @@ type PomodoroSaved = {
   completedSessions: number;
   taskLabel: string;
 };
+
+// The running timer lives in storage as an end time, so a refresh or a closed tab keeps counting
+type PomodoroRun = {
+  phase: Phase;
+  endAt: number | null; // set while running
+  remaining: number | null; // seconds left while paused; null = a full phase
+};
+
+const IDLE: PomodoroRun = { phase: "focus", endAt: null, remaining: null };
+
+// Second clock read in the browser only (0 on the server)
+const subscribeClock = (cb: () => void) => {
+  const id = setInterval(cb, 250);
+  return () => clearInterval(id);
+};
+const clockNow = () => Math.floor(Date.now() / 1000) * 1000;
 
 const DEFAULT_POMODORO: PomodoroSaved = {
   focusMins: "25",
@@ -73,83 +89,62 @@ function formatClock(totalSeconds: number) {
 export function PomodoroTimerTool() {
   const showToast = useToast();
   const [saved, setSaved] = useStored<PomodoroSaved>("tools-pomodoro-v1", DEFAULT_POMODORO);
-  const [phase, setPhase] = useState<Phase>("focus");
-  const [running, setRunning] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(() => minsFor("focus", saved) * 60);
-  const phaseRef = useRef(phase);
-  const savedRef = useRef(saved);
-
-  useEffect(() => {
-    phaseRef.current = phase;
-  }, [phase]);
-
-  useEffect(() => {
-    savedRef.current = saved;
-  }, [saved]);
-
+  const [run, setRun] = useStored<PomodoroRun>("tools-pomodoro-run-v1", IDLE);
+  const now = useSyncExternalStore(subscribeClock, clockNow, () => 0);
+  const { phase, endAt } = run;
+  const running = endAt !== null;
   const totalSeconds = minsFor(phase, saved) * 60;
+  const secondsLeft =
+    running && now > 0 ? Math.max(0, Math.ceil((endAt - now) / 1000)) : (run.remaining ?? totalSeconds);
   const progressPct = totalSeconds > 0 ? Math.min(100, Math.max(0, ((totalSeconds - secondsLeft) / totalSeconds) * 100)) : 0;
 
+  // Phase finished (also catches a timer that ran out while the page was closed)
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev > 1) return prev - 1;
-        setRunning(false);
-        playChime();
-        const curPhase = phaseRef.current;
-        const curSaved = savedRef.current;
-        if (curPhase === "focus") {
-          const nextCount = curSaved.completedSessions + 1;
-          setSaved((s) => ({ ...s, completedSessions: nextCount }));
-          const nextPhase: Phase = nextCount % 4 === 0 ? "long" : "short";
-          setPhase(nextPhase);
-          showToast({
-            body: `Focus session complete! Time for a ${nextPhase === "long" ? "long" : "short"} break.`,
-          });
-          return minsFor(nextPhase, curSaved) * 60;
-        }
-        setPhase("focus");
-        showToast({ body: "Break finished — ready for your next focus session." });
-        return minsFor("focus", curSaved) * 60;
+    if (endAt === null || now === 0 || now < endAt) return;
+    const lateBy = now - endAt;
+    if (lateBy < 5000) playChime();
+    if (phase === "focus") {
+      const nextCount = saved.completedSessions + 1;
+      setSaved((s) => ({ ...s, completedSessions: nextCount }));
+      const nextPhase: Phase = nextCount % 4 === 0 ? "long" : "short";
+      setRun({ phase: nextPhase, endAt: null, remaining: null });
+      showToast({
+        body: `Focus session complete! Time for a ${nextPhase === "long" ? "long" : "short"} break.`,
       });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [running, setSaved, showToast]);
+    } else {
+      setRun({ phase: "focus", endAt: null, remaining: null });
+      showToast({ body: "Break finished — ready for your next focus session." });
+    }
+  }, [endAt, now, phase, saved.completedSessions, setSaved, setRun, showToast]);
 
-  const switchPhase = (next: Phase) => {
-    setRunning(false);
-    setPhase(next);
-    setSecondsLeft(minsFor(next, saved) * 60);
+  const toggleRunning = () => {
+    if (running) {
+      setRun({ phase, endAt: null, remaining: Math.max(1, secondsLeft) });
+    } else {
+      setRun({ phase, endAt: Date.now() + secondsLeft * 1000, remaining: null });
+    }
   };
 
-  const resetCurrent = () => {
-    setRunning(false);
-    setSecondsLeft(minsFor(phase, saved) * 60);
-  };
+  const switchPhase = (next: Phase) => setRun({ phase: next, endAt: null, remaining: null });
+
+  const resetCurrent = () => setRun({ phase, endAt: null, remaining: null });
 
   const skipPhase = () => {
-    setRunning(false);
     if (phase === "focus") {
-      const nextPhase: Phase = (saved.completedSessions + 1) % 4 === 0 ? "long" : "short";
-      switchPhase(nextPhase);
+      switchPhase((saved.completedSessions + 1) % 4 === 0 ? "long" : "short");
     } else {
       switchPhase("focus");
     }
   };
 
   const updateMinutes = (key: "focusMins" | "shortMins" | "longMins", value: string) => {
-    const nextSaved = { ...saved, [key]: value };
-    setSaved(nextSaved);
-    if (!running) {
-      const matchesActive =
-        (key === "focusMins" && phase === "focus") ||
-        (key === "shortMins" && phase === "short") ||
-        (key === "longMins" && phase === "long");
-      if (matchesActive) {
-        setSecondsLeft(minsFor(phase, nextSaved) * 60);
-      }
-    }
+    setSaved({ ...saved, [key]: value });
+    const matchesActive =
+      (key === "focusMins" && phase === "focus") ||
+      (key === "shortMins" && phase === "short") ||
+      (key === "longMins" && phase === "long");
+    // Only an idle or paused timer is re-based; a running one keeps its end time
+    if (!running && matchesActive) setRun({ phase, endAt: null, remaining: null });
   };
 
   const radius = 122;
@@ -233,7 +228,7 @@ export function PomodoroTimerTool() {
               label={running ? "Pause" : "Start"}
               variant="primary"
               icon={running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-              onClick={() => setRunning((r) => !r)}
+              onClick={toggleRunning}
             />
             <Button
               label="Reset"

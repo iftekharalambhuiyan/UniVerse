@@ -120,7 +120,7 @@ export function VideoToolShell({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface p-6 text-center transition-colors hover:border-accent">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
             <Upload className="size-6 text-accent" aria-hidden />
             <span className="text-[15px] font-medium text-primary">
               {source ? `Loaded: ${source.name} (click to replace)` : "Upload MP4, WebM, or MOV video"}
@@ -138,7 +138,7 @@ export function VideoToolShell({
           </label>
 
           {source && (
-            <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-surface p-3">
+            <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-3">
               <video src={source.url} controls className="max-h-[340px] w-full rounded-lg bg-black" />
               <Text type="supporting" color="secondary">
                 Source: {source.meta.width} × {source.meta.height} · {formatDuration(source.meta.duration)} ·{" "}
@@ -148,7 +148,7 @@ export function VideoToolShell({
           )}
 
           {output && (
-            <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-surface p-3">
+            <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-3">
               <HStack hAlign="between" vAlign="center">
                 <span className="text-[14px] font-semibold text-primary">Processed output</span>
                 <Badge

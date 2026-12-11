@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/MapLibre_GL-6.21-396CB2?style=for-the-badge&logo=maplibre&logoColor=white" alt="MapLibre GL" />
 </p>
 
-[Features](#-features) · [Tech Stack](#-tech-stack) · [Quick Start](#-quick-start) · [Project Structure](#-project-structure) · [System Design](./UniVerse_BD_System_Design.md)
+[Product Tour](#-product-tour) · [Features](#-features) · [Tech Stack](#-tech-stack) · [Quick Start](#-quick-start) · [Project Structure](#-project-structure) · [System Design](./UniVerse_BD_System_Design.md)
 
 </div>
 
@@ -26,6 +26,119 @@
 ## ✨ Why UniVerse BD?
 
 Students in Bangladesh coordinate daily campus life across fragmented Facebook groups, Messenger threads, and hard-to-find university PDFs. **UniVerse BD** replaces that chaos with **one verified student identity** and **one unified network** across **49 public, private, and international universities**.
+
+---
+
+## 📸 Product Tour
+
+The app ships in **light and dark** liquid-glass themes. Screenshots below are the dark theme.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>Landing page</h3>
+<img src="./docs/screenshots/landing.jpg" alt="Landing page" width="100%" />
+<sub>Interactive map of every campus, university search, and the verified-student walkthrough.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>Student dashboard</h3>
+<img src="./docs/screenshots/dashboard.jpg" alt="Student dashboard" width="100%" />
+<sub>Live clock and term, quick stats, spaces, deadlines, ride groups and marketplace in one glance.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Campus feed</h3>
+<img src="./docs/screenshots/feed.jpg" alt="Campus feed" width="100%" />
+<sub>Posts, reactions, comments and photos from verified students.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>Spaces</h3>
+<img src="./docs/screenshots/spaces.jpg" alt="Spaces" width="100%" />
+<sub>Official university, department and club spaces next to student-created ones.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>My Notes</h3>
+<img src="./docs/screenshots/notes.jpg" alt="My Notes" width="100%" />
+<sub>Workspaces, folders, notes and PDFs, shareable with connections.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>My Routine</h3>
+<img src="./docs/screenshots/routine.jpg" alt="My Routine" width="100%" />
+<sub>Weekly class timetable that shows which friends are in class or free.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Deadlines</h3>
+<img src="./docs/screenshots/deadlines.jpg" alt="Deadlines" width="100%" />
+<sub>Academic, fee and coursework due dates with filters and completion tracking.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>Dishari AI</h3>
+<img src="./docs/screenshots/dishari.jpg" alt="Dishari AI" width="100%" />
+<sub>Answers from official handbooks and notices, each with the page it came from.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Accommodation</h3>
+<img src="./docs/screenshots/accommodation.jpg" alt="Accommodation" width="100%" />
+<sub>Seats, rooms, flats and sublets filtered by campus, rent and who can stay.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>Commute groups</h3>
+<img src="./docs/screenshots/commute.jpg" alt="Commute groups" width="100%" />
+<sub>Shared rides by route and schedule, with gender-preference groups.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Marketplace</h3>
+<img src="./docs/screenshots/marketplace.jpg" alt="Marketplace" width="100%" />
+<sub>Buy and sell books, calculators and gear with verified students.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>Lost & Found</h3>
+<img src="./docs/screenshots/lost-found.jpg" alt="Lost & Found" width="100%" />
+<sub>Campus-scoped lost and found board with claim verification.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Find Peers</h3>
+<img src="./docs/screenshots/peers.jpg" alt="Find Peers" width="100%" />
+<sub>Discover teammates by skill, university and department.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>Job Board</h3>
+<img src="./docs/screenshots/jobs.jpg" alt="Job Board" width="100%" />
+<sub>Full-time, part-time and remote roles with direct applications.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Student tools</h3>
+<img src="./docs/screenshots/tools.jpg" alt="Student tools" width="100%" />
+<sub>Private, in-browser utilities for grades, PDFs, images, video and audio.</sub>
+</td>
+<td width="50%" valign="top">
+<h3>Plans</h3>
+<img src="./docs/screenshots/plans.jpg" alt="Plans" width="100%" />
+<sub>Free forever for students, with Recruiter and University tiers.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>Settings</h3>
+<img src="./docs/screenshots/settings.jpg" alt="Settings" width="100%" />
+<sub>Profile, security, privacy, notifications and appearance.</sub>
+</td>
+<td width="50%"></td>
+</tr>
+</table>
 
 ---
 
@@ -42,6 +155,7 @@ Students in Bangladesh coordinate daily campus life across fragmented Facebook g
 | **Class Routine** | `/routine` | Weekly class schedule builder and course timetable tracker. |
 | **Deadlines** | `/deadlines` | Academic calendar, tuition windows, coursework due dates, and completion tracking. |
 | **Dishari AI Companion** | `/dishari` | Plain-language Q&A over official university handbooks and notices with page citations. |
+| **Student Tools** | `/tools` | 21 private, in-browser utilities: CGPA calculator, target CGPA planner, attendance tracker, marks tracker, exam countdown, Pomodoro timer, Word2PDF, PDF merger and compressor, image resizer, compressor and converter, background remover, video and audio trimmers, and more. |
 
 ### 🏠 Campus Life & Marketplace
 | Feature | Route | Description |
@@ -142,6 +256,7 @@ universe/
 │   ├── lost-found/               # Lost & found board
 │   ├── peers/, connections/, chat/ # Teammate discovery & messaging
 │   ├── jobs/                     # Employer job board & applications
+│   ├── tools/                    # Student tools (grades, PDFs, images, video, audio)
 │   ├── plans/                    # Free, Student Plus, Recruiter & University tiers
 │   ├── settings/                 # Tabbed user & privacy settings
 │   └── page.tsx                  # Landing page
@@ -155,6 +270,7 @@ universe/
 │   ├── server/                   # PostgreSQL pool, auth, files, feed, items, notes, OTP, spaces, visibility
 │   ├── api.ts                    # Typed client API helpers
 │   └── auth.ts                   # Auth validation & constants
+├── docs/screenshots/             # README product tour images
 ├── public/                       # University logos, campus photos, people, companies, MapLibre workers
 ├── src/                          # Astryx campus-blue theme tokens
 ├── docker-compose.yml            # Local PostgreSQL 17 service

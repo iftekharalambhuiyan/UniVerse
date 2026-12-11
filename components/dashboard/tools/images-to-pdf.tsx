@@ -157,7 +157,7 @@ export function ImagesToPdfTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface p-6 text-center transition-colors hover:border-accent">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
             <Upload className="size-6 text-accent" aria-hidden />
             <span className="text-[15px] font-medium text-primary">
               {busy ? "Processing images…" : "Select PNG, JPEG, or WEBP images"}
@@ -180,7 +180,7 @@ export function ImagesToPdfTool() {
               {items.map((item, i) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-surface p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border/80 tool-glass p-3"
                 >
                   <HStack gap={3} vAlign="center">
                     {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}

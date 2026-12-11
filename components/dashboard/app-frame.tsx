@@ -32,6 +32,7 @@ import {
   Users,
   Wrench,
   type LucideIcon,
+  ShieldAlert,
 } from "lucide-react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import {
@@ -44,7 +45,7 @@ import { VStack } from "@astryxdesign/core/Layout";
 import { Badge } from "@astryxdesign/core/Badge";
 import { ToastViewport } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
-import { Wordmark } from "@/components/landing/wordmark";
+import { LogoMark, Wordmark } from "@/components/landing/wordmark";
 import { clearProfile, hasDemoSession } from "@/components/dashboard/profile-store";
 import { primeBootstrapCache } from "@/lib/api-cache";
 import { signOut } from "@/lib/api";
@@ -183,6 +184,8 @@ const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.i
 
 const ADMIN_COLORS: Record<string, string> = {
   overview: "text-sky-500",
+  students: "text-cyan-500",
+  moderation: "text-rose-500",
   audit: "text-emerald-500",
   verifications: "text-blue-500",
   content: "text-amber-500",
@@ -191,7 +194,9 @@ const ADMIN_COLORS: Record<string, string> = {
 };
 
 const adminNav: { id: string; label: string; icon: LucideIcon; section: string }[] = [
-  { id: "overview", label: "Stats & Metrics", icon: Activity, section: "Analytics" },
+  { id: "overview", label: "Overview", icon: Activity, section: "Analytics" },
+  { id: "students", label: "Student Insights", icon: Users, section: "Analytics" },
+  { id: "moderation", label: "Moderation Insights", icon: ShieldAlert, section: "Analytics" },
   { id: "audit", label: "Audit Log", icon: ShieldCheck, section: "Analytics" },
   { id: "verifications", label: "ID Verifications", icon: BadgeCheck, section: "Moderation" },
   { id: "content", label: "Content Queue", icon: Flag, section: "Moderation" },
@@ -270,7 +275,7 @@ export function AppFrame({
       <div
         role="status"
         aria-live="polite"
-        className="grid min-h-svh place-items-center bg-surface p-6"
+        className="landing-glass-shell grid min-h-svh place-items-center p-6"
       >
         <div className="flex flex-col items-center gap-3 text-center">
           <Wordmark className="text-[22px]" />
@@ -305,9 +310,7 @@ export function AppFrame({
                 aria-label="UniVerse BD home"
                 className="rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <span className="grid size-8 place-items-center rounded-lg bg-accent-bg text-[15px] font-bold text-white">
-                  U
-                </span>
+                <LogoMark className="size-8" />
               </NextLink>
             </>
           ) : (

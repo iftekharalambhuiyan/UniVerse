@@ -103,3 +103,31 @@ export const YEARS = [
   "Master's",
   "PhD",
 ];
+
+/** Display name without the trailing short form: "Computer Science and Engineering (CSE)" -> "Computer Science and Engineering" */
+export const deptName = (d: string) => d.replace(/\s*\([^)]*\)\s*$/, "");
+
+const ALIASES: Record<string, string> = {
+  "electrical & electronic engineering": "EEE",
+  mechanical: "ME",
+  civil: "CE",
+};
+
+/** One name per department: "CSE" and "Computer Science and Engineering (CSE)" both become the dropdown's full option */
+export function canonicalDept(d: string) {
+  const key = deptName(d).trim().toLowerCase();
+  const abbr = (ALIASES[key] ?? d).trim().toLowerCase();
+  const all = byFaculty.flatMap((g) => g.options);
+  return (
+    all.find((o) => {
+      const m = o.match(/\(([^)]*)\)\s*$/);
+      return (m && m[1].toLowerCase() === abbr) || deptName(o).toLowerCase() === key;
+    }) ?? d
+  );
+}
+
+/** Current term from today's date, using the usual Bangladeshi trimester split: Spring Jan-Apr, Summer May-Aug, Fall Sep-Dec */
+export function currentSemester(now = new Date()) {
+  const m = now.getMonth();
+  return `${m < 4 ? "Spring" : m < 8 ? "Summer" : "Fall"} ${now.getFullYear()}`;
+}

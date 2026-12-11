@@ -79,7 +79,7 @@ export function AudioTrimmerTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface p-6 text-center transition-colors hover:border-accent">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
             <Upload className="size-6 text-accent" aria-hidden />
             <span className="text-[15px] font-medium text-primary">
               {busy ? "Decoding audio…" : source ? `Loaded: ${source.name} (click to replace)` : "Upload MP3, WAV, M4A, or WebM audio"}
@@ -97,7 +97,7 @@ export function AudioTrimmerTool() {
           </label>
 
           {source && (
-            <div className="flex flex-col gap-2 rounded-xl border border-border/80 bg-surface p-4">
+            <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-4">
               <Text type="supporting" color="secondary">
                 Original ({source.buffer.duration.toFixed(1)}s)
               </Text>
@@ -106,7 +106,7 @@ export function AudioTrimmerTool() {
           )}
 
           {trimmed && (
-            <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-surface p-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-border/80 tool-glass p-4">
               <HStack hAlign="between" vAlign="center">
                 <span className="text-[14px] font-semibold text-primary">Trimmed clip</span>
                 <Badge label={`${(trimmed.size / 1024).toFixed(0)} KB WAV`} variant="green" />

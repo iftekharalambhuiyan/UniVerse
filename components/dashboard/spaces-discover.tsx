@@ -148,10 +148,10 @@ export function DiscoverSpaces({
     icon: React.ReactNode,
     list: Space[],
   ) => (
-    <section className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-surface/40 p-5">
+    <section className="border flex flex-col gap-4 rounded-2xl tool-glass p-5">
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 pb-3">
         <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-primary">
+          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border tool-glass text-primary">
             {icon}
           </div>
           <div className="flex flex-col">

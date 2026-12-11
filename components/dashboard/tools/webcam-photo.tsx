@@ -155,7 +155,7 @@ export function WebcamPhotoTool() {
           </div>
 
           {captured && (
-            <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-surface p-4">
+            <div className="flex flex-col gap-3 rounded-xl border border-border/80 tool-glass p-4">
               <HStack hAlign="between" vAlign="center">
                 <span className="text-[14px] font-semibold text-primary">Captured photo</span>
                 <Badge label={`${captured.width} × ${captured.height}`} variant="green" />

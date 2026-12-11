@@ -25,6 +25,9 @@ import { CompressVideoTool } from "@/components/dashboard/tools/compress-video";
 import { ResizeVideoTool } from "@/components/dashboard/tools/resize-video";
 import { VoiceRecorderTool } from "@/components/dashboard/tools/voice-recorder";
 import { AudioTrimmerTool } from "@/components/dashboard/tools/audio-trimmer";
+import { MarksTrackerTool } from "@/components/dashboard/tools/marks-tracker";
+import { ExamCountdownTool } from "@/components/dashboard/tools/exam-countdown";
+import { ImageCompressorTool } from "@/components/dashboard/tools/image-compressor";
 import { TOOL_BY_SLUG, type ToolSlug } from "@/lib/data/tools";
 
 function renderToolWorkspace(slug: ToolSlug) {
@@ -65,6 +68,12 @@ function renderToolWorkspace(slug: ToolSlug) {
       return <VoiceRecorderTool />;
     case "audio-trimmer":
       return <AudioTrimmerTool />;
+    case "marks-tracker":
+      return <MarksTrackerTool />;
+    case "exam-countdown":
+      return <ExamCountdownTool />;
+    case "image-compressor":
+      return <ImageCompressorTool />;
   }
 }
 

@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
-  BadgeCheck,
   Building2,
   Check,
-  Flag,
+  Download,
   LayoutGrid,
   ShieldAlert,
   ShieldCheck,
@@ -22,7 +21,6 @@ import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
-import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { useToast } from "@astryxdesign/core/Toast";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import {
@@ -31,6 +29,7 @@ import {
   Meta,
   PageLoader,
   SearchBox,
+  usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
 import {
@@ -52,8 +51,10 @@ import {
   type IdVerification,
   type ModerationItem,
 } from "@/lib/data/platform-data";
+import { canonicalDept, deptName } from "@/components/auth/departments";
+import { genderOfName } from "@/lib/data/gender";
 
-type AdminTab = "overview" | "audit" | "verifications" | "content" | "spaces" | "users";
+type AdminTab = "overview" | "students" | "moderation" | "audit" | "verifications" | "content" | "spaces" | "users";
 
 type AdminUser = {
   id: string;
@@ -63,6 +64,10 @@ type AdminUser = {
   department: string;
   year: string;
   avatar: string;
+  gender: string;
+  skills: string[];
+  interests: string[];
+  district: string;
   suspended: boolean;
 };
 
@@ -78,10 +83,19 @@ type AdminApiResponse = {
     department: string;
     year: string;
     avatarV: string | null;
+    gender: string | null;
+    skills?: string[] | null;
+    interests?: string[] | null;
+    hometown?: string | null;
     suspended: boolean;
   }[];
   byKind: Record<string, number>;
+  counts?: { posts: number; connections: number; messages: number; workspaces: number };
 };
+
+const VERIFY_FILTERS = ["Pending", "Approved", "Rejected", "All"] as const;
+const USER_FILTERS = ["All", "Active", "Suspended"] as const;
+const SPACE_FILTERS = ["All", "Official", "Regular"] as const;
 
 const CONTENT_FILTERS = [
   "All",
@@ -92,6 +106,232 @@ const CONTENT_FILTERS = [
   "Lost & Found",
   "Job Board",
 ] as const;
+
+const ADMIN_TITLES: Record<AdminTab, string> = {
+  overview: "Platform health at a glance.",
+  students: "Who is on the platform.",
+  moderation: "ID reviews and flagged content.",
+  audit: "Every admin action, newest first.",
+  verifications: "Review student ID submissions.",
+  content: "Moderate flagged posts and listings.",
+  spaces: "Official and regular spaces.",
+  users: "Accounts and access.",
+};
+
+/** A fixed-height dashboard card: title row, then content that fills the rest */
+function Panel({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <Card padding={5} width="100%" className="min-h-0 overflow-hidden lg:h-full">
+      <div className="flex h-full min-h-0 flex-col gap-3">
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <span className="text-[15px] font-semibold text-primary">{title}</span>
+          {aside}
+        </div>
+        <div className="min-h-0 flex-1">{children}</div>
+      </div>
+    </Card>
+  );
+}
+
+type Slice = { label: string; value: number; color: string };
+
+/** Ring chart from plain SVG strokes; slices share one 100-unit circumference */
+function Donut({ slices, centre, caption, stacked }: { slices: Slice[]; centre: string; caption: string; stacked?: boolean }) {
+  const total = slices.reduce((n, x) => n + x.value, 0);
+  let acc = 0;
+  return (
+    <div className={stacked ? "flex h-full flex-col items-center justify-center gap-4" : "flex flex-wrap items-center gap-5"}>
+      <div className={`relative shrink-0 ${stacked ? "size-36" : "size-32"}`}>
+        <svg viewBox="0 0 36 36" className="size-full -rotate-90" role="img" aria-label={caption}>
+          <circle cx="18" cy="18" r="15.915" fill="none" stroke="currentColor" strokeWidth="4" className="text-border/60" />
+          {total > 0 &&
+            slices.map((x) => {
+              const len = (x.value / total) * 100;
+              const el = (
+                <circle
+                  key={x.label}
+                  cx="18"
+                  cy="18"
+                  r="15.915"
+                  fill="none"
+                  stroke={x.color}
+                  strokeWidth="4"
+                  strokeDasharray={`${len} ${100 - len}`}
+                  strokeDashoffset={-acc}
+                />
+              );
+              acc += len;
+              return el;
+            })}
+        </svg>
+        <div className="absolute inset-0 grid place-items-center text-center">
+          <div>
+            <div className="text-[22px] font-semibold leading-none text-primary">{centre}</div>
+            <div className="mt-1 text-[11px] text-secondary">{caption}</div>
+          </div>
+        </div>
+      </div>
+      <div className={stacked ? "flex flex-wrap justify-center gap-x-4 gap-y-1" : "flex min-w-32 flex-1 flex-col gap-1.5"}>
+        {slices.map((x) => (
+          <div key={x.label} className="flex items-center justify-between gap-3 text-[13px]">
+            <span className="flex items-center gap-2 text-secondary">
+              <span className="size-2.5 rounded-full" style={{ background: x.color }} />
+              {x.label}
+            </span>
+            <span className="font-medium text-primary">{x.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BarList({ rows }: { rows: [string, number][] }) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  if (rows.length === 0) return <Meta>No data yet.</Meta>;
+  return (
+    <VStack gap={2}>
+      {rows.map(([label, n]) => (
+        <div key={label} className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-3 text-[13px]">
+            <span className="truncate font-medium text-primary">{label}</span>
+            <span className="text-secondary">{n}</span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-wash">
+            <div className="h-full rounded-full bg-accent-bg" style={{ width: `${Math.round((n / max) * 100)}%` }} />
+          </div>
+        </div>
+      ))}
+    </VStack>
+  );
+}
+
+/** Half-ring gauge for a 0-100 value */
+function Gauge({ pct, small }: { pct: number; small?: boolean }) {
+  return (
+    <div className={`relative shrink-0 overflow-hidden ${small ? "h-7 w-12" : "h-14 w-24"}`}>
+      <svg viewBox="0 0 36 20" className="w-full" role="img" aria-label={`${pct}%`}>
+        <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-border/60" />
+        <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="#10b981" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} />
+      </svg>
+      <span className={`absolute inset-x-0 bottom-0 text-center font-semibold leading-none text-primary ${small ? "text-[11px]" : "text-[18px]"}`}>{pct}%</span>
+    </div>
+  );
+}
+
+/** One segmented horizontal bar with a legend */
+function StackBar({ title, slices }: { title: string; slices: Slice[] }) {
+  const total = slices.reduce((n, x) => n + x.value, 0);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between text-[13px]">
+        <span className="font-medium text-primary">{title}</span>
+        <Meta>{total} total</Meta>
+      </div>
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-wash">
+        {slices.map((x) => (
+          <div key={x.label} title={`${x.label}: ${x.value}`} style={{ width: `${total ? (x.value / total) * 100 : 0}%`, background: x.color }} />
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {slices.map((x) => (
+          <span key={x.label} className="flex items-center gap-1.5 text-[12px] text-secondary">
+            <span className="size-2 rounded-full" style={{ background: x.color }} />
+            {x.label} <span className="font-medium text-primary">{x.value}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Vertical column chart */
+function Columns({ rows }: { rows: [string, number][] }) {
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  if (rows.length === 0) return <Meta>No data yet.</Meta>;
+  return (
+    <div className="flex h-full min-h-28 items-end gap-3">
+      {rows.map(([label, n]) => (
+        <div key={label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+          <span className="text-[12px] font-medium text-primary">{n}</span>
+          <div className="w-full rounded-t-lg bg-accent-bg" style={{ height: `${Math.max(4, (n / max) * 100)}%` }} />
+          <span className="w-full truncate text-center text-[11px] text-secondary">{label.replace(" year", "")}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Numbered ranking with a share-of-top pill */
+function Ranked({ rows, of }: { rows: [string, number][]; of: number }) {
+  const total = of || 1;
+  if (rows.length === 0) return <Meta>No data yet.</Meta>;
+  return (
+    <ol className="flex flex-col divide-y divide-border">
+      {rows.map(([label, n], i) => (
+        <li key={label} className="flex items-center gap-3 py-2 text-[13px] first:pt-0 last:pb-0">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-wash text-[11px] font-semibold text-secondary">{i + 1}</span>
+          <span className="min-w-0 flex-1 truncate font-medium text-primary">{label}</span>
+          <span className="text-secondary">{n}</span>
+          <Badge label={`${Math.round((n / total) * 100)}%`} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Tapering funnel: each step's width is its share of the first step */
+function Funnel({ steps }: { steps: [string, number][] }) {
+  const top = Math.max(1, steps[0]?.[1] ?? 1);
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      {steps.map(([label, n], i) => (
+        <div
+          key={label}
+          className="flex h-9 items-center justify-between rounded-lg px-3 text-[13px] text-white"
+          style={{ width: `${Math.max(28, (n / top) * 100)}%`, background: ["#3b82f6", "#6366f1", "#10b981"][i % 3] }}
+        >
+          <span className="font-medium">{label}</span>
+          <span className="font-semibold">{n}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 10 x 5 waffle: each square is a slice of the queue, coloured per module */
+const WAFFLE = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4"];
+function Waffle({ rows }: { rows: [string, number][] }) {
+  const total = rows.reduce((n, r) => n + r[1], 0);
+  if (total === 0) return <Meta>Nothing in the queue.</Meta>;
+  const cells = rows.flatMap(([, n], i) => Array.from({ length: Math.max(1, Math.round((n / total) * 50)) }, () => i)).slice(0, 50);
+  return (
+    <div className="flex flex-wrap items-center gap-5">
+      <div className="grid grid-cols-10 gap-1">
+        {cells.map((c, i) => (
+          <span key={i} className="size-3.5 rounded-[4px]" style={{ background: WAFFLE[c % WAFFLE.length] }} />
+        ))}
+      </div>
+      <div className="flex min-w-32 flex-1 flex-col gap-1.5">
+        {rows.map(([label, n], i) => (
+          <span key={label} className="flex items-center justify-between gap-3 text-[13px] text-secondary">
+            <span className="flex items-center gap-2">
+              <span className="size-2.5 rounded-[3px]" style={{ background: WAFFLE[i % WAFFLE.length] }} />
+              {label}
+            </span>
+            <span className="font-medium text-primary">{n}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const tally = (xs: string[], top = 6): [string, number][] => {
+  const m = new Map<string, number>();
+  for (const x of xs) if (x) m.set(x, (m.get(x) ?? 0) + 1);
+  return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, top);
+};
 
 export function AdminPage() {
   const showToast = useToast();
@@ -118,17 +358,26 @@ export function AdminPage() {
           department: u.department,
           year: u.year,
           avatar: fileAvatarUrl(u.username, u.avatarV) ?? photoOf(u.name) ?? "",
+          gender: u.gender ?? "",
+          skills: u.skills ?? [],
+          interests: u.interests ?? [],
+          district: u.hometown ?? "",
           suspended: u.suspended,
         }))
       : null,
   );
   const [byKind, setByKind] = useState<Record<string, number>>(() => cachedAdmin?.byKind ?? {});
+  const [activity, setActivity] = useState<AdminApiResponse["counts"]>(() => cachedAdmin?.counts);
   const [contentFilter, setContentFilter] =
     useState<(typeof CONTENT_FILTERS)[number]>("All");
   const [contentQ, setContentQ] = useState("");
   const [userQ, setUserQ] = useState("");
   const [spaceQ, setSpaceQ] = useState("");
   const [auditQ, setAuditQ] = useState("");
+  const [verifyFilter, setVerifyFilter] = useState<(typeof VERIFY_FILTERS)[number]>("Pending");
+  const [verifyQ, setVerifyQ] = useState("");
+  const [userFilter, setUserFilter] = useState<(typeof USER_FILTERS)[number]>("All");
+  const [spaceFilter, setSpaceFilter] = useState<(typeof SPACE_FILTERS)[number]>("All");
 
   const loadAdmin = useCallback(() => {
     if (isDemo) return;
@@ -140,6 +389,7 @@ export function AdminPage() {
         setAudit(d.audit);
         setSpaces(d.spaces);
         setByKind(d.byKind);
+        setActivity(d.counts);
         setApiUsers(
           d.users.map((u) => ({
             id: u.username,
@@ -149,6 +399,10 @@ export function AdminPage() {
             department: u.department,
             year: u.year,
             avatar: fileAvatarUrl(u.username, u.avatarV) ?? photoOf(u.name) ?? "",
+            gender: u.gender ?? "",
+            skills: u.skills ?? [],
+            interests: u.interests ?? [],
+            district: u.hometown ?? "",
             suspended: u.suspended,
           })),
         );
@@ -173,6 +427,10 @@ export function AdminPage() {
             department: s.department,
             year: s.year,
             avatar: s.avatar,
+            gender: genderOfName(s.name),
+            skills: s.skills ?? [],
+            interests: [],
+            district: "",
             suspended: suspended.includes(s.username),
           }))
         : (apiUsers ?? []),
@@ -202,7 +460,26 @@ export function AdminPage() {
       .sort((a, b) => b.count - a.count);
   }, [adminUsers]);
 
-  const maxUniCount = Math.max(1, ...uniStats.map((u) => u.count));
+  const yearStats = useMemo(() => tally(adminUsers.map((u) => u.year), 6).sort((a, b) => a[0].localeCompare(b[0])), [adminUsers]);
+  const deptStats = useMemo(() => tally(adminUsers.map((u) => deptName(canonicalDept(u.department))), 6), [adminUsers]);
+  const skillStats = useMemo(() => tally(adminUsers.flatMap((u) => u.skills), 5), [adminUsers]);
+  const interestStats = useMemo(() => tally(adminUsers.flatMap((u) => u.interests), 5), [adminUsers]);
+  const districtStats = useMemo(() => tally(adminUsers.map((u) => u.district), 5), [adminUsers]);
+  const genderStats = useMemo(() => {
+    const n = (g: string) => adminUsers.filter((u) => u.gender === g).length;
+    const known = n("Male") + n("Female") + n("Other") + n("Prefer not to say");
+    return [
+      { label: "Male", value: n("Male"), color: "#3b82f6" },
+      { label: "Female", value: n("Female"), color: "#ec4899" },
+      { label: "Other", value: n("Other"), color: "#8b5cf6" },
+      { label: "Prefer not to say", value: n("Prefer not to say"), color: "#94a3b8" },
+      { label: "Not provided", value: adminUsers.length - known, color: "#475569" },
+    ].filter((x) => x.value > 0);
+  }, [adminUsers]);
+  const decided = verifications.filter((v) => v.status !== "pending").length;
+  const approvedN = verifications.filter((v) => v.status === "approved").length;
+  const avgFollowers = spaces.length ? Math.round(spaces.reduce((n, x) => n + (x.members ?? 0), 0) / spaces.length) : 0;
+
 
   const postAdmin = (payload: Record<string, unknown>) =>
     api("/admin", { method: "POST", body: payload }).then(
@@ -296,23 +573,67 @@ export function AdminPage() {
     return matchFilter && matchQ;
   });
 
+  const filteredVerifications = verifications.filter((v) => {
+    if (verifyFilter !== "All" && v.status !== verifyFilter.toLowerCase()) return false;
+    const needle = verifyQ.trim().toLowerCase();
+    return (
+      !needle ||
+      `${v.name} ${v.username} ${v.university} ${v.studentIdNo}`.toLowerCase().includes(needle)
+    );
+  });
+  const verifyCount = (st: string) => verifications.filter((v) => v.status === st).length;
+  const suspendedCount = adminUsers.filter((u) => suspended.includes(u.username)).length;
+
+  const moduleStats = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const i of modItems) if (i.status !== "removed") m.set(i.module, (m.get(i.module) ?? 0) + 1);
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
+  }, [modItems]);
+
+  const exportAudit = () => {
+    const esc = (x: string) => `"${x.replace(/"/g, '""')}"`;
+    const csv = ["Actor,Action,Target,Time", ...audit.map((a) => [a.actor, a.action, a.target, a.time].map(esc).join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "audit-log.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const filteredUsers = adminUsers.filter((s) => {
+    const isSusp = suspended.includes(s.username);
+    if (userFilter === "Active" && isSusp) return false;
+    if (userFilter === "Suspended" && !isSusp) return false;
     const needle = userQ.trim().toLowerCase();
     return (
       !needle ||
-      `${s.name} ${s.username} ${s.university} ${s.department}`
+      `${s.name} ${s.username} ${s.university} ${deptName(s.department)}`
         .toLowerCase()
         .includes(needle)
     );
   });
 
   const filteredSpaces = spaces.filter((s) => {
+    if (spaceFilter === "Official" && !isOfficialSpace(s)) return false;
+    if (spaceFilter === "Regular" && isOfficialSpace(s)) return false;
     const needle = spaceQ.trim().toLowerCase();
     return (
       !needle ||
       `${s.name} ${s.description} ${s.university ?? ""}`.toLowerCase().includes(needle)
     );
   });
+
+  const filteredAudit = audit.filter((a) => {
+    const q = auditQ.trim().toLowerCase();
+    return !q || `${a.action} ${a.target} ${a.actor}`.toLowerCase().includes(q);
+  });
+  // Each list shows only as many rows as fit the screen, so no tab scrolls
+  const auditPages = usePaged(filteredAudit, 7, auditQ);
+  const verifyPages = usePaged(filteredVerifications, 4, `${verifyFilter}|${verifyQ}`);
+  const contentPages = usePaged(filteredModeration, 4, `${contentFilter}|${contentQ}`);
+  const spacePages = usePaged(filteredSpaces, 5, `${spaceFilter}|${spaceQ}`);
+  const userPages = usePaged(filteredUsers, 6, `${userFilter}|${userQ}`);
 
   return (
     <AppFrame
@@ -324,14 +645,12 @@ export function AdminPage() {
         content: flaggedItems.length,
       }}
     >
-      <div className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <VStack gap={1}>
-            <h1 className="text-[28px] font-semibold tracking-tight text-primary sm:text-[32px]">
-              Admin Panel
-            </h1>
+      <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100svh-1.7rem)] lg:overflow-hidden lg:px-8 lg:py-6">
+        <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <VStack gap={0.5}>
+            <h1 className="text-[26px] font-semibold tracking-tight text-primary">Admin Panel</h1>
             <Text type="body" color="secondary">
-              Platform-wide metrics, student ID verification, content moderation, and spaces governance.
+              {ADMIN_TITLES[tab]}
             </Text>
           </VStack>
           <Badge
@@ -342,174 +661,210 @@ export function AdminPage() {
         {!isDemo && apiUsers === null ? (
           <PageLoader variant="grid" label="Loading admin console…" count={4} />
         ) : (
-        <VStack gap={5}>
-        {/* Top KPI Cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card padding={4} width="100%">
-            <VStack gap={2}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="supporting" color="secondary">
-                  Verified Students
-                </Text>
-                <Users className="size-4 text-blue-500" aria-hidden />
-              </HStack>
-              <span className="text-[26px] font-semibold tracking-tight text-primary">
-                {adminUsers.filter((u) => !u.suspended).length}
-              </span>
-              <Meta>
-                {pendingVerifications.length} ID review{pendingVerifications.length === 1 ? "" : "s"} pending
-              </Meta>
-            </VStack>
-          </Card>
-
-          <Card padding={4} width="100%">
-            <VStack gap={2}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="supporting" color="secondary">
-                  Active Spaces
-                </Text>
-                <LayoutGrid className="size-4 text-emerald-500" aria-hidden />
-              </HStack>
-              <span className="text-[26px] font-semibold tracking-tight text-primary">
-                {spaces.length}
-              </span>
-              <Meta>
-                {officialSpaces.length} Official · {regularSpaces.length} Regular
-              </Meta>
-            </VStack>
-          </Card>
-
-          <Card padding={4} width="100%">
-            <VStack gap={2}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="supporting" color="secondary">
-                  Campus Listings
-                </Text>
-                <Activity className="size-4 text-violet-500" aria-hidden />
-              </HStack>
-              <span className="text-[26px] font-semibold tracking-tight text-primary">
-                {isDemo
-                  ? productsAll.length + lostFoundAll.length + 8
-                  : (byKind.marketplace ?? 0) + (byKind["lost-found"] ?? 0) + (byKind.jobs ?? 0)}
-              </span>
-              <Meta>
-                {isDemo ? productsAll.length : (byKind.marketplace ?? 0)} Market ·{" "}
-                {isDemo ? lostFoundAll.length : (byKind["lost-found"] ?? 0)} Lost & Found ·{" "}
-                {isDemo ? 8 : (byKind.jobs ?? 0)} Jobs
-              </Meta>
-            </VStack>
-          </Card>
-
-          <Card padding={4} width="100%">
-            <VStack gap={2}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="supporting" color="secondary">
-                  Moderation Queue
-                </Text>
-                <ShieldAlert className="size-4 text-amber-500" aria-hidden />
-              </HStack>
-              <span className="text-[26px] font-semibold tracking-tight text-primary">
-                {queueTotal}
-              </span>
-              <Meta>
-                {flaggedItems.length} flagged post{flaggedItems.length === 1 ? "" : "s"} ·{" "}
-                {suspended.length} suspended
-              </Meta>
-            </VStack>
-          </Card>
-        </div>
-
-        {/* Navigation Tabs */}
-        <TabList value={tab} onChange={(v) => setTab(v as AdminTab)} hasDivider>
-          <Tab value="overview" label="Stats & Metrics" icon={<Activity className="size-4" />} />
-          <Tab value="audit" label="Audit Log" icon={<ShieldCheck className="size-4" />} />
-          <Tab
-            value="verifications"
-            label="ID Verifications"
-            icon={<BadgeCheck className="size-4" />}
-            endContent={
-              pendingVerifications.length > 0 ? (
-                <Badge label={String(pendingVerifications.length)} variant="blue" />
-              ) : undefined
-            }
-          />
-          <Tab
-            value="content"
-            label="Content Moderation"
-            icon={<Flag className="size-4" />}
-            endContent={
-              flaggedItems.length > 0 ? (
-                <Badge label={String(flaggedItems.length)} variant="blue" />
-              ) : undefined
-            }
-          />
-          <Tab value="spaces" label="Spaces" icon={<LayoutGrid className="size-4" />} />
-          <Tab value="users" label="Users" icon={<Users className="size-4" />} />
-        </TabList>
-
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
         {tab === "overview" && (
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Card padding={5} width="100%">
-              <VStack gap={4}>
-                <HStack hAlign="between" vAlign="center">
-                  <VStack gap={0.5}>
-                    <span className="text-[16px] font-semibold text-primary">
-                      Students by University
-                    </span>
-                    <Meta>Verified campus distribution</Meta>
+          <>
+            <div className="grid shrink-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {(
+                [
+                  ["Verified students", adminUsers.filter((u) => !u.suspended).length, `${pendingVerifications.length} ID reviews pending`, <Users key="i" className="size-4 text-blue-500" aria-hidden />],
+                  ["Active spaces", spaces.length, `${officialSpaces.length} official · ${regularSpaces.length} regular`, <LayoutGrid key="i" className="size-4 text-emerald-500" aria-hidden />],
+                  [
+                    "Campus listings",
+                    isDemo ? productsAll.length + lostFoundAll.length + 8 : (byKind.marketplace ?? 0) + (byKind["lost-found"] ?? 0) + (byKind.jobs ?? 0),
+                    `${isDemo ? productsAll.length : (byKind.marketplace ?? 0)} market · ${isDemo ? lostFoundAll.length : (byKind["lost-found"] ?? 0)} lost & found · ${isDemo ? 8 : (byKind.jobs ?? 0)} jobs`,
+                    <Activity key="i" className="size-4 text-violet-500" aria-hidden />,
+                  ],
+                  ["Moderation queue", queueTotal, `${flaggedItems.length} flagged · ${suspended.length} suspended`, <ShieldAlert key="i" className="size-4 text-amber-500" aria-hidden />],
+                ] as const
+              ).map(([label, v, sub, icon]) => (
+                <Card key={label} padding={4} width="100%">
+                  <VStack gap={1}>
+                    <HStack hAlign="between" vAlign="center">
+                      <Text type="supporting" color="secondary">{label}</Text>
+                      {icon}
+                    </HStack>
+                    <span className="text-[26px] font-semibold leading-none tracking-tight text-primary">{v}</span>
+                    <Meta>{sub}</Meta>
                   </VStack>
-                  <Building2 className="size-4 text-secondary" aria-hidden />
-                </HStack>
-                <VStack gap={3}>
-                  {uniStats.map((u) => (
-                    <div key={u.uni} className="flex flex-col gap-1">
-                      <div className="flex items-center justify-between text-[13px]">
-                        <span className="font-medium text-primary">{u.uni}</span>
-                        <span className="text-secondary">{u.count} students</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-wash">
-                        <div
-                          className="h-full rounded-full bg-accent-bg"
-                          style={{ width: `${Math.round((u.count / maxUniCount) * 100)}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </VStack>
-              </VStack>
-            </Card>
+                </Card>
+              ))}
+            </div>
 
-            <Card padding={5} width="100%">
-              <VStack gap={4}>
-                <HStack hAlign="between" vAlign="center">
-                  <VStack gap={0.5}>
-                    <span className="text-[16px] font-semibold text-primary">
-                      Recent Moderation Audit Log
-                    </span>
-                    <Meta>Live record of admin actions</Meta>
-                  </VStack>
-                  <ShieldCheck className="size-4 text-emerald-500" aria-hidden />
-                </HStack>
-                <div className="flex flex-col divide-y divide-border">
-                  {audit.slice(0, 6).map((a) => (
-                    <div
-                      key={a.id}
-                      className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+            <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-3">
+              <Panel title="Needs attention">
+                <div className="flex h-full flex-col gap-2.5">
+                  {(
+                    [
+                      ["verifications", "ID verifications to review", pendingVerifications.length],
+                      ["content", "Flagged items to moderate", flaggedItems.length],
+                      ["users", "Suspended accounts", suspendedCount],
+                    ] as const
+                  ).map(([id, label, n]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setTab(id)}
+                      className="flex min-h-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-border px-4 text-left transition hover:bg-wash"
                     >
+                      <span className="text-[13px] text-secondary">{label}</span>
+                      <span className="text-[24px] font-semibold text-primary">{n}</span>
+                    </button>
+                  ))}
+                </div>
+              </Panel>
+
+              <Panel title="Platform composition">
+                <div className="flex h-full flex-col justify-between gap-3">
+                  <StackBar
+                    title="Accounts"
+                    slices={[
+                      { label: "Active", value: adminUsers.length - suspendedCount, color: "#10b981" },
+                      { label: "Suspended", value: suspendedCount, color: "#ef4444" },
+                    ]}
+                  />
+                  <StackBar
+                    title="Spaces"
+                    slices={[
+                      { label: "Official", value: officialSpaces.length, color: "#3b82f6" },
+                      { label: "Regular", value: regularSpaces.length, color: "#8b5cf6" },
+                    ]}
+                  />
+                  <StackBar
+                    title="Content queue"
+                    slices={[
+                      { label: "Flagged", value: flaggedItems.length, color: "#f59e0b" },
+                      { label: "Cleared", value: modItems.filter((m) => m.status === "approved").length, color: "#10b981" },
+                      { label: "Active", value: modItems.filter((m) => m.status === "active" && !m.flagged).length, color: "#3b82f6" },
+                      { label: "Removed", value: modItems.filter((m) => m.status === "removed").length, color: "#ef4444" },
+                    ]}
+                  />
+                </div>
+              </Panel>
+
+              <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>
+                <div className="flex flex-col divide-y divide-border">
+                  {audit.slice(0, 5).map((a) => (
+                    <div key={a.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
                       <div className="min-w-0">
-                        <div className="text-[13px] font-medium text-primary">
-                          {a.action}
-                        </div>
+                        <div className="truncate text-[13px] font-medium text-primary">{a.action}</div>
                         <Meta>{a.target}</Meta>
                       </div>
                       <Meta>{a.time}</Meta>
                     </div>
                   ))}
                 </div>
-              </VStack>
-            </Card>
+              </Panel>
+            </div>
+
+            <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+              {(
+                [
+                  ["Universities", uniStats.length],
+                  ["Departments", new Set(adminUsers.map((u) => canonicalDept(u.department))).size],
+                  ["Avg. followers", avgFollowers],
+                  ...(activity
+                    ? ([
+                        ["Feed posts", activity.posts],
+                        ["Connections", activity.connections],
+                        ["Messages", activity.messages],
+                        ["Workspaces", activity.workspaces],
+                      ] as const)
+                    : []),
+                ] as readonly (readonly [string, number])[]
+              ).map(([label, n]) => (
+                <Card key={label} padding={3} width="100%">
+                  <VStack gap={0.5}>
+                    <Meta>{label}</Meta>
+                    <span className="text-[20px] font-semibold leading-none text-primary">{n}</span>
+                  </VStack>
+                </Card>
+              ))}
+              <Card padding={3} width="100%">
+                <VStack gap={0.5}>
+                  <Meta>Approval rate</Meta>
+                  <Gauge small pct={decided ? Math.round((approvedN / decided) * 100) : 0} />
+                </VStack>
+              </Card>
+            </div>
+          </>
+        )}
+
+        {tab === "students" && (
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:grid-rows-2">
+            <div className="lg:col-span-4 lg:min-h-0">
+              <Panel title="By year of study">
+                <Columns rows={yearStats} />
+              </Panel>
+            </div>
+            <div className="lg:col-span-4 lg:min-h-0">
+              <Panel title="Gender distribution">
+                <Donut stacked centre={String(adminUsers.length)} caption="students" slices={genderStats} />
+              </Panel>
+            </div>
+            <div className="lg:col-span-4 lg:min-h-0">
+              <Panel title="By university" aside={<Building2 className="size-4 text-secondary" aria-hidden />}>
+                <BarList rows={uniStats.slice(0, 5).map((u) => [u.uni, u.count])} />
+              </Panel>
+            </div>
+            <div className="lg:col-span-3 lg:min-h-0">
+              <Panel title="Top departments">
+                <Ranked rows={deptStats.slice(0, 5)} of={adminUsers.length} />
+              </Panel>
+            </div>
+            <div className="lg:col-span-3 lg:min-h-0">
+              <Panel title="Skill distribution">
+                <BarList rows={skillStats} />
+              </Panel>
+            </div>
+            <div className="lg:col-span-3 lg:min-h-0">
+              <Panel title="Interest distribution">
+                <BarList rows={interestStats} />
+              </Panel>
+            </div>
+            <div className="lg:col-span-3 lg:min-h-0">
+              <Panel title="District distribution">
+                <Ranked rows={districtStats} of={adminUsers.filter((u) => u.district).length} />
+              </Panel>
+            </div>
           </div>
         )}
+
+        {tab === "moderation" && (
+          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 lg:grid-rows-2">
+            <Panel title="ID verification funnel">
+              <Funnel steps={[["Submitted", verifications.length], ["Reviewed", decided], ["Approved", approvedN]]} />
+            </Panel>
+            <Panel title="Request status">
+              <Donut
+                centre={String(verifications.length)}
+                caption="requests"
+                slices={[
+                  { label: "Pending", value: verifyCount("pending"), color: "#3b82f6" },
+                  { label: "Approved", value: verifyCount("approved"), color: "#10b981" },
+                  { label: "Rejected", value: verifyCount("rejected"), color: "#f59e0b" },
+                ]}
+              />
+            </Panel>
+            <Panel title="Queue by module">
+              <Waffle rows={moduleStats} />
+            </Panel>
+            <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>
+              <div className="flex flex-col divide-y divide-border">
+                {audit.slice(0, 4).map((a) => (
+                  <div key={a.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <div className="truncate text-[13px] font-medium text-primary">{a.action}</div>
+                      <Meta>{a.target}</Meta>
+                    </div>
+                    <Meta>{a.time}</Meta>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          </div>
+        )}
+
 
         {tab === "audit" && (
           <VStack gap={4}>
@@ -522,6 +877,9 @@ export function AdminPage() {
                   placeholder="Search audit actions, actors, or targets…"
                 />
               </div>
+              {audit.length > 0 && (
+                <Button label="Export CSV" variant="secondary" size="sm" icon={<Download className="size-3.5" />} onClick={exportAudit} />
+              )}
               {audit.length > 0 && (
                 <Button
                   label="Reset to demo log"
@@ -536,40 +894,21 @@ export function AdminPage() {
               )}
             </HStack>
 
-            {(() => {
-              const q = auditQ.trim().toLowerCase();
-              const filteredAudit = q
-                ? audit.filter(
-                    (a) =>
-                      a.action.toLowerCase().includes(q) ||
-                      a.target.toLowerCase().includes(q) ||
-                      a.actor.toLowerCase().includes(q),
-                  )
-                : audit;
-
-              if (filteredAudit.length === 0) {
-                return (
-                  <Empty
-                    title="No audit entries found"
-                    body="Actions taken on verifications, content, spaces, and users appear here."
-                  />
-                );
-              }
-
-              return (
-                <Card padding={5} width="100%">
+            {filteredAudit.length === 0 ? (
+              <Empty
+                title="No audit entries found"
+                body="Actions taken on verifications, content, spaces, and users appear here."
+              />
+            ) : (
+              <>
+                <Card padding={4} width="100%">
                   <div className="flex flex-col divide-y divide-border">
-                    {filteredAudit.map((a) => (
-                      <div
-                        key={a.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                      >
+                    {auditPages.page.map((a) => (
+                      <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                         <VStack gap={0.5}>
                           <HStack gap={2} vAlign="center">
                             <Badge label={a.actor} variant="blue" />
-                            <span className="text-[14px] font-medium text-primary">
-                              {a.action}
-                            </span>
+                            <span className="text-[14px] font-medium text-primary">{a.action}</span>
                           </HStack>
                           <Meta>{a.target}</Meta>
                         </VStack>
@@ -578,15 +917,36 @@ export function AdminPage() {
                     ))}
                   </div>
                 </Card>
-              );
-            })()}
+                {auditPages.pager}
+              </>
+            )}
           </VStack>
         )}
 
         {tab === "verifications" && (
           <VStack gap={3}>
-            {verifications.map((v) => (
-              <Card key={v.id} padding={5} width="100%">
+            <SearchBox
+              label="Search verifications"
+              placeholder="Search by name, username, university or student ID…"
+              value={verifyQ}
+              onChange={setVerifyQ}
+            />
+            <Chips
+              options={VERIFY_FILTERS}
+              value={verifyFilter}
+              onChange={setVerifyFilter}
+              counts={{
+                Pending: verifyCount("pending"),
+                Approved: verifyCount("approved"),
+                Rejected: verifyCount("rejected"),
+                All: verifications.length,
+              }}
+            />
+            {filteredVerifications.length === 0 && (
+              <Empty title="No requests here" body="No ID verification requests match this filter." />
+            )}
+            {verifyPages.page.map((v) => (
+              <Card key={v.id} padding={4} width="100%">
                 <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
                   <HStack gap={3} vAlign="center">
                     <Avatar name={v.name} src={photoOf(v.name)} size="md" />
@@ -608,7 +968,7 @@ export function AdminPage() {
                         />
                       </HStack>
                       <Meta>
-                        @{v.username} · {v.department} · {v.year} · ID: {v.studentIdNo} ·{" "}
+                        @{v.username} · {deptName(v.department)} · {v.year} · ID: {v.studentIdNo} ·{" "}
                         {v.submittedAt}
                       </Meta>
                       <Text type="supporting" color="secondary">
@@ -638,6 +998,7 @@ export function AdminPage() {
                 </HStack>
               </Card>
             ))}
+            {verifyPages.pager}
           </VStack>
         )}
 
@@ -653,6 +1014,10 @@ export function AdminPage() {
               options={CONTENT_FILTERS}
               value={contentFilter}
               onChange={setContentFilter}
+              counts={{
+                All: modItems.filter((m) => m.status !== "removed").length,
+                Flagged: flaggedItems.length,
+              }}
             />
             {filteredModeration.length === 0 ? (
               <Empty
@@ -660,9 +1025,10 @@ export function AdminPage() {
                 body="No active or flagged items match this filter."
               />
             ) : (
-              <VStack gap={3}>
-                {filteredModeration.map((item) => (
-                  <Card key={item.id} padding={5} width="100%">
+              <>
+<VStack gap={3}>
+                {contentPages.page.map((item) => (
+                  <Card key={item.id} padding={4} width="100%">
                     <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
                       <VStack gap={1}>
                         <HStack gap={1.5} wrap="wrap">
@@ -705,6 +1071,8 @@ export function AdminPage() {
                   </Card>
                 ))}
               </VStack>
+              {contentPages.pager}
+              </>
             )}
           </VStack>
         )}
@@ -717,11 +1085,18 @@ export function AdminPage() {
               value={spaceQ}
               onChange={setSpaceQ}
             />
+            <Chips
+              options={SPACE_FILTERS}
+              value={spaceFilter}
+              onChange={setSpaceFilter}
+              counts={{ All: spaces.length, Official: officialSpaces.length, Regular: regularSpaces.length }}
+            />
+            {filteredSpaces.length === 0 && <Empty title="No spaces found" body="Try another filter or search." />}
             <VStack gap={3}>
-              {filteredSpaces.map((s) => {
+              {spacePages.page.map((s) => {
                 const official = isOfficialSpace(s);
                 return (
-                  <Card key={s.id} padding={5} width="100%">
+                  <Card key={s.id} padding={4} width="100%">
                     <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
                       <HStack gap={3} vAlign="center">
                         <Avatar name={s.name} src={s.avatar} size="md" />
@@ -761,6 +1136,7 @@ export function AdminPage() {
                 );
               })}
             </VStack>
+            {spacePages.pager}
           </VStack>
         )}
 
@@ -772,8 +1148,15 @@ export function AdminPage() {
               value={userQ}
               onChange={setUserQ}
             />
+            <Chips
+              options={USER_FILTERS}
+              value={userFilter}
+              onChange={setUserFilter}
+              counts={{ All: adminUsers.length, Active: adminUsers.length - suspendedCount, Suspended: suspendedCount }}
+            />
+            {filteredUsers.length === 0 && <Empty title="No users found" body="Try another filter or search." />}
             <VStack gap={3}>
-              {filteredUsers.map((s) => {
+              {userPages.page.map((s) => {
                 const isSusp = suspended.includes(s.username);
                 return (
                   <Card key={s.id} padding={4} width="100%">
@@ -793,7 +1176,7 @@ export function AdminPage() {
                             )}
                           </HStack>
                           <Meta>
-                            @{s.username} · {s.department} · {s.year}
+                            @{s.username} · {deptName(s.department)} · {s.year}
                           </Meta>
                         </VStack>
                       </HStack>
@@ -816,9 +1199,10 @@ export function AdminPage() {
                 );
               })}
             </VStack>
+            {userPages.pager}
           </VStack>
         )}
-        </VStack>
+        </div>
         )}
       </div>
     </AppFrame>

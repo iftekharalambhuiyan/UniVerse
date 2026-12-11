@@ -116,7 +116,7 @@ export function AttendanceTrackerTool() {
             return (
               <div
                 key={c.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 bg-surface p-4"
+                className="flex flex-col justify-between gap-3 rounded-xl border border-border/80 tool-glass p-4"
               >
                 <HStack hAlign="between" vAlign="center" gap={2}>
                   <VStack gap={0}>
