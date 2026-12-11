@@ -31,6 +31,7 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { AppFrame } from "@/components/dashboard/app-frame";
+import { DashboardPets } from "@/components/dashboard/dashboard-pets";
 import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import { universities } from "@/components/landing/universities";
@@ -92,6 +93,21 @@ function useToday() {
   ).split("|");
 }
 
+function WavingRobot() {
+  return (
+    <span className="dishari-robot-body relative inline-flex size-12 shrink-0 items-center justify-center">
+      {/* eslint-disable-next-line @next/next/no-img-element -- transparent 256px WebP mascot cutout */}
+      <img
+        src="/dishari-robot.webp?v=3"
+        alt=""
+        width={48}
+        height={48}
+        className="dishari-robot-tilt size-12 object-contain drop-shadow-[0_6px_14px_rgba(37,99,235,0.28)] transition-transform duration-200 group-hover:scale-110"
+      />
+    </span>
+  );
+}
+
 /** A titled card; the id lets the side nav jump straight to it */
 function Panel({
   id,
@@ -108,8 +124,8 @@ function Panel({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="h-full scroll-mt-6">
-      <Card padding={5} width="100%" height="100%">
-        <VStack gap={4}>
+      <Card padding={4} width="100%" height="100%">
+        <VStack gap={3}>
           <HStack hAlign="between" vAlign="center" gap={3}>
             <VStack gap={0.5}>
               {eyebrow && (
@@ -151,10 +167,10 @@ function Stat({
       href={href}
       className="group @container block h-full rounded-[var(--radius-card,1rem)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
-      <Card padding={4} width="100%" height="100%">
+      <Card padding={3} width="100%" height="100%">
         {/* Icon above the text while the tile is narrow (two to a row on a phone), beside it once there is room */}
         <div className="flex flex-col items-start gap-2 @[200px]:flex-row @[200px]:gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-bg/12 text-accent">
+          <span className="glass-icon-orb grid size-10 shrink-0 place-items-center rounded-full bg-accent-bg/12 text-accent">
             <Icon className="size-5" strokeWidth={1.75} />
           </span>
           <VStack gap={0.5}>
@@ -283,14 +299,14 @@ export function Dashboard() {
     <AppFrame selected={current} onSelect={setCurrent} onDashboard>
       <div
         id="home"
-        className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        className="flex min-h-full w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 pt-5 pb-1 sm:px-6 lg:px-8 lg:pt-10 xl:pt-14 lg:pb-1"
       >
         {/* Greeting */}
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
           <div className="contents sm:flex sm:items-center sm:gap-4">
             <span className="col-start-1 row-start-1 sm:contents">
-              <span className="inline-flex rounded-full ring-2 ring-accent-bg ring-offset-2 ring-offset-surface">
-                <Avatar name={me?.name ?? profile.name} src={avatarUrl(me)} size={72} />
+              <span className="glass-avatar-ring inline-flex rounded-full ring-2 ring-accent-bg ring-offset-2 ring-offset-surface">
+                <Avatar name={me?.name ?? profile.name} src={avatarUrl(me)} size={60} />
               </span>
             </span>
             <div className="col-span-2 row-start-2 sm:contents">
@@ -302,14 +318,23 @@ export function Dashboard() {
               <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
                 {hello}, {firstName}
               </h1>
-              <a
-                href="/dishari"
-                title="Ask Dishari AI"
-                className="flex items-center gap-1.5 rounded-full bg-accent/15 px-3.5 py-1.5 text-[14px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <Sparkles className="glitter-icon size-4" aria-hidden />
-                Ask Dishari
-              </a>
+              <div className="flex items-center gap-2.5">
+                <a
+                  href="/dishari"
+                  title="Ask Dishari AI"
+                  className="glass-accent-pill flex items-center gap-1.5 rounded-full bg-accent/15 px-3.5 py-1.5 text-[14px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <Sparkles className="glitter-icon size-4" aria-hidden />
+                  Ask Dishari
+                </a>
+                <a
+                  href="/dishari"
+                  aria-label="Open Dishari AI"
+                  className="group -my-1 inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <WavingRobot />
+                </a>
+              </div>
             </div>
             <HStack gap={2} vAlign="center" wrap="wrap">
               <Badge
@@ -331,7 +356,7 @@ export function Dashboard() {
               <a
                 href="/settings"
                 title={`Next: ${todo[0]}`}
-                className="hidden items-center sm:flex gap-2 rounded-full border border-border px-3 py-1 text-[12px] text-secondary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+                className="glass-pill hidden items-center sm:flex gap-2 rounded-full border border-border px-3 py-1 text-[12px] text-secondary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
               >
                 Profile {Math.round(((steps.length - todo.length) / steps.length) * 100)}%
                 <span aria-hidden className="h-1 w-10 overflow-hidden rounded-full bg-border">
@@ -343,7 +368,7 @@ export function Dashboard() {
             <a
               href="/chat"
               aria-label={`Messages${unreadChats ? ` (${unreadChats} unread)` : ""}`}
-              className="relative grid size-12 place-items-center rounded-full border border-sky-500/35 bg-sky-500/12 text-sky-600 shadow-xs transition-colors hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-sky-400"
+              className="glass-pill relative grid size-12 place-items-center rounded-full border border-sky-500/35 bg-sky-500/12 text-sky-600 shadow-xs transition-colors hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-sky-400"
             >
               <MessageCircle className="size-6" aria-hidden />
               {unreadChats > 0 && (
@@ -362,7 +387,7 @@ export function Dashboard() {
                 onClick={() =>
                   setMenu((m) => (m === "requests" ? null : "requests"))
                 }
-                className="relative grid size-12 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-violet-400"
+                className="glass-pill relative grid size-12 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-violet-400"
               >
                 <UserPlus className="size-6" aria-hidden />
                 {reqCount > 0 && (
@@ -372,7 +397,7 @@ export function Dashboard() {
                 )}
               </button>
               {menu === "requests" && (
-                <div className="absolute right-0 z-30 mt-2 w-80 max-sm:fixed max-sm:inset-x-4 max-sm:top-24 max-sm:w-auto rounded-2xl border border-border bg-surface p-4 shadow-lg">
+                <div className="glass-popover absolute right-0 z-30 mt-2 w-80 max-sm:fixed max-sm:inset-x-4 max-sm:top-24 max-sm:w-auto rounded-2xl border border-border bg-surface p-4 shadow-lg">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="text-[14px] font-semibold text-primary">
                       Requests received
@@ -455,7 +480,7 @@ export function Dashboard() {
                     m === "notifications" ? null : "notifications",
                   )
                 }
-                className="relative grid size-12 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-amber-400"
+                className="glass-pill relative grid size-12 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-amber-400"
               >
                 <Bell className="size-6" aria-hidden />
                 {unread > 0 && (
@@ -465,7 +490,7 @@ export function Dashboard() {
                 )}
               </button>
               {menu === "notifications" && (
-                <div className="absolute right-0 z-30 mt-2 w-80 max-sm:fixed max-sm:inset-x-4 max-sm:top-24 max-sm:w-auto rounded-2xl border border-border bg-surface p-4 shadow-lg">
+                <div className="glass-popover absolute right-0 z-30 mt-2 w-80 max-sm:fixed max-sm:inset-x-4 max-sm:top-24 max-sm:w-auto rounded-2xl border border-border bg-surface p-4 shadow-lg">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="text-[14px] font-semibold text-primary">
                       Notifications
@@ -550,14 +575,14 @@ export function Dashboard() {
           />
         </Grid>
 
-        <div className="grid items-stretch gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel
             id="space"
             eyebrow="Campus & clubs"
             title="Spaces"
             action={<Button label="See all" size="sm" variant="primary" href="/spaces" />}
           >
-            <List hasDividers edge="flush">
+            <List hasDividers edge="flush" density="compact">
               {!isDemo && apiSpaces.rows === null ? (
                 <InlineLoader label="Loading spaces updates…" />
               ) : homeSpaces.map((p) => (
@@ -617,7 +642,7 @@ export function Dashboard() {
               <Button label="See all rides" size="sm" variant="primary" href="/commute" />
             }
           >
-            <List hasDividers edge="flush">
+            <List hasDividers edge="flush" density="compact">
               {!isDemo && apiGroups.rows === null ? (
                 <InlineLoader label="Loading commute groups…" />
               ) : homeCommute.map((g) => (
@@ -657,7 +682,7 @@ export function Dashboard() {
               <Button label="See all" size="sm" variant="primary" href="/marketplace" />
             }
           >
-            <List hasDividers edge="flush">
+            <List hasDividers edge="flush" density="compact">
               {!isDemo && apiMarket.rows === null ? (
                 <InlineLoader label="Loading marketplace items…" />
               ) : homeMarket.map((m) => (
@@ -676,6 +701,7 @@ export function Dashboard() {
             </List>
           </Panel>
         </div>
+        <DashboardPets />
       </div>
     </AppFrame>
   );

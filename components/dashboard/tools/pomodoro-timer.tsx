@@ -152,10 +152,15 @@ export function PomodoroTimerTool() {
     }
   };
 
+  const radius = 122;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - progressPct / 100);
+  const ringColor = phase === "focus" ? "url(#pomo-focus)" : "url(#pomo-break)";
+
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
-        <VStack gap={5}>
+        <VStack gap={5} hAlign="center">
           <SegmentedControl
             label="Timer mode"
             value={phase}
@@ -166,53 +171,83 @@ export function PomodoroTimerTool() {
             <SegmentedControlItem value="long" label="Long break" />
           </SegmentedControl>
 
-          <div className="flex flex-col items-center gap-4 rounded-2xl border border-border/80 bg-surface px-6 py-8 text-center">
-            <Badge
-              label={
-                phase === "focus"
-                  ? "Focus session"
-                  : phase === "short"
-                    ? "Short break"
-                    : "Long break"
-              }
-              variant={phase === "focus" ? "blue" : "green"}
-            />
-            <div className="font-mono text-[60px] font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-[72px]">
-              {formatClock(secondsLeft)}
+          {/* Circular Liquid Glass timer ring */}
+          <div className="relative grid size-[276px] place-items-center sm:size-[296px]">
+            <svg viewBox="0 0 276 276" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+              <defs>
+                <linearGradient id="pomo-focus" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#38bdf8" />
+                  <stop offset="100%" stopColor="#1d4ed8" />
+                </linearGradient>
+                <linearGradient id="pomo-break" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stopColor="#34d399" />
+                  <stop offset="100%" stopColor="#0d9488" />
+                </linearGradient>
+              </defs>
+              <circle
+                cx="138"
+                cy="138"
+                r={radius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="12"
+                className="text-border/70"
+              />
+              <circle
+                cx="138"
+                cy="138"
+                r={radius}
+                fill="none"
+                stroke={ringColor}
+                strokeWidth="12"
+                strokeLinecap="round"
+                strokeDasharray={circumference}
+                strokeDashoffset={dashOffset}
+                className="transition-[stroke-dashoffset] duration-500 ease-out"
+              />
+            </svg>
+            <div className="glass-pill flex size-[224px] flex-col items-center justify-center gap-2 rounded-full border border-border px-4 text-center sm:size-[242px]">
+              <Badge
+                label={
+                  phase === "focus"
+                    ? "Focus session"
+                    : phase === "short"
+                      ? "Short break"
+                      : "Long break"
+                }
+                variant={phase === "focus" ? "blue" : "green"}
+              />
+              <div className="font-mono text-[48px] font-semibold leading-none tracking-tight text-primary tabular-nums sm:text-[54px]">
+                {formatClock(secondsLeft)}
+              </div>
+              {saved.taskLabel.trim() && (
+                <Text type="supporting" color="secondary" className="line-clamp-1 max-w-[170px]">
+                  {saved.taskLabel.trim()}
+                </Text>
+              )}
             </div>
-            <div className="h-2 w-full max-w-[360px] overflow-hidden rounded-full bg-border">
-              <div
-                className="h-full rounded-full bg-accent-bg transition-[width] duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            {saved.taskLabel.trim() && (
-              <Text type="supporting" color="secondary">
-                Working on: <strong className="text-primary">{saved.taskLabel.trim()}</strong>
-              </Text>
-            )}
-
-            <HStack gap={2} wrap="wrap" hAlign="center">
-              <Button
-                label={running ? "Pause" : "Start"}
-                variant="primary"
-                icon={running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-                onClick={() => setRunning((r) => !r)}
-              />
-              <Button
-                label="Reset"
-                variant="secondary"
-                icon={<RotateCcw className="size-4" aria-hidden />}
-                onClick={resetCurrent}
-              />
-              <Button
-                label="Skip"
-                variant="ghost"
-                icon={<SkipForward className="size-4" aria-hidden />}
-                onClick={skipPhase}
-              />
-            </HStack>
           </div>
+
+          <HStack gap={2} wrap="wrap" hAlign="center">
+            <Button
+              label={running ? "Pause" : "Start"}
+              variant="primary"
+              icon={running ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+              onClick={() => setRunning((r) => !r)}
+            />
+            <Button
+              label="Reset"
+              variant="secondary"
+              icon={<RotateCcw className="size-4" aria-hidden />}
+              onClick={resetCurrent}
+            />
+            <Button
+              label="Skip"
+              variant="ghost"
+              icon={<SkipForward className="size-4" aria-hidden />}
+              onClick={skipPhase}
+            />
+          </HStack>
         </VStack>
       </Card>
 

@@ -3,6 +3,7 @@
 // Split screen: a Campus Blue brand panel with the steps on the left, the form on the right (form only on small screens).
 import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import NextLink from "next/link";
 import { VStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -25,6 +26,7 @@ import { saveMe, type Me } from "@/components/dashboard/use-me";
 import { primeBootstrapCache } from "@/lib/api-cache";
 import { students } from "@/components/dashboard/samples";
 import {
+  GENDERS,
   MIN_PASSWORD,
   checkProfile,
   isDemo,
@@ -161,18 +163,18 @@ const guides = {
       ["Checked accounts", "Everyone verified a university email."],
       ["New here?", "Join with your university email."],
     ],
-    note: "We never ask for your password by email.",
+    note: "",
   },
 } as const;
 
-/** A titled group of fields, laid out in two columns on wide screens */
+/** A compact titled group of fields laid out cleanly in two columns */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex min-w-0 flex-col gap-3">
-      <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-secondary">
+    <fieldset className="flex min-w-0 flex-col gap-2 border-t border-black/[0.06] pt-2.5 first:border-t-0 first:pt-0 dark:border-white/[0.08]">
+      <legend className="pr-2 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-accent">
         {title}
       </legend>
-      <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-3.5 gap-y-2 sm:grid-cols-2">
         {children}
       </div>
     </fieldset>
@@ -264,6 +266,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     firstName: "",
     lastName: "",
     username: "",
+    gender: "",
     email: "",
     department: "",
     year: "",
@@ -297,6 +300,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const profile = (): Profile => ({
     name: [f.firstName.trim(), f.lastName.trim()].filter(Boolean).join(" "),
     username: f.username,
+    gender: f.gender,
     university: university?.id ?? "",
     email: f.email.trim(),
     department: f.department.trim(),
@@ -375,10 +379,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const Icon = step === "done" ? Check : step === "code" ? MailCheck : null;
 
   return (
-    <main className="auth-form min-h-svh bg-[light-dark(#eef1f6,var(--color-background-body))] lg:grid lg:place-items-center lg:px-8 lg:py-6">
-      <div className="grid min-h-svh w-full lg:min-h-0 lg:max-w-[1180px] lg:grid-cols-[minmax(360px,430px)_minmax(0,1fr)] lg:items-stretch lg:gap-8 xl:gap-10">
-        {/* Brand side: Campus Blue with the network motif. Hidden on small screens, where the form is the page */}
-        <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden rounded-[1.75rem] bg-accent-bg p-10 text-on-accent lg:flex xl:p-11">
+    <main className="auth-form auth-glass-shell min-h-svh lg:grid lg:place-items-center lg:px-6 lg:py-4">
+      <div className="grid min-h-svh w-full lg:min-h-[760px] lg:max-w-[1120px] lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] lg:items-stretch lg:gap-3 lg:rounded-[2.25rem] lg:border lg:border-white/50 lg:bg-white/20 lg:p-2.5 lg:shadow-[0_28px_80px_-24px_rgba(15,23,42,0.18)] lg:backdrop-blur-xl dark:lg:border-white/10 dark:lg:bg-white/[0.03]">
+        {/* Brand side: glossy Campus Blue glass panel with the network motif. Hidden on small screens */}
+        <aside className="auth-glass-brand relative hidden flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] p-8 text-on-accent lg:flex">
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.18)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:linear-gradient(200deg,black,transparent_65%)]"
@@ -408,7 +412,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 )}
                 <span
                   aria-hidden
-                  className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-[13px] font-semibold text-accent-bg"
+                  className="grid size-8 shrink-0 place-items-center rounded-full bg-white/95 text-[13px] font-semibold text-accent-bg shadow-[inset_0_1px_0_#fff,0_4px_12px_rgba(15,23,42,0.18)]"
                 >
                   {i + 1}
                 </span>
@@ -423,50 +427,83 @@ export function AuthForm({ mode }: { mode: Mode }) {
           </ol>
         </div>
 
-        <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="flex shrink-0 -space-x-2">
-            {logos.map((u) => (
-              // eslint-disable-next-line @next/next/no-img-element -- 160px webp logos, next/image adds nothing here
-              <img
-                key={u.short}
-                src={`/logos/${u.short.toLowerCase()}.webp`}
-                alt=""
-                width={160}
-                height={160}
-                className="size-9 shrink-0 rounded-full bg-logo-plate object-contain p-1 ring-2 ring-accent-bg"
-              />
-            ))}
-          </span>
-          <p className="min-w-0 flex-1 text-[14px] leading-snug text-white/80">
-            Open to students at every university in Bangladesh.
-          </p>
+        <div className="relative flex flex-col gap-3 rounded-2xl border border-white/20 bg-white/10 p-3.5 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <span className="flex shrink-0 -space-x-2">
+              {logos.map((u) => (
+                // eslint-disable-next-line @next/next/no-img-element -- 160px webp logos, next/image adds nothing here
+                <img
+                  key={u.short}
+                  src={`/logos/${u.short.toLowerCase()}.webp`}
+                  alt=""
+                  width={160}
+                  height={160}
+                  className="size-8 shrink-0 rounded-full bg-logo-plate object-contain p-1 ring-2 ring-[#1d4ed8]"
+                />
+              ))}
+            </span>
+            <p className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-white/90">
+              49 verified universities across Bangladesh
+            </p>
+          </div>
         </div>
       </aside>
 
       {/* Form side */}
-      <section className="flex min-h-svh flex-col px-4 py-4 sm:px-8 lg:min-h-0 lg:px-0 lg:py-0">
-        <header className="flex items-center justify-between gap-4 lg:mb-3">
+      <section className="flex min-h-svh flex-col px-4 py-3 sm:px-6 lg:min-h-0 lg:px-3 lg:py-2">
+        <header className="flex items-center justify-between gap-4 px-1">
           <Link href="/" aria-label="UniVerse BD home" className="lg:invisible">
-            <Wordmark className="text-[20px]" />
+            <Wordmark className="text-[19px]" />
           </Link>
-          <div className="flex items-center gap-1">
-            <Link href="/" className="inline-flex">
-              <Button
-                label="Back to home"
-                icon={<ArrowLeft className="size-4" aria-hidden />}
-                variant="ghost"
-              />
-            </Link>
+          <div className="flex items-center gap-3">
+            <NextLink
+              href="/"
+              className="inline-flex flex-row items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-secondary transition-colors hover:text-primary"
+            >
+              <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
+              <span>Home</span>
+            </NextLink>
             <ThemeToggle />
           </div>
         </header>
 
-        <div className="grid flex-1 place-items-center py-4 sm:py-6 lg:py-2">
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-2 lg:py-1">
           <div
             key={step}
-            className={`flex w-full flex-col gap-6 rounded-[1.5rem] border border-border/80 bg-surface p-6 shadow-xs motion-safe:animate-[reveal_480ms_var(--ease-out)_both] sm:p-8 ${mode === "sign-up" && step === "form" ? "max-w-[640px]" : "max-w-[440px]"}`}
+            className={`flex w-full flex-col gap-3.5 px-2 py-2 motion-safe:animate-[reveal_480ms_var(--ease-out)_both] sm:px-4 ${mode === "sign-up" && step === "form" ? "max-w-[600px]" : "max-w-[400px]"}`}
           >
-            <VStack gap={2} hAlign="center">
+            {/* Segmented Sign In / Sign Up pill switcher */}
+            {step === "form" && (
+              <nav
+                aria-label="Account mode"
+                className="mx-auto inline-flex rounded-full border border-black/10 bg-black/[0.05] p-1 dark:border-white/15 dark:bg-white/[0.08]"
+              >
+                <Link
+                  href="/auth/sign-in"
+                  aria-current={mode === "sign-in" ? "page" : undefined}
+                  className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
+                    mode === "sign-in"
+                      ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
+                      : "text-primary/75 hover:text-primary"
+                  }`}
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/auth/sign-up"
+                  aria-current={mode === "sign-up" ? "page" : undefined}
+                  className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
+                    mode === "sign-up"
+                      ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
+                      : "text-primary/75 hover:text-primary"
+                  }`}
+                >
+                  Sign up
+                </Link>
+              </nav>
+            )}
+
+            <VStack gap={1.5} hAlign="center">
               {Icon && (
                 <span
                   aria-hidden
@@ -475,10 +512,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
                   <Icon className="size-6" strokeWidth={2} />
                 </span>
               )}
-              <h1 className="text-center text-[32px] font-semibold leading-tight tracking-[-0.03em] text-primary sm:text-[36px]">
+              <h1 className="text-center text-[26px] font-semibold leading-tight tracking-[-0.03em] text-primary sm:text-[28px]">
                 {title}
               </h1>
-              <Text type="body" color="secondary" justify="center">
+              <Text type="supporting" color="secondary" justify="center">
                 {step === "done" ? (
                   mode === "sign-up" ? (
                     `Welcome, ${f.firstName.trim()}. Your ${university?.id} account is ready.`
@@ -487,19 +524,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
                   )
                 ) : step === "code" ? (
                   `We sent a 6-digit code to ${profile().email}.`
+                ) : mode === "sign-up" ? (
+                  "Use your official university email to verify your student identity."
                 ) : (
-                  <>
-                    {mode === "sign-up"
-                      ? "Already have an account?"
-                      : "New to UniVerse?"}{" "}
-                    <Link
-                      href={
-                        mode === "sign-up" ? "/auth/sign-in" : "/auth/sign-up"
-                      }
-                    >
-                      {mode === "sign-up" ? "Sign in" : "Join now"}
-                    </Link>
-                  </>
+                  "Sign in with your verified university account."
                 )}
               </Text>
             </VStack>
@@ -513,9 +541,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
               />
             ) : (
               <form onSubmit={submit} noValidate>
-                <VStack gap={5} hAlign="stretch">
+                <VStack gap={3} hAlign="stretch">
                   {mode === "sign-in" ? (
-                    <VStack gap={5}>
+                    <VStack gap={4}>
                       <TextInput
                         label="Email or username"
                         autoComplete="username"
@@ -547,7 +575,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           autoCapitalize="words"
                           value={f.firstName}
                           onChange={set("firstName")}
-                          size="lg"
+                          size="md"
                           isRequired
                           status={status("firstName")}
                         />
@@ -557,32 +585,39 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           autoCapitalize="words"
                           value={f.lastName}
                           onChange={set("lastName")}
-                          size="lg"
+                          size="md"
                           isRequired
                           status={status("lastName")}
                         />
-                        <div className="sm:col-span-2">
-                          <TextInput
-                            label="Username"
-                            placeholder="e.g. tanvir_01"
-                            autoComplete="username"
-                            autoCapitalize="none"
-                            hasSpellCheck={false}
-                            value={f.username}
-                            onChange={(v) => set("username")(v.toLowerCase())}
-                            size="lg"
-                            width="100%"
-                            isRequired
-                            status={status("username")}
-                          />
-                        </div>
+                        <TextInput
+                          label="Username"
+                          placeholder="e.g. tanvir_01"
+                          autoComplete="username"
+                          autoCapitalize="none"
+                          hasSpellCheck={false}
+                          value={f.username}
+                          onChange={(v) => set("username")(v.toLowerCase())}
+                          size="md"
+                          isRequired
+                          status={status("username")}
+                        />
+                        <Selector
+                          label="Gender"
+                          placeholder="Choose gender"
+                          options={[...GENDERS]}
+                          value={f.gender || undefined}
+                          onChange={(v) => set("gender")(v ?? "")}
+                          size="md"
+                          isRequired
+                          status={status("gender")}
+                        />
                       </Section>
                       <Section title="Your university">
                         <Typeahead
                           label="University"
                           placeholder="Find your university"
                           startIcon="search"
-                          size="lg"
+                          size="md"
                           width="100%"
                           hasEntriesOnFocus
                           maxMenuItems={38}
@@ -625,7 +660,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           }
                           value={f.email}
                           onChange={set("email")}
-                          size="lg"
+                          size="md"
                           isRequired
                           status={status("email")}
                         />
@@ -637,7 +672,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           searchPlaceholder="Search departments"
                           value={f.department || undefined}
                           onChange={(v) => set("department")(v ?? "")}
-                          size="lg"
+                          size="md"
                           isRequired
                           status={status("department")}
                         />
@@ -647,7 +682,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           options={YEARS}
                           value={f.year || undefined}
                           onChange={(v) => set("year")(v ?? "")}
-                          size="lg"
+                          size="md"
                           isRequired
                           status={status("year")}
                         />
@@ -660,7 +695,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           autoComplete="new-password"
                           value={f.password}
                           onChange={set("password")}
-                          size="lg"
+                          size="md"
                           isRequired
                           status={status("password")}
                         />
@@ -670,7 +705,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           autoComplete="new-password"
                           value={f.confirm}
                           onChange={set("confirm")}
-                          size="lg"
+                          size="md"
                           isRequired
                           status={status("confirm")}
                         />
@@ -762,7 +797,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                             setF((p) => ({ ...p, ...DEMO_LOGIN }));
                             setErrors({});
                           }}
-                          className="group flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-surface px-4 py-3 text-left transition-colors hover:border-accent-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="glass-pill group flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed px-4 py-3 text-left transition-all hover:border-accent-bg/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <span className="flex flex-col gap-0.5">
                             <span className="text-[13px] font-semibold text-primary">
@@ -792,8 +827,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
               </form>
             )}
           </div>
+          {g.note && <p className="text-center text-[12px] text-secondary">{g.note}</p>}
         </div>
-        <p className="text-center text-[13px] text-secondary">{g.note}</p>
       </section>
       </div>
     </main>

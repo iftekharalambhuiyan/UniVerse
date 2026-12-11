@@ -36,3 +36,4 @@ seedAllData(pool)
     await pool.end();
     process.exit(1);
   });
+

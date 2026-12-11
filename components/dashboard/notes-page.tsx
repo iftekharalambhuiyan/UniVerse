@@ -3,7 +3,7 @@
 // My Notes: you make a workspace first, then folders, typed notes and PDFs inside it, and can share any of them with people
 // you are connected to (they show up under Shared Notes). Everything is stored on the server.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronRight, Download, FilePlus2, FolderPlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
+import { ChevronRight, Download, FilePlus2, FolderPlus, GripVertical, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -30,6 +30,26 @@ import { api, apiUpload } from "@/lib/api";
 import { fetchCached, readCache, useCachedValue, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl } from "@/lib/people";
+
+const WS_ORDER_KEY = "universe:notes-ws-order-v1";
+
+function applyWorkspaceOrder(list: Workspace[]): Workspace[] {
+  try {
+    const raw = localStorage.getItem(WS_ORDER_KEY);
+    if (!raw) return list;
+    const order = JSON.parse(raw) as string[];
+    const rank = new Map(order.map((id, i) => [id, i]));
+    return [...list].sort((a, b) => (rank.get(a.id) ?? 9999) - (rank.get(b.id) ?? 9999));
+  } catch {
+    return list;
+  }
+}
+
+function saveWorkspaceOrder(list: Workspace[]) {
+  try {
+    localStorage.setItem(WS_ORDER_KEY, JSON.stringify(list.map((w) => w.id)));
+  } catch {}
+}
 
 type Workspace = { id: string; name: string };
 type Crumb = { id: string; name: string };
@@ -61,6 +81,10 @@ export function NotesPage() {
   const [viewing, setViewing] = useState<{ id: string; name: string; body: string } | null>(null);
   const [sharing, setSharing] = useState<Item | null>(null);
   const [ask, setAsk] = useState<{ text: string; yes: () => void } | null>(null);
+  const [dragWsId, setDragWsId] = useState<string | null>(null);
+  const [dropWsId, setDropWsId] = useState<string | null>(null);
+  const [dragItemId, setDragItemId] = useState<string | null>(null);
+  const [dropFolderId, setDropFolderId] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const folder = path.at(-1)?.id ?? null;
   const fail = (e: unknown) => showToast({ body: (e as Error).message });
@@ -80,8 +104,10 @@ export function NotesPage() {
       () => api<Workspace[]>("/notes"),
       20_000,
     ).then((w) => {
-      setApiSpaces(w);
-      setPickedWsId((cur) => cur ?? w[0]?.id ?? null);
+      const ordered = applyWorkspaceOrder(w);
+      setApiSpaces(ordered);
+      writeCache("notes:workspaces", ordered);
+      setPickedWsId((cur) => cur ?? ordered[0]?.id ?? null);
     }, fail);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -261,6 +287,31 @@ export function NotesPage() {
       </FeaturePage>
     );
 
+  const moveItemToFolder = async (itemId: string, targetFolderId: string | null, targetName: string) => {
+    const moving = items?.find((x) => x.id === itemId);
+    if (!moving || itemId === targetFolderId) return;
+    if (isDemo) {
+      const store = readDemoNotes();
+      writeDemoNotes({
+        ...store,
+        nodes: store.nodes.map((n) =>
+          n.id === itemId ? { ...n, parentId: targetFolderId, updated: new Date().toISOString() } : n,
+        ),
+      });
+      showToast({ body: `Moved "${moving.name}" into "${targetName}".` });
+      reload();
+      return;
+    }
+    try {
+      await api(`/notes/nodes/${itemId}`, { method: "PATCH", body: { parentId: targetFolderId } });
+      showToast({ body: `Moved "${moving.name}" into "${targetName}".` });
+      setApiItems((prev) => prev?.filter((x) => x.id !== itemId) ?? null);
+      reload();
+    } catch (e) {
+      fail(e);
+    }
+  };
+
   const current = spaces?.find((w) => w.id === wsId);
   return (
     <FeaturePage id="notes" title="My Notes" description="Your workspaces, folders, notes and PDFs. Share any of them with your connections.">
@@ -269,9 +320,71 @@ export function NotesPage() {
       ) : spaces && (
         <>
           <HStack gap={2} wrap="wrap" vAlign="center">
-            {spaces.map((w) => (
-              <Button key={w.id} label={w.name} size="sm" variant={w.id === wsId ? "primary" : "secondary"} onClick={() => goTo(w.id)} />
-            ))}
+            {spaces.map((w) => {
+              const active = w.id === wsId;
+              const isDragging = dragWsId === w.id;
+              const isDropTarget = dropWsId === w.id && dragWsId !== null && dragWsId !== w.id;
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  draggable
+                  onClick={() => goTo(w.id)}
+                  onDragStart={(e) => {
+                    setDragWsId(w.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", w.id);
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (dropWsId !== w.id) setDropWsId(w.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dropWsId === w.id) setDropWsId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const fromId = dragWsId ?? e.dataTransfer.getData("text/plain");
+                    setDragWsId(null);
+                    setDropWsId(null);
+                    if (!fromId || fromId === w.id) return;
+                    const fromIdx = spaces.findIndex((x) => x.id === fromId);
+                    const toIdx = spaces.findIndex((x) => x.id === w.id);
+                    if (fromIdx === -1 || toIdx === -1) return;
+                    const nextList = [...spaces];
+                    const [moved] = nextList.splice(fromIdx, 1);
+                    nextList.splice(toIdx, 0, moved);
+                    saveWorkspaceOrder(nextList);
+                    if (isDemo) {
+                      const store = readDemoNotes();
+                      writeDemoNotes({ ...store, workspaces: nextList });
+                    } else {
+                      setApiSpaces(nextList);
+                      writeCache("notes:workspaces", nextList);
+                    }
+                  }}
+                  onDragEnd={() => {
+                    setDragWsId(null);
+                    setDropWsId(null);
+                  }}
+                  title="Click to open · Drag to reorder"
+                  className={`inline-flex cursor-grab items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-all active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-accent ${
+                    active
+                      ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_-6px_rgba(29,78,216,0.5)]"
+                      : "glass-pill border border-border text-primary"
+                  } ${isDragging ? "scale-95 opacity-45" : ""} ${
+                    isDropTarget ? "ring-2 ring-accent-bg ring-offset-2 ring-offset-transparent" : ""
+                  }`}
+                >
+                  <GripVertical
+                    className={`size-3.5 shrink-0 ${active ? "text-white/75" : "text-secondary"}`}
+                    aria-hidden
+                  />
+                  <span>{w.name}</span>
+                </button>
+              );
+            })}
             <Button label="New workspace" size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setNaming("workspace")} />
             {current && (
               <Button
@@ -304,13 +417,57 @@ export function NotesPage() {
           </HStack>
           <HStack hAlign="between" vAlign="center" wrap="wrap" gap={3}>
             <nav aria-label="Folder path" className="flex flex-wrap items-center gap-1 text-[14px]">
-              <button type="button" className="font-medium text-accent hover:underline" onClick={() => (setItems(null), setPath([]))}>
+              <button
+                type="button"
+                className={`rounded-md px-1.5 py-0.5 font-medium text-accent transition-colors hover:underline ${
+                  dropFolderId === "__root__" && dragItemId ? "bg-accent-bg/15 ring-2 ring-accent-bg" : ""
+                }`}
+                onClick={() => (setItems(null), setPath([]))}
+                onDragOver={(e) => {
+                  if (!dragItemId || path.length === 0) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dropFolderId !== "__root__") setDropFolderId("__root__");
+                }}
+                onDragLeave={() => {
+                  if (dropFolderId === "__root__") setDropFolderId(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const id = dragItemId ?? e.dataTransfer.getData("application/x-note-item");
+                  setDragItemId(null);
+                  setDropFolderId(null);
+                  if (id && path.length > 0) void moveItemToFolder(id, null, current?.name ?? "workspace root");
+                }}
+              >
                 {current?.name}
               </button>
               {path.map((c, i) => (
                 <span key={c.id} className="flex items-center gap-1">
                   <ChevronRight className="size-4 text-secondary" aria-hidden />
-                  <button type="button" className="font-medium text-accent hover:underline" onClick={() => (setItems(null), setPath(path.slice(0, i + 1)))}>
+                  <button
+                    type="button"
+                    className={`rounded-md px-1.5 py-0.5 font-medium text-accent transition-colors hover:underline ${
+                      dropFolderId === c.id && dragItemId ? "bg-accent-bg/15 ring-2 ring-accent-bg" : ""
+                    }`}
+                    onClick={() => (setItems(null), setPath(path.slice(0, i + 1)))}
+                    onDragOver={(e) => {
+                      if (!dragItemId || i === path.length - 1) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      if (dropFolderId !== c.id) setDropFolderId(c.id);
+                    }}
+                    onDragLeave={() => {
+                      if (dropFolderId === c.id) setDropFolderId(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const id = dragItemId ?? e.dataTransfer.getData("application/x-note-item");
+                      setDragItemId(null);
+                      setDropFolderId(null);
+                      if (id && i < path.length - 1) void moveItemToFolder(id, c.id, c.name);
+                    }}
+                  >
                     {c.name}
                   </button>
                 </span>
@@ -327,57 +484,137 @@ export function NotesPage() {
             <PageLoader variant="rows" label="Loading folder…" count={4} />
           ) : items.length === 0 ? (
             <Empty title="Nothing here yet" body="Create a folder, write a note or upload a PDF." />
-          ) : (
-            <div className="overflow-hidden rounded-[var(--radius-card,1rem)] border border-border">
-              {items.map((it) => (
-                <ItemRow
-                  key={it.id}
-                  item={it}
-                  onOpen={() => open(it)}
-                  actions={
-                    <HStack gap={1}>
-                      <Button
-                        label={it.kind === "note" ? `Edit ${it.name}` : `Rename ${it.name}`}
-                        isIconOnly
-                        size="sm"
-                        variant="ghost"
-                        icon={<Pencil className="size-4" />}
-                        onClick={() => (it.kind === "note" ? editNote(it) : setRenaming(it))}
-                        className="!text-blue-600 dark:!text-blue-400 hover:!bg-blue-500/10 [&_*]:!text-blue-600 dark:[&_*]:!text-blue-400"
-                      />
-                      <Button
-                        label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : "Markdown"}`}
-                        isIconOnly
-                        size="sm"
-                        variant="ghost"
-                        icon={<Download className="size-4" />}
-                        onClick={() => downloadItem(it)}
-                        className="!text-emerald-600 dark:!text-emerald-400 hover:!bg-emerald-500/10 [&_*]:!text-emerald-600 dark:[&_*]:!text-emerald-400"
-                      />
-                      <Button
-                        label={`Share ${it.name}`}
-                        isIconOnly
-                        size="sm"
-                        variant="ghost"
-                        icon={<Share2 className="size-4" />}
-                        onClick={() => setSharing(it)}
-                        className="!text-violet-600 dark:!text-violet-400 hover:!bg-violet-500/10 [&_*]:!text-violet-600 dark:[&_*]:!text-violet-400"
-                      />
-                      <Button
-                        label={`Delete ${it.name}`}
-                        isIconOnly
-                        size="sm"
-                        variant="ghost"
-                        icon={<Trash2 className="size-4" />}
-                        onClick={() => remove(it)}
-                        className="!text-red-600 dark:!text-red-400 hover:!bg-red-500/10 [&_*]:!text-red-600 dark:[&_*]:!text-red-400"
-                      />
-                    </HStack>
-                  }
+          ) : (() => {
+            const folders = items.filter((it) => it.kind === "folder");
+            const files = items.filter((it) => it.kind !== "folder");
+            const renderActions = (it: Item) => (
+              <HStack gap={1}>
+                <Button
+                  label={it.kind === "note" ? `Edit ${it.name}` : `Rename ${it.name}`}
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  icon={<Pencil className="size-4" />}
+                  onClick={() => (it.kind === "note" ? editNote(it) : setRenaming(it))}
+                  className="!text-blue-600 dark:!text-blue-400 hover:!bg-blue-500/10 [&_*]:!text-blue-600 dark:[&_*]:!text-blue-400"
                 />
-              ))}
-            </div>
-          )}
+                <Button
+                  label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : "Markdown"}`}
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  icon={<Download className="size-4" />}
+                  onClick={() => downloadItem(it)}
+                  className="!text-emerald-600 dark:!text-emerald-400 hover:!bg-emerald-500/10 [&_*]:!text-emerald-600 dark:[&_*]:!text-emerald-400"
+                />
+                <Button
+                  label={`Share ${it.name}`}
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  icon={<Share2 className="size-4" />}
+                  onClick={() => setSharing(it)}
+                  className="!text-blue-600 dark:!text-blue-400 hover:!bg-blue-500/10 [&_*]:!text-blue-600 dark:[&_*]:!text-blue-400"
+                />
+                <Button
+                  label={`Delete ${it.name}`}
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  icon={<Trash2 className="size-4" />}
+                  onClick={() => remove(it)}
+                  className="!text-red-600 dark:!text-red-400 hover:!bg-red-500/10 [&_*]:!text-red-600 dark:[&_*]:!text-red-400"
+                />
+              </HStack>
+            );
+            return (
+              <VStack gap={5}>
+                {folders.length > 0 && (
+                  <section className="flex flex-col gap-2" aria-label="Folders">
+                    <h2 className="px-1 text-[12px] font-semibold uppercase tracking-[0.07em] text-secondary">
+                      Folders ({folders.length})
+                    </h2>
+                    <div className="glass-card overflow-hidden rounded-[1.35rem] border border-border">
+                      {folders.map((it) => {
+                        const isTarget = dropFolderId === it.id && dragItemId !== null && dragItemId !== it.id;
+                        return (
+                          <div
+                            key={it.id}
+                            onDragOver={(e) => {
+                              if (!dragItemId || dragItemId === it.id) return;
+                              e.preventDefault();
+                              e.dataTransfer.dropEffect = "move";
+                              if (dropFolderId !== it.id) setDropFolderId(it.id);
+                            }}
+                            onDragLeave={() => {
+                              if (dropFolderId === it.id) setDropFolderId(null);
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              const id = dragItemId ?? e.dataTransfer.getData("application/x-note-item");
+                              setDragItemId(null);
+                              setDropFolderId(null);
+                              if (id && id !== it.id) void moveItemToFolder(id, it.id, it.name);
+                            }}
+                            className={`transition-colors ${
+                              isTarget ? "bg-accent-bg/15 ring-2 ring-inset ring-accent-bg" : ""
+                            }`}
+                          >
+                            <ItemRow
+                              item={it}
+                              onOpen={() => open(it)}
+                              actions={renderActions(it)}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {files.length > 0 && (
+                  <section className="flex flex-col gap-2" aria-label="Files">
+                    <div className="flex items-center justify-between px-1">
+                      <h2 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-secondary">
+                        Files ({files.length})
+                      </h2>
+                      {folders.length > 0 && (
+                        <span className="text-[12px] text-secondary">
+                          Drag a file onto a folder to move it
+                        </span>
+                      )}
+                    </div>
+                    <div className="glass-card overflow-hidden rounded-[1.35rem] border border-border">
+                      {files.map((it) => (
+                        <div
+                          key={it.id}
+                          draggable
+                          onDragStart={(e) => {
+                            setDragItemId(it.id);
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData("application/x-note-item", it.id);
+                          }}
+                          onDragEnd={() => {
+                            setDragItemId(null);
+                            setDropFolderId(null);
+                          }}
+                          className={`cursor-grab transition-opacity active:cursor-grabbing ${
+                            dragItemId === it.id ? "opacity-45" : ""
+                          }`}
+                        >
+                          <ItemRow
+                            item={it}
+                            onOpen={() => open(it)}
+                            actions={renderActions(it)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </VStack>
+            );
+          })()}
         </>
       )}
 

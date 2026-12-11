@@ -17,9 +17,13 @@ export const DEMO_LOGIN = {
   password: "universe-demo",
 };
 
+export const GENDERS = ["Male", "Female", "Other", "Prefer not to say"] as const;
+export type Gender = (typeof GENDERS)[number];
+
 export type Profile = {
   name: string;
   username: string;
+  gender: string;
   university: string;
   email: string;
   department: string;
@@ -37,6 +41,7 @@ export function checkProfile(p: Profile & { confirm: string }) {
   if (p.name.trim().length < 2) e.name = "Enter your full name.";
   if (!USERNAME.test(p.username))
     e.username = "Use 3 to 20 lowercase letters, numbers, dots or underscores.";
+  if (!p.gender) e.gender = "Choose your gender.";
   if (!p.university) e.university = "Choose your university.";
   if (!EMAIL.test(p.email.trim())) e.email = "Enter a valid email address.";
   if (!p.department.trim()) e.department = "Choose your department.";

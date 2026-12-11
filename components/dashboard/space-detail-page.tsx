@@ -201,7 +201,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
 
   if (space === undefined) {
     return (
-      <FeaturePage id="spaces" title="Space" description="Loading space details…">
+      <FeaturePage id="space" title="Space" description="Loading space details…">
         <PageLoader variant="grid" label="Loading space…" />
       </FeaturePage>
     );
@@ -210,7 +210,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
   if (space === null) {
     return (
       <FeaturePage
-        id="spaces"
+        id="space"
         title="Space not found"
         description="This space may have been removed or is unavailable."
       >
@@ -244,7 +244,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
 
   return (
     <FeaturePage
-      id="spaces"
+      id="space"
       title={space.name}
       description={space.description || "Announcements and updates for this space."}
       action={

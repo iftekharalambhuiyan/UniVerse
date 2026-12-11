@@ -13,14 +13,14 @@ import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { AppFrame } from "@/components/dashboard/app-frame";
 
 /** One page of cards plus the page controls (none when it all fits). Back to page 1 when `reset` (tab, search, filters) changes */
-export function usePaged<T>(items: T[], size: number, reset: string) {
+export function usePaged<T>(items: T[], size: number, reset: string, alwaysShow = false) {
   const [at, setAt] = useState({ reset, page: 1 });
   const pages = Math.max(1, Math.ceil(items.length / size));
   const page = Math.min(at.reset === reset ? at.page : 1, pages);
   return {
     page: items.slice((page - 1) * size, page * size),
     pager:
-      pages > 1 ? (
+      alwaysShow || pages > 1 ? (
         <div className="flex justify-center pt-2">
           <Pagination
             page={page}
@@ -191,7 +191,7 @@ export function PageLoader({
         ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3"
         : variant === "grid"
           ? "grid gap-4 md:grid-cols-2"
-          : "flex flex-col divide-y divide-border overflow-hidden rounded-[var(--radius-card,1rem)] border border-border bg-surface";
+          : "glass-card flex flex-col divide-y divide-border overflow-hidden rounded-[1.35rem] border border-border";
 
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-4">
@@ -220,7 +220,7 @@ export function PageLoader({
           {Array.from({ length: n }).map((_, i) => (
             <div
               key={i}
-              className="flex animate-pulse flex-col gap-3 rounded-[var(--radius-card,1rem)] border border-border bg-surface p-5"
+              className="glass-card flex animate-pulse flex-col gap-3 rounded-[1.35rem] border border-border p-5"
             >
               {(variant === "cards" || variant === "market") && (
                 <div

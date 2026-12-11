@@ -65,7 +65,7 @@ export function SiteNav() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
+      <header className="sticky top-0 z-30 translate-y-3 px-3 pt-3 sm:px-6">
         <div
           className={`mx-auto transition-[max-width,background-color,box-shadow,border-radius] duration-500 ease-(--ease-out) ${
             floating

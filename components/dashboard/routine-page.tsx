@@ -53,7 +53,7 @@ const COLORS = [
   "border-violet-500/60 bg-violet-500/15",
   "border-amber-500/60 bg-amber-500/15",
   "border-rose-500/60 bg-rose-500/15",
-  "border-cyan-500/60 bg-cyan-500/15",
+  "border-blue-500/60 bg-blue-500/15",
 ];
 
 type Friend = { username: string; name: string; avatarV: string | null; routine: Slot[] };

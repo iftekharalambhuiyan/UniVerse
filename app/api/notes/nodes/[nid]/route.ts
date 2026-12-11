@@ -17,7 +17,7 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
   };
 });
 
-/** { name?, body? }: rename, or change a note's text (owner only) */
+/** { name?, body?, parentId? }: rename, edit a note's text, or move into a folder/root (owner only) */
 export const PATCH = route(async (req: NextRequest, { params }: Ctx) => {
   const { nid } = await params;
   const u = await me(req);
@@ -29,10 +29,31 @@ export const PATCH = route(async (req: NextRequest, { params }: Ctx) => {
     if (n.kind !== "note") fail(400, "Only notes have text.");
     text = typeof b.body === "string" && b.body.length <= 50000 ? b.body : fail(400, "Check the note text.");
   }
-  const [row] = await q(
-    `UPDATE note_nodes SET name=$2, body=$3, updated_at=now() WHERE id=$1 RETURNING id, kind, name, size, updated_at AS updated`,
-    [nid, name, text],
-  );
+  let parentId: string | null = (n as { parent_id?: string | null }).parent_id ?? null;
+  let updateParent = false;
+  if (b.parentId !== undefined) {
+    updateParent = true;
+    if (b.parentId === null || b.parentId === "") {
+      parentId = null;
+    } else if (typeof b.parentId === "string") {
+      if (b.parentId === nid) fail(400, "Cannot move a folder into itself.");
+      const target = await node(b.parentId, u.id, true);
+      if (target.kind !== "folder") fail(400, "Destination must be a folder.");
+      if (target.workspace_id !== n.workspace_id) fail(400, "Destination must be in the same workspace.");
+      parentId = target.id;
+    } else {
+      fail(400, "Invalid destination folder.");
+    }
+  }
+  const [row] = updateParent
+    ? await q(
+        `UPDATE note_nodes SET name=$2, body=$3, parent_id=$4, updated_at=now() WHERE id=$1 RETURNING id, kind, name, size, updated_at AS updated`,
+        [nid, name, text, parentId],
+      )
+    : await q(
+        `UPDATE note_nodes SET name=$2, body=$3, updated_at=now() WHERE id=$1 RETURNING id, kind, name, size, updated_at AS updated`,
+        [nid, name, text],
+      );
   return row;
 });
 

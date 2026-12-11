@@ -116,7 +116,7 @@ export function SpacesPage() {
 
   return (
     <FeaturePage
-      id="spaces"
+      id="space"
       title="Spaces"
       description={`Official university, department & club authorities alongside student-created spaces for ${profile.university}.`}
       action={

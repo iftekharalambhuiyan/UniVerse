@@ -7,7 +7,7 @@ const CODE_AT = 1800;
 const at = (ms: number) => ({ "--t": `${ms}ms` }) as CSSProperties;
 
 const field =
-  "bg-surface ring-1 ring-border shadow-[0_1px_2px_rgb(0_0_0/0.05)]";
+  "verify-field";
 
 /** Each step shows the piece of the real flow it describes */
 const steps: { name: string; body: string; art: ReactNode }[] = [
@@ -94,7 +94,7 @@ export function VerifySteps() {
         >
           <div
             aria-hidden
-            className="grid h-52 place-items-center rounded-[28px] bg-body px-6"
+            className="grid h-52 place-items-center rounded-[28px] border border-[var(--lg-border)] [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)] px-6"
           >
             {s.art}
           </div>

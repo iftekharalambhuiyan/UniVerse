@@ -28,23 +28,23 @@ const BANGLADESH: [[number, number], [number, number]] = [
 const STYLE = {
   dark: {
     url: "https://tiles.openfreemap.org/styles/dark",
-    accent: "#2563eb",
-    halo: "#111111",
-    text: "#f5f5f5",
-    land: "#313133",
-    water: "#2b3e5c",
-    label: "#a3a3a3",
-    pulse: "#60a5fa",
+    accent: "#60a5fa",
+    halo: "#0c1426",
+    text: "#eff6ff",
+    land: "#172642",
+    water: "#2563eb",
+    label: "#93c5fd",
+    pulse: "#38bdf8",
     spark: "#ffffff",
   },
   light: {
     url: "https://tiles.openfreemap.org/styles/positron",
     accent: "#1d4ed8",
     halo: "#ffffff",
-    text: "#141414",
-    land: "#f1f1f2",
-    water: "#c7d7f6",
-    label: "#6b6b6b",
+    text: "#0f172a",
+    land: "#dbeafe",
+    water: "#60a5fa",
+    label: "#1e3a8a",
     pulse: "#2563eb",
     spark: "#1e3a8a",
   },
@@ -81,16 +81,12 @@ const search = createStaticSource(
 const MASK_URL = "/bangladesh-mask.geojson";
 
 /** First opaque background behind el, as rgb(): MapLibre cannot parse the theme's oklch colours */
-function pageColour(el: HTMLElement) {
-  const ctx = document.createElement("canvas").getContext("2d")!;
-  for (let e: HTMLElement | null = el; e; e = e.parentElement) {
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = getComputedStyle(e).backgroundColor;
-    ctx.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-    if (a === 255) return `rgb(${r}, ${g}, ${b})`;
-  }
-  return "rgb(255, 255, 255)";
+function pageColour(el: HTMLElement, dark?: boolean) {
+  void el;
+  const theme = dark === undefined ? document.documentElement.getAttribute("data-resolved-theme") : dark ? "dark" : "light";
+  // Pure white in light mode (vanishes with mix-blend-mode: multiply)
+  // Pure black in dark mode (vanishes with mix-blend-mode: screen)
+  return theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
 }
 
 const DOT_GAP = 15; // px between campus dot centres, so each one is its own click target
@@ -522,16 +518,16 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       } else if (l.id.startsWith("water") && l.type === "line") {
         snap(l.id, "line-color", theme.water);
       } else if (l.type === "fill") {
-        snap(l.id, "fill-color", isDark ? "#2c2c30" : "#e5e7eb");
+        snap(l.id, "fill-color", isDark ? "#1c2e4f" : "#cfe2fc");
       } else if (l.type === "line") {
-        snap(l.id, "line-color", isDark ? "#434348" : "#d1d5db");
+        snap(l.id, "line-color", isDark ? "#2f4b7a" : "#93c5fd");
       } else if (l.type === "symbol") {
         snap(l.id, "text-color", theme.label);
         snap(l.id, "text-halo-color", theme.land);
       }
     }
     if (box.current) {
-      snap("outside-bangladesh", "fill-color", pageColour(box.current));
+      snap("outside-bangladesh", "fill-color", pageColour(box.current, isDark));
     }
     snap("bangladesh-border", "line-color", theme.accent);
     snap("city-label", "text-color", theme.label);
@@ -563,8 +559,8 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         isLabelHidden
         placeholder="Find Your University"
         startIcon="search"
-        size="lg"
-        width="min(100%, 24rem)"
+        size="md"
+        width={focus ? "min(100%, 28rem)" : "min(100%, 18rem)"}
         containerClassName="self-center"
         hasEntriesOnFocus
         maxMenuItems={38}
@@ -591,10 +587,10 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         )}
       />
       <div
-        className={`relative h-[min(36rem,70svh)] w-full transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`}
+        className={`relative h-[min(36rem,70svh)] w-full ${ready ? "" : "opacity-0"}`}
       >
         {/* Inline: maplibre-gl.css (unlayered) would override a utility class back to position: relative */}
-        <div ref={box} style={{ position: "absolute", inset: 0 }} />
+        <div ref={box} className="campus-map-blend" style={{ position: "absolute", inset: 0 }} />
         {/* Required map credit (OpenStreetMap's licence), kept to a small info link */}
         <a
           href="https://www.openstreetmap.org/copyright"

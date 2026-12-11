@@ -90,7 +90,7 @@ function Section({
       data-grow={band || undefined}
       className={
         band
-          ? "mx-3 rounded-[2rem] bg-body sm:mx-8 lg:mx-20 xl:mx-32"
+          ? "landing-glass-band mx-3 rounded-[2rem] sm:mx-8 lg:mx-20 xl:mx-32"
           : undefined
       }
     >
@@ -145,7 +145,7 @@ function SectionHead({
 
 export default function Home() {
   return (
-    <div className="min-h-dvh bg-surface">
+    <div className="landing-glass-shell min-h-dvh">
       <IntroLoader />
       <MotionRoot />
       <ScrollFx />
@@ -180,8 +180,7 @@ export default function Home() {
               </div>
             </div>
             <div
-              className="reveal mx-auto w-full max-w-[34rem] lg:max-w-[40rem]"
-              style={step(11)}
+              className="mx-auto w-full max-w-[34rem] lg:max-w-[40rem]"
             >
               <CampusMap />
             </div>
@@ -199,7 +198,7 @@ export default function Home() {
         {/* Features: navy band, two drifting rows */}
         <section
           data-grow
-          className="mx-3 overflow-hidden rounded-[2rem] bg-ink py-16 sm:mx-8 lg:mx-20 xl:mx-32 sm:py-28 lg:py-36"
+          className="features-glass mx-3 overflow-hidden rounded-[2rem] border border-[var(--lg-border)] [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)] py-16 sm:mx-8 lg:mx-20 xl:mx-32 sm:py-28 lg:py-36"
         >
           <FeatureGrid
             heading={
@@ -261,7 +260,7 @@ export default function Home() {
         {/* Why UniVerse: today vs on UniVerse; the "today" line is struck through as each row arrives */}
         <section
           data-grow
-          className="mx-3 mt-28 overflow-hidden rounded-[2rem] bg-ink sm:mx-8 lg:mx-20 lg:mt-40 xl:mx-32"
+          className="why-glass mx-3 mt-28 overflow-hidden rounded-[2rem] border border-[var(--lg-border)] [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)] sm:mx-8 lg:mx-20 lg:mt-40 xl:mx-32"
         >
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
             {/* Title by hand: Masked takes plain text, and "Verse" needs its own colour */}
@@ -299,7 +298,7 @@ export default function Home() {
       {/* Footer: one panel. Brand and the join action, three link columns, the oversized sign-off, then the fine print */}
       <footer
         data-grow
-        className="mx-3 mb-3 mt-3 overflow-hidden rounded-[2rem] bg-body sm:mx-8 lg:mx-20 xl:mx-32"
+        className="mx-3 mb-3 mt-3 overflow-hidden footer-black-glass rounded-[2rem] sm:mx-8 lg:mx-20 xl:mx-32"
       >
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-14 px-6 pt-16 sm:px-10 lg:px-16 lg:pt-20">
           <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">

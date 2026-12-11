@@ -18,14 +18,17 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
   );
   // 404 for a private CV too, so it does not show that one exists
   if (!f || (kind === "cv" && f.owner_id !== viewer.id && !f.shared)) fail(404, "Not found.");
-  return new Response(new Uint8Array(f.data), {
-    headers: {
-      "Content-Type": f.mime,
-      "Content-Length": String(f.data.length),
-      "Content-Disposition": kind === "cv" ? `attachment; filename="${username}-cv.pdf"` : "inline",
-      "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
-      "Cache-Control": "private, max-age=3600", // the URL carries ?v=, so a new upload is a new URL
-    },
-  });
+  const inline = req.nextUrl.searchParams.get("inline") === "1";
+  const headers: Record<string, string> = {
+    "Content-Type": f.mime,
+    "Content-Length": String(f.data.length),
+    "Content-Disposition":
+      kind === "cv"
+        ? `${inline ? "inline" : "attachment"}; filename="${username}-cv.pdf"`
+        : "inline",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "private, max-age=3600", // the URL carries ?v=, so a new upload is a new URL
+  };
+  if (!inline) headers["Content-Security-Policy"] = "default-src 'none'; sandbox";
+  return new Response(new Uint8Array(f.data), { headers });
 });

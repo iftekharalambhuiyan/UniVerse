@@ -1,5 +1,5 @@
 // Shared by the settings form and the server's validation (lib/server/profile.ts)
-export const LOOKING_FOR = ["Hackathon team", "Research", "Study group", "Startup", "Internship", "Mentor"];
+export const LOOKING_FOR = ["Hackathon team", "Research", "Study group", "Startup", "Internship", "Mentor", "Friends"];
 
 // Suggestions shown under the skills, interests and languages fields; anything else can still be typed.
 export const SKILL_OPTIONS = [

@@ -21,3 +21,4 @@ export const GET = route(async (req: NextRequest) => {
   );
   return row;
 });
+

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import {
   Briefcase,
   Bus,
@@ -67,23 +67,27 @@ const features: Feature[] = [
   },
 ];
 
+// One hue per card (degrees), fed to .feature-card as --h
+const HUES = [215, 160, 38, 280, 335, 190, 8, 255, 135];
+
 /** Static 3 by 2 grid on the ink panel */
 export function FeatureGrid({ heading }: { heading: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-5 sm:gap-14 sm:px-10 lg:px-16">
       {heading}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {features.map((f) => (
+        {features.map((f, i) => (
           <li
             key={f.name}
-            className="flex flex-col justify-start gap-6 rounded-[24px] bg-on-ink/[0.045] p-5 ring-1 sm:min-h-[16rem] sm:gap-8 sm:rounded-[28px] sm:p-7 ring-on-ink/[0.08] transition-colors duration-200 hover:bg-on-ink/[0.07]"
+            style={{ "--h": HUES[i % HUES.length] } as CSSProperties}
+            className="feature-card flex flex-col justify-start gap-8 rounded-[24px] p-6 sm:min-h-[15rem] sm:rounded-[28px] sm:p-7"
           >
             <div>
-              <span className="grid size-12 place-items-center rounded-2xl bg-ink-accent/15 text-ink-accent">
-                <f.icon className="size-[22px]" strokeWidth={1.6} aria-hidden />
+              <span className="feature-card-icon grid size-14 place-items-center">
+                <f.icon className="size-9" strokeWidth={1.6} aria-hidden />
               </span>
             </div>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               <h3 className="text-[1.25rem] font-semibold leading-tight tracking-[-0.025em] text-on-ink sm:text-[1.5rem]">
                 {f.name}
               </h3>

@@ -8,6 +8,7 @@ import { ThemeRoot } from "@/components/theme-mode";
 const sans = Google_Sans({
   variable: "--font-sans",
   subsets: ["latin", "bengali"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "var d=document.documentElement;d.classList.add('js');try{var t=JSON.parse(localStorage.getItem('universe:settings')||'{}').theme;if(t==='light'||t==='dark')d.setAttribute('data-theme',t)}catch(e){}try{var p=location.pathname,nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;if(p!=='/'){d.classList.add('ready');sessionStorage.setItem('universe:intro-seen','1')}else if(nav!=='reload'&&sessionStorage.getItem('universe:intro-seen')==='1'){d.classList.add('ready')}}catch(e){}setTimeout(function(){d.classList.add('ready')},4000);",
+              "var d=document.documentElement;d.classList.add('js');try{var t=JSON.parse(localStorage.getItem('universe:settings')||'{}').theme;if(t==='light'||t==='dark'){d.setAttribute('data-theme',t);d.setAttribute('data-resolved-theme',t)}else{d.setAttribute('data-resolved-theme',matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}}catch(e){}try{var p=location.pathname,nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;if(p!=='/'){d.classList.add('ready');sessionStorage.setItem('universe:intro-seen','1')}else if(nav!=='reload'&&sessionStorage.getItem('universe:intro-seen')==='1'){d.classList.add('ready')}}catch(e){}setTimeout(function(){d.classList.add('ready')},4000);",
           }}
         />
       </head>

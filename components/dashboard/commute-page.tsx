@@ -37,6 +37,7 @@ import { useStored } from "@/components/dashboard/local-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { useMe } from "@/components/dashboard/use-me";
 import {
   MODES,
   commuteGroupsAll,
@@ -63,11 +64,19 @@ function Route({ from, to }: { from: string; to: string }) {
   );
 }
 
+function genderBlockReason(groupGender: Gender, userGender?: string): string | null {
+  const g = (userGender ?? "").trim().toLowerCase();
+  if (groupGender === "Female only" && g !== "female") return "Female only";
+  if (groupGender === "Male only" && g !== "male") return "Male only";
+  return null;
+}
+
 function JoinButton(props: {
   id: string;
   label: string;
   isMine: boolean;
   isAsked?: boolean;
+  blockedReason?: string | null;
   onToggleAsk?: (next: boolean) => void;
   onRemove: () => void;
   onDetails: () => void;
@@ -85,6 +94,7 @@ function JoinAction({
   label,
   isMine,
   isAsked,
+  blockedReason,
   onToggleAsk,
   onRemove,
 }: {
@@ -92,6 +102,7 @@ function JoinAction({
   label: string;
   isMine: boolean;
   isAsked?: boolean;
+  blockedReason?: string | null;
   onToggleAsk?: (next: boolean) => void;
   onRemove: () => void;
   onDetails?: () => void;
@@ -108,17 +119,30 @@ function JoinAction({
       />
     );
   const has = isDemo ? asked.includes(id) : Boolean(isAsked);
-  return has ? (
-    <Button
-      label="Requested · Cancel"
-      size="sm"
-      variant="secondary"
-      onClick={() => {
-        if (isDemo) setAsked((a) => a.filter((x) => x !== id));
-        else onToggleAsk?.(false);
-      }}
-    />
-  ) : (
+  if (has) {
+    return (
+      <Button
+        label="Requested · Cancel"
+        size="sm"
+        variant="secondary"
+        onClick={() => {
+          if (isDemo) setAsked((a) => a.filter((x) => x !== id));
+          else onToggleAsk?.(false);
+        }}
+      />
+    );
+  }
+  if (blockedReason) {
+    return (
+      <Button
+        label={blockedReason}
+        size="sm"
+        variant="secondary"
+        isDisabled
+      />
+    );
+  }
+  return (
     <Button
       label={label}
       size="sm"
@@ -136,9 +160,11 @@ function JoinAction({
 
 export function CommutePage() {
   const profile = useProfile();
-  const [tab, setTab] = useState<"groups" | "rides">("groups");
+  const userGender = useMe()?.profile.gender;
+  const [tab, setTab] = useState<"groups" | "rides" | "my-groups" | "history">("groups");
   const [q, setQ] = useState("");
   const [who, setWho] = useState<(typeof WHO)[number]>("Everyone");
+  const [askedLocal] = useStored<string[]>("commute-asked", []);
   const [mine, setMine] = useStored<{ groups: CommuteGroup[]; rides: Ride[] }>(
     "commute-mine",
     { groups: [], rides: [] },
@@ -165,12 +191,15 @@ export function CommutePage() {
   );
   const askedIds = new Set(
     isDemo
-      ? []
+      ? askedLocal
       : [
           ...(apiGroups.rows ?? []).filter((x) => x._responded.includes("join")).map((x) => x.id),
           ...(apiRides.rows ?? []).filter((x) => x._responded.includes("join")).map((x) => x.id),
         ],
   );
+
+  const creatorOf = (g: CommuteGroup & { _ownerName?: string }) =>
+    g._ownerName?.trim() || g.members[0] || "Unknown";
 
   const fitsWho = (g: Gender) =>
     who === "Everyone" || g === who || g === "Anyone";
@@ -182,8 +211,24 @@ export function CommutePage() {
       fitsWho(r.gender) &&
       matches(q, r.from, r.to, r.mode, r.university, r.when),
   );
+  const myGroups = allGroups.filter(
+    (g) =>
+      (myIds.has(g.id) ||
+        askedIds.has(g.id) ||
+        g.members.some((m) => m.toLowerCase() === profile.name.toLowerCase())) &&
+      fitsWho(g.gender) &&
+      matches(q, g.from, g.to, g.mode, g.university),
+  );
+  const historyRides = allRides.filter(
+    (r) =>
+      (myIds.has(r.id) || askedIds.has(r.id)) &&
+      fitsWho(r.gender) &&
+      matches(q, r.from, r.to, r.mode, r.university, r.when),
+  );
   const groupPages = usePaged(groups, 4, `${q}|${who}`);
   const ridePages = usePaged(rides, 4, `${q}|${who}`);
+  const myGroupPages = usePaged(myGroups, 4, `${q}|${who}`);
+  const historyPages = usePaged(historyRides, 4, `${q}|${who}`);
 
   return (
     <FeaturePage
@@ -214,6 +259,16 @@ export function CommutePage() {
             value="rides"
             label="Leaving soon"
             endContent={<Badge label={String(rides.length)} />}
+          />
+          <Tab
+            value="my-groups"
+            label="My Groups"
+            endContent={<Badge label={String(myGroups.length)} />}
+          />
+          <Tab
+            value="history"
+            label="History"
+            endContent={<Badge label={String(historyRides.length)} />}
           />
         </TabList>
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
@@ -283,13 +338,14 @@ export function CommutePage() {
                           onDetails={() =>
                             setDetail({
                               from: g.from, to: g.to, note: g.note,
-                              rows: [["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
+                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
                               people: { title: `Members (${g.members.length})`, names: g.members, hidden: !!g.hideMembers && !myIds.has(g.id) },
                             })
                           }
                           label="Ask to join"
                           isMine={myIds.has(g.id)}
                           isAsked={askedIds.has(g.id)}
+                          blockedReason={genderBlockReason(g.gender, userGender)}
                           onToggleAsk={(next) =>
                             void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))
                           }
@@ -317,7 +373,7 @@ export function CommutePage() {
               body="Try another area, or post a group for your route."
             />
           )
-        ) : ridesLoading ? (
+        ) : tab === "rides" ? (ridesLoading ? (
           <PageLoader variant="grid" label="Loading rides…" />
         ) : rides.length ? (
           <>
@@ -374,6 +430,7 @@ export function CommutePage() {
                         label="Join this ride"
                         isMine={myIds.has(r.id)}
                         isAsked={askedIds.has(r.id)}
+                        blockedReason={genderBlockReason(r.gender, userGender)}
                         onToggleAsk={(next) =>
                           void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))
                         }
@@ -400,7 +457,180 @@ export function CommutePage() {
             title="Nobody is leaving on that route yet"
             body="Post your ride and others can join you."
           />
-        )}
+        )) : tab === "my-groups" ? (groupsLoading ? (
+          <PageLoader variant="grid" label="Loading your groups…" count={4} />
+        ) : myGroups.length ? (
+          <>
+            <div className="grid gap-4 md:grid-cols-2">
+              {myGroupPages.page.map((g) => {
+                const isOwner = myIds.has(g.id);
+                const isPending = !isOwner && askedIds.has(g.id);
+                return (
+                  <Card key={g.id} padding={5} width="100%">
+                    <VStack gap={4}>
+                      <HStack hAlign="between" vAlign="start" gap={3}>
+                        <VStack gap={1}>
+                          <Route from={g.from} to={g.to} />
+                          <Meta>
+                            {g.days} · {g.time} · {g.mode}
+                          </Meta>
+                        </VStack>
+                        <HStack gap={2} wrap="wrap" hAlign="end">
+                          <Badge
+                            label={isOwner ? "Owner" : isPending ? "Requested" : "Member"}
+                            variant={isOwner ? "blue" : isPending ? "yellow" : "green"}
+                          />
+                          {g.gender !== "Anyone" && (
+                            <Badge label={g.gender} variant="blue" />
+                          )}
+                        </HStack>
+                      </HStack>
+                      <HStack gap={4} wrap="wrap">
+                        <Meta>
+                          {g.seatsLeft} of {g.seats} seats left
+                        </Meta>
+                        <Meta>{g.cost}</Meta>
+                        <Meta>{g.university}</Meta>
+                      </HStack>
+                      <button
+                        type="button"
+                        onClick={() => setPerson(creatorOf(g))}
+                        className="inline-flex w-fit items-center gap-2 rounded-full pr-2 text-left text-[13px] text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <Avatar name={creatorOf(g)} src={photoOf(creatorOf(g))} size="sm" />
+                        <span>
+                          Created by <span className="font-medium text-primary hover:underline">{creatorOf(g)}</span>
+                        </span>
+                      </button>
+                      <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+                        <HStack gap={2} vAlign="center">
+                          <span className="flex -space-x-2">
+                            {g.members.slice(0, 4).map((m) => (
+                              <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
+                            ))}
+                          </span>
+                          <Meta>{g.members.length} members</Meta>
+                        </HStack>
+                        <JoinButton
+                          id={g.id}
+                          onDetails={() =>
+                            setDetail({
+                              from: g.from, to: g.to, note: g.note,
+                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
+                              people: { title: `Members (${g.members.length})`, names: g.members, hidden: !!g.hideMembers && !isOwner },
+                            })
+                          }
+                          label="Ask to join"
+                          isMine={isOwner}
+                          isAsked={askedIds.has(g.id)}
+                          blockedReason={genderBlockReason(g.gender, userGender)}
+                          onToggleAsk={(next) =>
+                            void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))
+                          }
+                          onRemove={() => {
+                            if (isDemo) {
+                              setMine((m) => ({
+                                ...m,
+                                groups: m.groups.filter((x) => x.id !== g.id),
+                              }));
+                            } else {
+                              void apiGroups.remove(g.id);
+                            }
+                          }}
+                        />
+                      </HStack>
+                    </VStack>
+                  </Card>
+                );
+              })}
+            </div>
+            {myGroupPages.pager}
+          </>
+        ) : (
+          <Empty
+            title="You haven't joined any commute groups yet"
+            body="Groups you post, belong to, or request to join will appear here."
+          />
+        )) : (ridesLoading ? (
+          <PageLoader variant="grid" label="Loading history…" count={4} />
+        ) : historyRides.length ? (
+          <>
+            <div className="grid gap-4 md:grid-cols-2">
+              {historyPages.page.map((r) => {
+                const isOwner = myIds.has(r.id);
+                return (
+                  <Card key={r.id} padding={5} width="100%">
+                    <VStack gap={4}>
+                      <HStack hAlign="between" vAlign="start" gap={3}>
+                        <VStack gap={1}>
+                          <Route from={r.from} to={r.to} />
+                          <Meta>
+                            {r.when} · {r.mode}
+                          </Meta>
+                        </VStack>
+                        <HStack gap={2} wrap="wrap" hAlign="end">
+                          <Badge
+                            label={isOwner ? "Posted" : "Requested"}
+                            variant={isOwner ? "blue" : "green"}
+                          />
+                          {r.gender !== "Anyone" && (
+                            <Badge label={r.gender} variant="blue" />
+                          )}
+                        </HStack>
+                      </HStack>
+                      <HStack gap={4} wrap="wrap">
+                        <Meta>
+                          {r.seatsLeft} {r.seatsLeft === 1 ? "seat" : "seats"} left
+                        </Meta>
+                        <Meta>{r.cost}</Meta>
+                        <Meta>{r.university}</Meta>
+                      </HStack>
+                      <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+                        <HStack gap={2} vAlign="center">
+                          <Avatar name={r.by} src={photoOf(r.by)} size="sm" />
+                          <Meta>{r.by}</Meta>
+                        </HStack>
+                        <JoinButton
+                          id={r.id}
+                          onDetails={() =>
+                            setDetail({
+                              from: r.from, to: r.to, note: r.note,
+                              rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", r.cost], ["Who", r.gender], ["University", r.university]],
+                              people: { title: "Posted by", names: [r.by] },
+                            })
+                          }
+                          label="Join this ride"
+                          isMine={isOwner}
+                          isAsked={askedIds.has(r.id)}
+                          blockedReason={genderBlockReason(r.gender, userGender)}
+                          onToggleAsk={(next) =>
+                            void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))
+                          }
+                          onRemove={() => {
+                            if (isDemo) {
+                              setMine((m) => ({
+                                ...m,
+                                rides: m.rides.filter((x) => x.id !== r.id),
+                              }));
+                            } else {
+                              void apiRides.remove(r.id);
+                            }
+                          }}
+                        />
+                      </HStack>
+                    </VStack>
+                  </Card>
+                );
+              })}
+            </div>
+            {historyPages.pager}
+          </>
+        ) : (
+          <Empty
+            title="No ride history yet"
+            body="One-off rides you post or request to join will show up here."
+          />
+        ))}
       </VStack>
 
       {detail && <RouteDialog info={detail} onClose={() => setDetail(null)} onPerson={setPerson} />}

@@ -7,7 +7,7 @@ const order = (i: number) => ({ "--i": i }) as CSSProperties;
 // Illustrative exchange and excerpt, not a real university's policy. A picture of the product, so nothing in it is interactive.
 export function CompanionDemo() {
   return (
-    <figure className="flex flex-col overflow-hidden rounded-[1.75rem] bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.06),0_24px_60px_-28px_rgb(0_0_0/0.35)] ring-1 ring-border">
+    <figure className="flex flex-col overflow-hidden rounded-[1.75rem] border border-[var(--lg-border)] [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)]">
       <figcaption className="sr-only">
         Example answer from Dishari AI, with the handbook passage it cites
       </figcaption>
@@ -48,7 +48,7 @@ export function CompanionDemo() {
               your CGPA. Apply through the registrar before the add/drop
               deadline.
             </p>
-            <blockquote className="flex flex-col gap-3 rounded-2xl bg-body p-5">
+            <blockquote className="flex flex-col gap-3 rounded-2xl border border-[var(--lg-border-muted)] [background:var(--lg-surface)] p-5">
               <p className="flex items-center justify-between gap-4 text-sm">
                 <span className="flex items-center gap-2 font-medium text-primary">
                   <FileText
@@ -76,7 +76,7 @@ export function CompanionDemo() {
       </div>
 
       <div aria-hidden className="px-4 pb-4">
-        <span className="flex items-center justify-between gap-3 rounded-full bg-body py-2 pl-5 pr-2 text-[15px] text-secondary">
+        <span className="flex items-center justify-between gap-3 rounded-full border border-[var(--lg-border-muted)] [background:var(--lg-surface)] py-2 pl-5 pr-2 text-[15px] text-secondary">
           Ask about rules, fees or deadlines
           <span className="grid size-9 place-items-center rounded-full bg-accent-bg text-on-accent">
             <ArrowUp className="size-4" strokeWidth={2.25} />

@@ -305,7 +305,7 @@ function CreateDialog({
         </span>
         <div className="flex items-center gap-3">
           <Avatar name={f.name || "Space"} src={f.avatar || undefined} size="lg" />
-          <label className="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-primary transition hover:bg-surface/80">
+          <label className="glass-pill cursor-pointer rounded-full border border-border px-3.5 py-1.5 text-[13px] font-medium text-primary">
             {f.avatar ? "Change photo" : "Upload photo"}
             <input type="file" accept="image/*" className="sr-only" onChange={onPickAvatar} />
           </label>

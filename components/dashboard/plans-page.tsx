@@ -180,7 +180,7 @@ export function PlansPage() {
           return (
             <div
               key={p.id}
-              className={`flex flex-col gap-5 rounded-[1.25rem] border p-6 ${featured ? "border-accent-bg bg-accent-bg/[0.06] shadow-[0_0_0_1px_var(--color-accent)]" : "border-border bg-surface"}`}
+              className={`flex flex-col gap-5 rounded-[1.5rem] border p-6 ${featured ? "feed-glass-card border-accent-bg shadow-[0_0_0_1px_var(--color-accent)]" : "glass-card border-border"}`}
             >
               <VStack gap={2}>
                 <HStack hAlign="between" vAlign="center" gap={2}>

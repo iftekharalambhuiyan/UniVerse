@@ -58,7 +58,7 @@ export function cleanProfile(raw: unknown) {
     skills: (v) => list(v, "skills", 20, 30),
     interests: (v) => list(v, "interests", 10, 30),
     languages: (v) => list(v, "languages", 8, 30),
-    lookingFor: (v) => list(v, "looking for", 6, 30, LOOKING_FOR),
+    lookingFor: (v) => list(v, "looking for", LOOKING_FOR.length, 30, LOOKING_FOR),
     github: (v) => link(v, "GitHub", "github.com"),
     linkedin: (v) => link(v, "LinkedIn", "linkedin.com"),
     portfolio: (v) => link(v, "portfolio"),

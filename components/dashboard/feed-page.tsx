@@ -3,7 +3,7 @@
 // Feed: posts (text and pictures) by you and your connections, newest first, loading more as you scroll. One reaction
 // each, comments, and a larger view of the pictures. Everything is stored on the server.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronLeft, ChevronRight, ImagePlus, MessageCircle, Newspaper, Send, Trash2, X } from "lucide-react";
+import { ArrowUp, BarChart3, ChevronLeft, ChevronRight, EyeOff, ImagePlus, Link2, MapPin, MessageCircle, Newspaper, RefreshCw, Send, Smile, Trash2, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -121,7 +121,7 @@ const ago = (iso: string) => {
   if (m < 1440) return `${Math.round(m / 60)} h ago`;
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 };
-const card = "rounded-3xl border border-border/70 bg-surface shadow-[0_8px_30px_-12px_rgba(10,22,51,0.35)] transition-shadow hover:shadow-[0_14px_40px_-12px_rgba(10,22,51,0.5)]";
+const card = "feed-glass-card rounded-3xl border";
 
 const DEMO_POSTS_EVENT = "universe:demo-feed-changed";
 const subscribeDemoPosts = (cb: () => void) => {
@@ -141,6 +141,7 @@ export function FeedPage() {
   const [next, setNext] = useState<string | null>(() => initialFeed?.next ?? null); // cursor for the next page; null = no more
   const [loading, setLoading] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const fail = useCallback((e: unknown) => showToast({ body: (e as Error).message }), [showToast]);
 
@@ -213,9 +214,24 @@ export function FeedPage() {
   };
   const setPosts = setApiPosts;
 
+  const backToTopAndRefresh = () => {
+    const scroller = document.querySelector<HTMLElement>('[role="main"]');
+    if (scroller) {
+      scroller.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    if (!isDemo) {
+      load(null, true);
+    } else {
+      dispatchEvent(new Event(DEMO_POSTS_EVENT));
+    }
+  };
+
   return (
     <FeaturePage id="feed" title="Feed" description="What you and your connections are sharing.">
-      <div className="mx-auto flex w-full max-w-[1080px] flex-col gap-5">
+      <div ref={topRef} className="mx-auto flex w-full max-w-[1080px] flex-col gap-5">
         <Composer
           me={me}
           onPosted={(demoPost) => {
@@ -236,14 +252,31 @@ export function FeedPage() {
             <PostCard
               key={p.id}
               post={p}
-              mine={isDemo ? p.username === (me?.username ?? "tanvir_01") || p.id.startsWith("demo-") : p.username === me?.username}
+              mine={
+                isDemo
+                  ? p.username.toLowerCase() === (me?.username ?? "tanvir_01").toLowerCase() || p.id.startsWith("demo-")
+                  : p.username.toLowerCase() === (me?.username ?? "").toLowerCase()
+              }
               onChange={(patch) => {
                 if (isDemo) saveDemoPosts((l) => l.map((x) => (x.id === p.id ? { ...x, ...patch } : x)));
-                else setPosts((l) => l?.map((x) => (x.id === p.id ? { ...x, ...patch } : x)) ?? null);
+                else
+                  setPosts((l) => {
+                    const updated = l?.map((x) => (x.id === p.id ? { ...x, ...patch } : x)) ?? null;
+                    if (updated) writeCache("feed", { posts: updated, next });
+                    return updated;
+                  });
               }}
               onDelete={() => {
                 if (isDemo) saveDemoPosts((l) => l.filter((x) => x.id !== p.id));
-                else api(`/feed/${p.id}`, { method: "DELETE" }).then(() => setPosts((l) => l?.filter((x) => x.id !== p.id) ?? null), fail);
+                else
+                  api(`/feed/${p.id}`, { method: "DELETE" }).then(() => {
+                    setPosts((l) => {
+                      const updated = l?.filter((x) => x.id !== p.id) ?? null;
+                      if (updated) writeCache("feed", { posts: updated, next });
+                      return updated;
+                    });
+                    showToast({ body: "Post deleted." });
+                  }, fail);
               }}
             />
           ))
@@ -256,6 +289,20 @@ export function FeedPage() {
           ) : null}
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={backToTopAndRefresh}
+        aria-label="Back to top and refresh feed"
+        title="Back to top & refresh feed"
+        className="fixed right-20 top-1/2 z-40 -translate-y-1/2 p-2 text-accent drop-shadow-[0_4px_12px_rgba(37,99,235,0.28)] transition-all hover:-translate-y-[54%] hover:brightness-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent xl:right-28"
+      >
+        {loading ? (
+          <RefreshCw className="size-5 animate-spin text-accent" aria-hidden />
+        ) : (
+          <ArrowUp className="size-6" strokeWidth={2.4} aria-hidden />
+        )}
+      </button>
     </FeaturePage>
   );
 }
@@ -289,15 +336,94 @@ function Skeleton() {
   );
 }
 
-/** Write a post: text, and up to four pictures with previews */
+const ANON_PREFIX = "[[anon]]\n";
+const ANON_ADJECTIVES = [
+  "Blue", "Silent", "Swift", "Quiet", "Bright", "Calm",
+  "Silver", "Clever", "Gentle", "Brave", "Lucky", "Frosty",
+  "Misty", "Cobalt", "Kind", "Curious",
+];
+const ANON_ANIMALS = [
+  "Falcon", "Fox", "Owl", "Panda", "Dolphin", "Otter",
+  "Tiger", "Sparrow", "Badger", "Lynx", "Koala", "Penguin",
+  "Rabbit", "Wolf", "Deer", "Turtle",
+];
+
+function anonNameFor(postId: string): string {
+  let hash = 0;
+  for (let i = 0; i < postId.length; i++) {
+    hash = (hash * 31 + postId.charCodeAt(i)) >>> 0;
+  }
+  const adj = ANON_ADJECTIVES[hash % ANON_ADJECTIVES.length];
+  const animal = ANON_ANIMALS[(hash >> 8) % ANON_ANIMALS.length];
+  return `${adj} ${animal}`;
+}
+
+function parseAnonymous(body: string): { isAnon: boolean; cleanBody: string } {
+  const match = body.match(/^\[\[anon\]\]\s*/);
+  if (match) {
+    return { isAnon: true, cleanBody: body.slice(match[0].length) };
+  }
+  return { isAnon: false, cleanBody: body };
+}
+
+const FEELINGS = [
+  "😊 Happy",
+  "📚 Studying",
+  "☕ Need coffee",
+  "🔥 Motivated",
+  "🎉 Celebrating",
+  "🤔 Thinking",
+  "😴 Tired",
+] as const;
+
+/** Write a post: text, pictures, feeling/activity, campus location, link, or quick poll */
 function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (demoPost?: Post) => void }) {
   const showToast = useToast();
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [feeling, setFeeling] = useState<string | null>(null);
+  const [location, setLocation] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [pollOptions, setPollOptions] = useState<string[]>([]);
+  const [anonymous, setAnonymous] = useState(false);
+  const [activeTool, setActiveTool] = useState<"feeling" | "location" | "link" | "poll" | null>(null);
   const [posting, setPosting] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+
+  const toggleTool = (tool: "feeling" | "location" | "link" | "poll") => {
+    setActiveTool((cur) => {
+      const next = cur === tool ? null : tool;
+      if (next === "poll" && pollOptions.length === 0) setPollOptions(["", ""]);
+      return next;
+    });
+  };
+
+  const resetAll = () => {
+    setText("");
+    setFiles([]);
+    setFeeling(null);
+    setLocation("");
+    setLinkUrl("");
+    setPollOptions([]);
+    setAnonymous(false);
+    setActiveTool(null);
+  };
+
+  const buildBody = () => {
+    const parts: string[] = [];
+    const headerMeta = [feeling, location.trim() ? `📍 ${location.trim()}` : ""].filter(Boolean);
+    if (text.trim()) parts.push(text.trim());
+    const cleanPoll = pollOptions.map((o) => o.trim()).filter(Boolean);
+    if (cleanPoll.length >= 2) {
+      parts.push(["📊 Poll:", ...cleanPoll.map((o, i) => `${i + 1}. ${o}`)].join("\n"));
+    }
+    if (linkUrl.trim()) parts.push(`🔗 ${linkUrl.trim()}`);
+    if (headerMeta.length) parts.push(headerMeta.join(" · "));
+    const content = parts.join("\n\n");
+    return (anonymous ? `${ANON_PREFIX}${content}` : content).slice(0, 2000);
+  };
 
   const add = (list: FileList | null) => {
     const ok = Array.from(list ?? []).filter((f) => {
@@ -310,6 +436,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
     if (pick.current) pick.current.value = "";
   };
   const publish = async () => {
+    const finalBody = buildBody();
     setPosting(true);
     if (isDemo) {
       const toDataUrl = (f: File) =>
@@ -326,40 +453,192 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
         avatarV: null,
         university: me?.university ?? "BUET",
         createdAt: new Date().toISOString(),
-        body: text.trim(),
+        body: finalBody,
         images: pics && pics.length ? pics : null,
         reactions: null,
         mine: null,
         comments: 0,
       };
-      setText("");
-      setFiles([]);
+      resetAll();
       setPosting(false);
       onPosted(demoPost);
       return;
     }
     const form = new FormData();
-    form.append("body", text.trim());
+    form.append("body", finalBody);
     files.forEach((f) => form.append("images", f));
     apiUpload("/feed", form)
-      .then(() => (setText(""), setFiles([]), onPosted()), (e) => showToast({ body: (e as Error).message }))
+      .then(() => (resetAll(), onPosted()), (e) => showToast({ body: (e as Error).message }))
       .finally(() => setPosting(false));
   };
-  const can = (text.trim() || files.length > 0) && !posting;
+  const hasPoll = pollOptions.filter((o) => o.trim()).length >= 2;
+  const can = (text.trim() || files.length > 0 || feeling || location.trim() || linkUrl.trim() || hasPoll) && !posting;
 
   return (
     <div className={`${card} p-5`}>
       <div className="flex gap-4">
-        <Avatar name={me?.name ?? "You"} src={avatarUrl(me)} size={48} />
+        {anonymous ? (
+          <span
+            aria-hidden
+            className="grid size-12 shrink-0 place-items-center rounded-full border border-border bg-accent-bg/15 text-accent"
+          >
+            <EyeOff className="size-5" />
+          </span>
+        ) : (
+          <Avatar name={me?.name ?? "You"} src={avatarUrl(me)} size={48} />
+        )}
         <textarea
           aria-label="New post"
           placeholder={`What's on your mind${me ? `, ${me.name.split(" ")[0]}` : ""}?`}
           value={text}
-          rows={text.length > 120 || files.length ? 4 : 2}
+          rows={text.length > 120 || files.length || activeTool ? 3 : 2}
           onChange={(e) => setText(e.target.value.slice(0, 2000))}
           className="min-h-12 w-full resize-none bg-transparent pt-2.5 text-[17px] leading-relaxed text-primary placeholder:text-secondary focus:outline-none"
         />
       </div>
+
+      {/* Selected attachment chips */}
+      {(feeling || location.trim() || linkUrl.trim()) && (
+        <div className="mt-2 flex flex-wrap gap-2 pl-16">
+          {feeling && (
+            <button
+              type="button"
+              onClick={() => setFeeling(null)}
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[12px] font-medium text-primary"
+            >
+              {feeling}
+              <X className="size-3 text-secondary" aria-hidden />
+            </button>
+          )}
+          {location.trim() && (
+            <button
+              type="button"
+              onClick={() => setLocation("")}
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[12px] font-medium text-primary"
+            >
+              <MapPin className="size-3 text-rose-500" aria-hidden />
+              {location.trim()}
+              <X className="size-3 text-secondary" aria-hidden />
+            </button>
+          )}
+          {linkUrl.trim() && (
+            <button
+              type="button"
+              onClick={() => setLinkUrl("")}
+              className="glass-pill inline-flex max-w-xs items-center gap-1.5 truncate rounded-full border border-border px-3 py-1 text-[12px] font-medium text-accent"
+            >
+              <Link2 className="size-3 shrink-0" aria-hidden />
+              <span className="truncate">{linkUrl.trim()}</span>
+              <X className="size-3 shrink-0 text-secondary" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Expandable option panel */}
+      {activeTool === "feeling" && (
+        <div className="mt-3 flex flex-wrap gap-2 pl-16">
+          {FEELINGS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => {
+                setFeeling((cur) => (cur === item ? null : item));
+                setActiveTool(null);
+              }}
+              className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${
+                feeling === item
+                  ? "border-accent-bg bg-accent-bg text-white"
+                  : "border-border bg-white/40 text-primary hover:border-accent-bg/60 dark:bg-white/5"
+              }`}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {activeTool === "location" && (
+        <div className="mt-3 pl-16">
+          <TextInput
+            label="Campus location"
+            isLabelHidden
+            placeholder="e.g. BUET Cafeteria, TSC, Central Library"
+            value={location}
+            onChange={(v) => setLocation(v.slice(0, 80))}
+            onEnter={() => setActiveTool(null)}
+            width="100%"
+            hasAutoFocus
+          />
+        </div>
+      )}
+
+      {activeTool === "link" && (
+        <div className="mt-3 pl-16">
+          <TextInput
+            label="Attach a link"
+            isLabelHidden
+            type="url"
+            placeholder="https://example.com"
+            value={linkUrl}
+            onChange={(v) => setLinkUrl(v.slice(0, 300))}
+            onEnter={() => setActiveTool(null)}
+            width="100%"
+            hasAutoFocus
+          />
+        </div>
+      )}
+
+      {activeTool === "poll" && (
+        <div className="mt-3 flex flex-col gap-2 pl-16">
+          {pollOptions.map((opt, idx) => (
+            <div key={idx} className="flex items-center gap-2">
+              <div className="flex-1">
+                <TextInput
+                  label={`Option ${idx + 1}`}
+                  isLabelHidden
+                  placeholder={`Option ${idx + 1}`}
+                  value={opt}
+                  onChange={(v) =>
+                    setPollOptions((prev) => prev.map((x, j) => (j === idx ? v.slice(0, 80) : x)))
+                  }
+                  width="100%"
+                />
+              </div>
+              {pollOptions.length > 2 && (
+                <button
+                  type="button"
+                  aria-label={`Remove option ${idx + 1}`}
+                  onClick={() => setPollOptions((prev) => prev.filter((_, j) => j !== idx))}
+                  className="grid size-8 place-items-center rounded-full text-secondary hover:bg-wash hover:text-primary"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              )}
+            </div>
+          ))}
+          <div className="flex items-center gap-2">
+            {pollOptions.length < 4 && (
+              <Button
+                label="Add option"
+                size="sm"
+                variant="ghost"
+                onClick={() => setPollOptions((prev) => [...prev, ""])}
+              />
+            )}
+            <Button
+              label="Remove poll"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setPollOptions([]);
+                setActiveTool(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {urls.length > 0 && (
         <div className="mt-3 grid grid-cols-4 gap-2 pl-16">
           {urls.map((u, i) => (
@@ -378,9 +657,27 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
           ))}
         </div>
       )}
-      <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 pl-16">
-        <div className="flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 pl-16">
+        <div className="flex flex-wrap items-center gap-1">
           <Button label="Photo" size="sm" variant="ghost" icon={<ImagePlus className="size-4 text-emerald-500" />} onClick={() => pick.current?.click()} isDisabled={files.length >= MAX_IMAGES} />
+          <Button label="Feeling" size="sm" variant="ghost" icon={<Smile className="size-4 text-amber-500" />} onClick={() => toggleTool("feeling")} />
+          <Button label="Location" size="sm" variant="ghost" icon={<MapPin className="size-4 text-rose-500" />} onClick={() => toggleTool("location")} />
+          <Button label="Link" size="sm" variant="ghost" icon={<Link2 className="size-4 text-sky-500" />} onClick={() => toggleTool("link")} />
+          <Button label="Poll" size="sm" variant="ghost" icon={<BarChart3 className="size-4 text-blue-500" />} onClick={() => toggleTool("poll")} />
+          <button
+            type="button"
+            data-active={anonymous ? "true" : undefined}
+            onClick={() => setAnonymous((a) => !a)}
+            title="Hide your name and photo on this post"
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-accent ${
+              anonymous
+                ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
+                : "text-secondary hover:bg-wash hover:text-primary"
+            }`}
+          >
+            <EyeOff className="size-4" aria-hidden />
+            <span>Anonymous</span>
+          </button>
           <input ref={pick} type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" aria-label="Add pictures" onChange={(e) => add(e.target.files)} />
           {text.length > 1800 && <Text type="supporting" color="secondary">{2000 - text.length} left</Text>}
         </div>
@@ -436,11 +733,120 @@ function Pictures({ images, name }: { images: Pic[]; name: string }) {
   );
 }
 
+const POLL_VOTES_KEY = "universe:feed-polls-v1";
+type PollStore = Record<string, { counts: number[]; myChoice: number | null }>;
+
+function readPollStore(): PollStore {
+  try {
+    return JSON.parse(localStorage.getItem(POLL_VOTES_KEY) ?? "{}") as PollStore;
+  } catch {
+    return {};
+  }
+}
+
+function writePollStore(next: PollStore) {
+  try {
+    localStorage.setItem(POLL_VOTES_KEY, JSON.stringify(next));
+  } catch {}
+}
+
+function parsePoll(body: string): { before: string; options: string[]; after: string } | null {
+  const match = body.match(/📊 Poll:\r?\n((?:\d+\.\s+.+(?:\r?\n|$))+)/);
+  if (!match || match.index === undefined) return null;
+  const options = match[1]
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\d+\.\s+/, "").trim())
+    .filter(Boolean);
+  if (options.length < 2) return null;
+  const before = body.slice(0, match.index).trim();
+  const after = body.slice(match.index + match[0].length).trim();
+  return { before, options, after };
+}
+
+function InteractivePoll({ postId, options }: { postId: string; options: string[] }) {
+  const [store, setStore] = useState<PollStore>(() =>
+    typeof window === "undefined" ? {} : readPollStore(),
+  );
+  const entry = store[postId];
+  const counts =
+    entry && entry.counts.length === options.length
+      ? entry.counts
+      : options.map(() => 0);
+  const myChoice = entry?.myChoice ?? null;
+  const totalVotes = counts.reduce((sum, n) => sum + n, 0);
+
+  const vote = (idx: number) => {
+    const nextCounts = [...counts];
+    let nextChoice: number | null = idx;
+    if (myChoice === idx) {
+      nextCounts[idx] = Math.max(0, nextCounts[idx] - 1);
+      nextChoice = null;
+    } else {
+      if (myChoice !== null) {
+        nextCounts[myChoice] = Math.max(0, nextCounts[myChoice] - 1);
+      }
+      nextCounts[idx] += 1;
+    }
+    const nextStore = {
+      ...readPollStore(),
+      [postId]: { counts: nextCounts, myChoice: nextChoice },
+    };
+    writePollStore(nextStore);
+    setStore(nextStore);
+  };
+
+  return (
+    <div className="mx-5 mb-4 flex flex-col gap-2" role="group" aria-label="Poll">
+      {options.map((opt, idx) => {
+        const selected = myChoice === idx;
+        const pct = totalVotes > 0 ? Math.round((counts[idx] / totalVotes) * 100) : 0;
+        return (
+          <button
+            key={`${idx}-${opt}`}
+            type="button"
+            data-voted={selected ? "true" : undefined}
+            onClick={() => vote(idx)}
+            className={`relative overflow-hidden rounded-2xl border px-4 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-accent ${
+              selected
+                ? "border-accent-bg/70 shadow-xs"
+                : "border-border hover:border-accent-bg/45"
+            }`}
+          >
+            {/* Animated vote percentage fill bar */}
+            <span
+              aria-hidden
+              className={`absolute inset-y-0 left-0 transition-[width] duration-300 ease-out ${
+                selected ? "bg-accent-bg/25" : "bg-accent-bg/10"
+              }`}
+              style={{ width: `${pct}%` }}
+            />
+            <span className="relative z-10 flex items-center justify-between gap-3 text-[14px]">
+              <span className={`font-medium ${selected ? "text-accent" : "text-primary"}`}>
+                {selected ? "✓ " : ""}
+                {opt}
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums text-secondary">
+                {pct}%
+              </span>
+            </span>
+          </button>
+        );
+      })}
+      <span className="px-1 text-[12px] text-secondary tabular-nums">
+        {totalVotes} {totalVotes === 1 ? "vote" : "votes"}
+        {myChoice !== null ? " · Click your choice to undo or pick another" : " · Tap an option to vote"}
+      </span>
+    </div>
+  );
+}
+
 function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolean; onChange: (p: Partial<Post>) => void; onDelete: () => void }) {
   const showToast = useToast();
   const [open, setOpen] = useState(false);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [text, setText] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const me = useMe();
   const fail = (e: unknown) => showToast({ body: (e as Error).message });
   const total = Object.values(post.reactions ?? {}).reduce((a, b) => a + b, 0);
@@ -520,21 +926,85 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
     }, fail);
   };
 
+  const { isAnon, cleanBody } = parseAnonymous(post.body);
+
   return (
     <article className={`${card} overflow-hidden`}>
       <div className="flex items-start justify-between gap-3 p-5 pb-3">
         <HStack gap={3} vAlign="center">
-          <Avatar name={post.name} src={photo(post)} size={48} />
+          {isAnon ? (
+            <span
+              aria-hidden
+              className="grid size-12 shrink-0 place-items-center rounded-full border border-border bg-accent-bg/15 text-accent"
+            >
+              <EyeOff className="size-5" />
+            </span>
+          ) : (
+            <Avatar name={post.name} src={photo(post)} size={48} />
+          )}
           <VStack gap={0}>
-            <span className="text-[16px] font-semibold leading-tight text-primary">{post.name}</span>
+            <span className="text-[16px] font-semibold leading-tight text-primary">
+              {isAnon ? anonNameFor(post.id) : post.name}
+            </span>
             <span className="text-[13px] text-secondary">
               {post.university} · {ago(post.createdAt)}
             </span>
           </VStack>
         </HStack>
-        {mine && <Button label="Delete post" isIconOnly size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={onDelete} />}
+        {mine && (
+          confirmDelete ? (
+            <div className="flex items-center gap-1.5">
+              <Button label="Cancel" size="sm" variant="ghost" onClick={() => setConfirmDelete(false)} />
+              <Button
+                label="Delete"
+                size="sm"
+                variant="destructive"
+                icon={<Trash2 className="size-3.5" aria-hidden />}
+                onClick={() => {
+                  setConfirmDelete(false);
+                  onDelete();
+                }}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              aria-label="Delete post"
+              title="Delete post"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-medium text-secondary transition-colors hover:bg-red-500/10 hover:text-red-500 focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <Trash2 className="size-3.5" aria-hidden />
+              <span>Delete</span>
+            </button>
+          )
+        )}
       </div>
-      {post.body && <p className="whitespace-pre-wrap break-words px-5 pb-4 text-[17px] leading-relaxed text-primary">{post.body}</p>}
+      {(() => {
+        const poll = cleanBody ? parsePoll(cleanBody) : null;
+        if (!poll) {
+          return cleanBody ? (
+            <p className="whitespace-pre-wrap break-words px-5 pb-4 text-[17px] leading-relaxed text-primary">
+              {cleanBody}
+            </p>
+          ) : null;
+        }
+        return (
+          <>
+            {poll.before && (
+              <p className="whitespace-pre-wrap break-words px-5 pb-3 text-[17px] leading-relaxed text-primary">
+                {poll.before}
+              </p>
+            )}
+            <InteractivePoll postId={post.id} options={poll.options} />
+            {poll.after && (
+              <p className="whitespace-pre-wrap break-words px-5 pb-4 text-[15px] leading-relaxed text-secondary">
+                {poll.after}
+              </p>
+            )}
+          </>
+        );
+      })()}
       {post.images && post.images.length > 0 && <Pictures images={post.images} name={post.name} />}
 
       {(total > 0 || post.comments > 0) && (
@@ -582,35 +1052,77 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
       </div>
 
       {open && (
-        <div className="flex flex-col gap-3 border-t border-border bg-body/50 px-4 py-4">
+        <div className="flex flex-col gap-3 border-t border-border/60 px-5 py-4">
           {comments === null ? (
             <InlineLoader label="Loading comments…" />
+          ) : comments.length === 0 ? (
+            <p className="py-1 text-center text-[13px] text-secondary">
+              No comments yet — be the first to reply.
+            </p>
           ) : (
-            comments.map((c) => (
-              <div key={c.id} className="flex items-start gap-2.5">
-                <Avatar name={c.name} src={photo(c)} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <div className="rounded-2xl rounded-tl-md bg-surface px-3.5 py-2 ring-1 ring-border">
-                    <span className="text-[13px] font-semibold text-primary">{c.name}</span>
-                    <p className="whitespace-pre-wrap break-words text-[14px] text-primary">{c.body}</p>
+            <div className="flex flex-col gap-2.5">
+              {comments.map((c) => {
+                const isMineComment = c.username.toLowerCase() === (me?.username ?? "").toLowerCase();
+                return (
+                  <div key={c.id} className="group flex items-start gap-2.5">
+                    <Avatar name={c.name} src={photo(c)} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="glass-comment inline-block max-w-full rounded-2xl rounded-tl-md px-3.5 py-2">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-[13px] font-semibold text-primary">{c.name}</span>
+                          <span className="text-[11px] text-secondary">{ago(c.createdAt)}</span>
+                        </div>
+                        <p className="mt-0.5 whitespace-pre-wrap break-words text-[14px] leading-snug text-primary">
+                          {c.body}
+                        </p>
+                      </div>
+                      {isMineComment && (
+                        <div className="pl-2 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => remove(c)}
+                            className="inline-flex items-center gap-1 rounded px-1 text-[11px] font-medium text-secondary transition-colors hover:text-red-500 focus-visible:outline-2 focus-visible:outline-accent"
+                          >
+                            <Trash2 className="size-3" aria-hidden />
+                            Delete
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <span className="flex items-center gap-1 pl-2 pt-0.5 text-[12px] text-secondary">
-                    {ago(c.createdAt)}
-                    {c.username === me?.username && (
-                      <button type="button" onClick={() => remove(c)} className="rounded px-1 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-accent">
-                        Delete
-                      </button>
-                    )}
-                  </span>
-                </div>
-              </div>
-            ))
+                );
+              })}
+            </div>
           )}
-          <HStack gap={2} vAlign="center">
+
+          {/* Unified Liquid Glass comment composer */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (text.trim()) send();
+            }}
+            className="flex items-center gap-2.5 pt-1"
+          >
             <Avatar name={me?.name ?? "You"} src={avatarUrl(me)} size="sm" />
-            <TextInput label="Write a comment" isLabelHidden placeholder="Write a comment…" value={text} onChange={(v) => setText(v.slice(0, 1000))} width="100%" />
-            <Button label="Send comment" isIconOnly variant="primary" size="sm" icon={<Send className="size-4" />} onClick={send} isDisabled={!text.trim()} />
-          </HStack>
+            <div className="glass-pill flex min-w-0 flex-1 items-center gap-2 rounded-full border border-border py-1 pl-4 pr-1 focus-within:border-accent-bg/60 focus-within:ring-2 focus-within:ring-accent-bg/20">
+              <input
+                type="text"
+                aria-label="Write a comment"
+                placeholder="Write a comment…"
+                value={text}
+                onChange={(e) => setText(e.target.value.slice(0, 1000))}
+                className="min-w-0 flex-1 bg-transparent py-1.5 text-[14px] text-primary placeholder:text-secondary/80 focus:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Send comment"
+                disabled={!text.trim()}
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)] transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <Send className="size-3.5" aria-hidden />
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </article>

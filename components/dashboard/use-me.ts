@@ -8,6 +8,7 @@ import { isDemo } from "@/lib/auth";
 export type Slot = { id: string; day: string; start: string; end: string; course: string; room: string };
 export type Extra = {
   routine?: Slot[];
+  gender?: string;
   headline?: string; bio?: string; hometown?: string;
   skills?: string[]; interests?: string[]; languages?: string[]; lookingFor?: string[];
   github?: string; linkedin?: string; portfolio?: string; cvPublic?: boolean;

@@ -27,9 +27,11 @@ import {
   useProfile,
 } from "@/components/dashboard/profile-store";
 import {
+  PET_OPTIONS,
   pullSettings,
   useSettings,
   type NotifyKey,
+  type PetKind,
   type Settings as Prefs,
 } from "@/components/dashboard/settings-store";
 import { api, ApiFail, signOut } from "@/lib/api";
@@ -522,6 +524,72 @@ export function SettingsPage() {
             </SettingsCard>
             <SettingsCard title="Layout" description="How much room the navigation takes.">
               {toggle("Collapse the sidebar", "Shows icons only; hover or open it to see the names", collapsed, setCollapsed)}
+            </SettingsCard>
+            <SettingsCard
+              title="Dashboard pets"
+              description="Choose companions that stroll in the empty space below your dashboard and take naps occasionally. Click a pet on Home to wake it or put it to sleep."
+            >
+              <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {PET_OPTIONS.map((pet) => {
+                    const activePet = prefs.pets.includes(pet.id);
+                    const togglePet = () => {
+                      const next: PetKind[] = activePet
+                        ? prefs.pets.filter((id) => id !== pet.id)
+                        : [...prefs.pets, pet.id];
+                      update({ pets: next });
+                    };
+                    return (
+                      <button
+                        key={pet.id}
+                        type="button"
+                        aria-pressed={activePet}
+                        onClick={togglePet}
+                        className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-accent ${
+                          activePet
+                            ? "border-accent-bg bg-accent-bg text-on-accent shadow-xs"
+                            : "border-border bg-wash/50 text-primary hover:border-accent-bg/50 hover:bg-wash"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- animated 8fps pixel GIF preview */}
+                        <img
+                          src={pet.sprite}
+                          alt=""
+                          width={34}
+                          height={34}
+                          className="size-9 shrink-0 object-contain"
+                          style={{ imageRendering: "pixelated" }}
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-[14px] font-medium leading-tight">
+                            {pet.label}
+                          </span>
+                          <span
+                            className={`block truncate text-[12px] leading-tight ${
+                              activePet ? "text-on-accent/85" : "text-secondary"
+                            }`}
+                          >
+                            {pet.hint}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {prefs.pets.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Text type="supporting" color="secondary">
+                      {prefs.pets.length} {prefs.pets.length === 1 ? "pet" : "pets"} active — visit Home to see {prefs.pets.length === 1 ? "it" : "them"} stroll.
+                    </Text>
+                    <Button
+                      label="Clear all"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => update({ pets: [] })}
+                    />
+                  </div>
+                )}
+              </div>
             </SettingsCard>
           </>
         )}

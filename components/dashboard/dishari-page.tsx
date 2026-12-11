@@ -3,7 +3,6 @@
 // Dishari AI: ask about rules, fees and deadlines; each answer shows the document and page it came from.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUp, FileText, RotateCcw } from "lucide-react";
-import { TextInput } from "@astryxdesign/core/TextInput";
 import { Button } from "@astryxdesign/core/Button";
 import { LogoMark } from "@/components/landing/wordmark";
 import { FeaturePage } from "@/components/dashboard/feature-ui";
@@ -125,7 +124,7 @@ export function DishariPage() {
                   key={s}
                   type="button"
                   onClick={() => ask(undefined, s)}
-                  className="rounded-2xl border border-border bg-surface px-4 py-3.5 text-left text-[15px] leading-snug text-primary transition-colors hover:border-accent-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="glass-pill rounded-2xl border border-border px-4 py-3.5 text-left text-[15px] leading-snug text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {s}
                 </button>
@@ -154,7 +153,7 @@ export function DishariPage() {
                       {m.text}
                     </p>
                     {m.source && (
-                      <blockquote className="flex flex-col gap-2.5 rounded-2xl bg-muted p-4">
+                      <blockquote className="glass-pill flex flex-col gap-2.5 rounded-2xl border border-border p-4">
                         <p className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                           <span className="flex items-center gap-2 font-medium text-primary">
                             <FileText
@@ -200,24 +199,24 @@ export function DishariPage() {
         {/* The question box stays at the bottom of the screen while the thread scrolls */}
         <form
           onSubmit={ask}
-          className="sticky bottom-4 mt-auto flex items-center gap-2 rounded-full border border-border bg-surface p-1.5 pl-2 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.25)]"
+          className="glass-pill sticky bottom-4 mt-auto flex items-center gap-2 rounded-full border border-border p-1.5 pl-5 focus-within:border-accent-bg/60 focus-within:ring-2 focus-within:ring-accent-bg/20"
         >
-          <div className="min-w-0 flex-1">
-            <TextInput
-              label="Your question"
-              isLabelHidden
-              placeholder="Ask about rules, fees or deadlines"
-              value={question}
-              onChange={setQuestion}
-              width="100%"
-              controlStyle={{ border: 0, boxShadow: "none" }}
-            />
-          </div>
+          <label htmlFor="dishari-question" className="sr-only">
+            Your question
+          </label>
+          <input
+            id="dishari-question"
+            type="text"
+            placeholder="Ask about rules, fees or deadlines"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            className="min-w-0 flex-1 bg-transparent py-2 text-[15px] text-primary placeholder:text-secondary/80 focus:outline-none"
+          />
           <button
             type="submit"
             aria-label="Ask"
             disabled={!question.trim() || thinking}
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-bg text-on-accent transition-opacity disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_6px_16px_-6px_rgba(29,78,216,0.5)] transition-all hover:brightness-110 active:scale-95 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <ArrowUp className="size-4" strokeWidth={2.25} />
           </button>

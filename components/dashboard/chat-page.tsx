@@ -21,6 +21,7 @@ import {
 } from "@/components/dashboard/use-chats";
 import { students } from "@/components/dashboard/samples";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 import { api } from "@/lib/api";
@@ -48,6 +49,7 @@ function Conversation({
   onSent?: () => void;
 }) {
   const profile = useProfile();
+  const me = useMe();
   const [apiThread, setApiThread] = useState<Thread | null>(null);
   const [error, setError] = useState("");
   // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
@@ -269,20 +271,34 @@ function Conversation({
           {liveMode === "ws" ? "WebSocket live" : liveMode === "channel" ? "Realtime" : "Live"}
         </span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {thread.messages.length === 0 && (
           <Text type="supporting" color="secondary">No messages yet. Say hello to {p.name.split(" ")[0]}.</Text>
         )}
         {thread.messages.map((m) => (
-          <div key={m.id} className={m.mine ? "self-end" : "self-start"}>
-            <div
-              className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-snug ${
-                m.mine ? "bg-accent-bg text-on-accent" : "bg-wash text-primary"
-              }`}
-            >
-              {m.body}
+          <div
+            key={m.id}
+            className={`flex items-end gap-2 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
+          >
+            <Avatar
+              name={m.mine ? (me?.name ?? profile.name) : p.name}
+              src={m.mine ? avatarUrl(me) : photoOf(p.name)}
+              size="sm"
+            />
+            <div className="flex flex-col">
+              <div
+                className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-[14px] leading-snug ${
+                  m.mine
+                    ? "rounded-br-md bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(29,78,216,0.45)]"
+                    : "glass-pill rounded-bl-md border border-border text-primary"
+                }`}
+              >
+                {m.body}
+              </div>
+              <div className={`mt-0.5 text-[11px] text-secondary ${m.mine ? "pr-1 text-right" : "pl-1"}`}>
+                {clock(m.createdAt)}
+              </div>
             </div>
-            <div className={`mt-0.5 text-[11px] text-secondary ${m.mine ? "text-right" : ""}`}>{clock(m.createdAt)}</div>
           </div>
         ))}
         <div ref={end} />
@@ -324,7 +340,7 @@ export function ChatPage() {
         {!isDemo && signedOut ? (
           <Empty title="Sign in to see your messages" body="Your chats are saved to your account." />
         ) : (
-          <div className="flex h-[70vh] min-h-[28rem] overflow-hidden rounded-2xl border border-border bg-surface">
+          <div className="glass-card flex h-[70vh] min-h-[28rem] overflow-hidden rounded-[1.5rem] border border-border">
             <aside className={`${open ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-80 md:border-r`}>
               <div className="overflow-y-auto">
                 {chats === null && (

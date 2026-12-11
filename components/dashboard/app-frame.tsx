@@ -78,7 +78,7 @@ const COLORS: Record<string, string> = {
   market: "text-fuchsia-500",
   "lost-found": "text-yellow-500",
   jobs: "text-indigo-500",
-  plans: "text-cyan-500",
+  plans: "text-blue-500",
   tools: "text-emerald-500",
 };
 
@@ -415,11 +415,11 @@ export function AppFrame({
   );
 
   return (
-    <AppShell sideNav={sideNav} variant="wash">
+    <AppShell sideNav={sideNav} variant="wash" height="auto" className="universe-glass-shell">
       <ToastViewport />
       <RealtimeBridge enabled={isDemo ? Boolean(clientSession) : Boolean(clientSession || apiAuthed)} />
       {/* centred, so the space beside the content is the same on the side-panel side and on the far right */}
-      <div className="flex w-full justify-center">{children}</div>
+      <div className="relative z-10 flex w-full flex-1 justify-center">{children}</div>
     </AppShell>
   );
 }

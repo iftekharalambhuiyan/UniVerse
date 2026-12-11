@@ -4,6 +4,18 @@ import { isDemo } from "@/lib/auth";
 
 // Preferences are read from this browser's localStorage. With the API connected each change is also saved to the
 // account (and pulled back by pullSettings), so they follow the student to other devices.
+export type PetKind = "dog" | "fox" | "panda" | "duck" | "turtle" | "chicken" | "totoro";
+
+export const PET_OPTIONS: { id: PetKind; label: string; sprite: string; hint: string }[] = [
+  { id: "dog", label: "Dog", sprite: "/pets/dog-idle.gif", hint: "Akita pup" },
+  { id: "fox", label: "Fox", sprite: "/pets/fox-idle.gif", hint: "Red fox" },
+  { id: "panda", label: "Panda", sprite: "/pets/panda-idle.gif", hint: "Loves naps" },
+  { id: "duck", label: "Duck", sprite: "/pets/duck-idle.gif", hint: "Happy duck" },
+  { id: "turtle", label: "Turtle", sprite: "/pets/turtle-idle.gif", hint: "Slow & cozy" },
+  { id: "chicken", label: "Chicken", sprite: "/pets/chicken-idle.gif", hint: "Curious friend" },
+  { id: "totoro", label: "Totoro", sprite: "/pets/totoro-idle.gif", hint: "Forest spirit" },
+];
+
 export type Settings = {
   visibility: "department" | "university" | "everyone";
   inFindPeers: boolean;
@@ -13,6 +25,7 @@ export type Settings = {
   notify: Record<NotifyKey, boolean>;
   digest: "off" | "daily" | "weekly";
   theme: "system" | "light" | "dark";
+  pets: PetKind[];
 };
 export type NotifyKey = "notices" | "rides" | "teams" | "market" | "deadlines" | "messages" | "requests";
 
@@ -32,6 +45,7 @@ const defaultSettings: Settings = {
   },
   digest: "weekly",
   theme: "system",
+  pets: [],
 };
 
 const KEY = "universe:settings";
@@ -56,6 +70,9 @@ export function useSettings(): [Settings, (patch: Partial<Settings>) => void] {
         ...defaultSettings,
         ...saved,
         notify: { ...defaultSettings.notify, ...saved.notify },
+        pets: Array.isArray(saved.pets)
+          ? saved.pets.filter((id): id is PetKind => PET_OPTIONS.some((p) => p.id === id))
+          : [],
       };
     } catch {
       return defaultSettings;

@@ -28,16 +28,29 @@ function AppLink({
 /** Root Theme in the mode the student chose */
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const [{ theme }] = useSettings();
+  const deviceDark = useSyncExternalStore(
+    subscribeDevice,
+    () => matchMedia(DARK).matches,
+    () => true,
+  );
+  const resolved = theme === "system" ? (deviceDark ? "dark" : "light") : theme;
   // While hydrating, the saved choice isn't readable yet (the store reports System), and Theme then clears the
   // light/dark mark the inline script put on <html>, which flashes the device's dark mode. Put it back before paint.
   // This effect runs after Theme's own (children first), so it has the last word.
   useLayoutEffect(() => {
-    if (theme !== "system") return;
-    try {
-      const t = JSON.parse(localStorage.getItem("universe:settings") || "{}").theme;
-      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
-    } catch {}
-  }, [theme]);
+    const root = document.documentElement;
+    if (theme === "system") {
+      try {
+        const t = JSON.parse(localStorage.getItem("universe:settings") || "{}").theme;
+        if (t === "light" || t === "dark") {
+          root.setAttribute("data-theme", t);
+          root.setAttribute("data-resolved-theme", t);
+          return;
+        }
+      } catch {}
+    }
+    root.setAttribute("data-resolved-theme", resolved);
+  }, [theme, resolved]);
   return (
     <Theme theme={themes[defaultThemeSlug]} mode={theme}>
       <LinkProvider component={AppLink}>{children}</LinkProvider>

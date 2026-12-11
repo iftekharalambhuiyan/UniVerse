@@ -201,7 +201,7 @@ export function MarketplacePage() {
               {pages.page.map((p) => (
                 <div
                   key={p.id}
-                  className="group flex flex-col justify-between gap-3 rounded-[var(--radius-card,1rem)] border border-border bg-surface p-3 text-left transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-accent-bg/40"
+                  className="glass-card group flex flex-col justify-between gap-3 rounded-[1.35rem] border border-border p-3 text-left transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-accent-bg/40"
                 >
                   <button
                     type="button"

@@ -63,13 +63,14 @@ export function DeadlinesPage() {
   ).sort((a, b) => a.inDays - b.inDays);
   const loading = !isDemo && apiDeadlines.rows === null;
 
-  const upcomingCount = all.filter((d) => !doneIds.has(d.id)).length;
-  const doneCount = all.filter((d) => doneIds.has(d.id)).length;
+  const isPast = (d: DeadlineItem) => d.inDays < 0 || doneIds.has(d.id);
+  const upcomingCount = all.filter((d) => !isPast(d)).length;
+  const doneCount = all.filter((d) => isPast(d)).length;
 
   const filtered = all.filter((d) => {
-    const isDone = doneIds.has(d.id);
-    if (tab === "upcoming" && isDone) return false;
-    if (tab === "done" && !isDone) return false;
+    const past = isPast(d);
+    if (tab === "upcoming" && past) return false;
+    if (tab === "done" && !past) return false;
     if (cat !== "All" && d.category !== cat) return false;
     if (
       q.trim() &&
@@ -130,7 +131,7 @@ export function DeadlinesPage() {
           />
           <Tab
             value="done"
-            label="Completed"
+            label="Past"
             icon={<CheckCircle2 className="size-4" />}
             endContent={<Badge label={String(doneCount)} />}
           />
@@ -229,7 +230,7 @@ export function DeadlinesPage() {
           <Empty
             title={
               tab === "done"
-                ? "Nothing completed yet"
+                ? "No past deadlines yet"
                 : "No matching deadlines"
             }
             body={

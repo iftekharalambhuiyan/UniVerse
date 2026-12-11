@@ -3,7 +3,7 @@
 // The profile section of Settings when the API is connected: photo, basics, about, skills, links and CV.
 // Photo and CV upload as soon as they are chosen; everything else saves with "Save profile".
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { FileText, Upload, X } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, FileText, Upload, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -116,6 +116,13 @@ function Words({ label, hint, value, onChange, max, suggestions }: { label: stri
 
 const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
+function splitName(full: string): [string, string] {
+  const trimmed = full.trim();
+  const idx = trimmed.lastIndexOf(" ");
+  if (idx === -1) return [trimmed, ""];
+  return [trimmed.slice(0, idx).trim(), trimmed.slice(idx + 1).trim()];
+}
+
 export function ApiProfileForm() {
   const showToast = useToast();
   const demoBase = useProfile();
@@ -125,8 +132,17 @@ export function ApiProfileForm() {
   const [busy, setBusy] = useState(false);
   const [crop, setCrop] = useState<File | null>(null);
   const [pickedDemoAvatar, setPickedDemoAvatar] = useState<string | undefined>(undefined);
+  const [demoCvUrl, setDemoCvUrl] = useState<string | null>(null);
+  const [showCvPreview, setShowCvPreview] = useState(true);
+  const [nameParts, setNameParts] = useState<[string, string] | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const cvInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (demoCvUrl) URL.revokeObjectURL(demoCvUrl);
+    };
+  }, [demoCvUrl]);
 
   const demoExtraRaw = useSyncExternalStore(
     (cb) => {
@@ -184,6 +200,12 @@ export function ApiProfileForm() {
     (demoExtraRaw ? (JSON.parse(demoExtraRaw) as DemoExtra).demoAvatar : undefined);
   if (!me || !f) return <Text type="supporting" color="secondary">{error || "Loading your profile…"}</Text>;
 
+  const [firstName, lastName] = nameParts ?? splitName(f.name);
+  const setNamePart = (index: 0 | 1, value: string) => {
+    const next: [string, string] = index === 0 ? [value, lastName] : [firstName, value];
+    setNameParts(next);
+    setF({ ...f, name: [next[0].trim(), next[1].trim()].filter(Boolean).join(" ") });
+  };
   const p = f.profile;
   const setP = (patch: Extra) => setF({ ...f, profile: { ...p, ...patch } });
   const keys = ["headline", "bio", "hometown", "skills", "interests", "languages", "lookingFor", "github", "linkedin", "portfolio"] as const;
@@ -219,6 +241,9 @@ export function ApiProfileForm() {
         };
         reader.readAsDataURL(file);
       } else {
+        if (demoCvUrl) URL.revokeObjectURL(demoCvUrl);
+        setDemoCvUrl(URL.createObjectURL(file));
+        setShowCvPreview(true);
         const patch: Extra = { cvName: file.name, cvSize: file.size };
         writeDemoExtra({ ...readDemoExtra(), ...patch });
         setMe((m) => m && { ...m, profile: { ...m.profile, ...patch } });
@@ -237,6 +262,7 @@ export function ApiProfileForm() {
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error(data?.detail ?? "Upload failed. Try again.");
       takeServer(data);
+      if (kind === "cv") setShowCvPreview(true);
       showToast({ body: kind === "avatar" ? "Photo updated." : "CV uploaded." });
     } catch (e) {
       showToast({ body: (e as Error).message });
@@ -250,6 +276,10 @@ export function ApiProfileForm() {
         delete cur.demoAvatar;
         writeDemoExtra(cur);
       } else {
+        if (demoCvUrl) {
+          URL.revokeObjectURL(demoCvUrl);
+          setDemoCvUrl(null);
+        }
         delete cur.cvName;
         delete cur.cvSize;
         delete cur.cvPublic;
@@ -295,12 +325,14 @@ export function ApiProfileForm() {
         setMe(nextMe);
         setF(nextMe);
         saveProfile({ name: f.name, username: f.username, university: f.university, department: f.department, year: f.year });
+        setNameParts(null);
         showToast({ body: "Profile saved." });
         return;
       }
       const saved = await api<Me>("/me", { method: "PATCH", body: { name: f.name, department: f.department, year: f.year, profile: body } });
       setMe(saved);
       setF(saved);
+      setNameParts(null);
       saveProfile({ name: saved.name, username: saved.username, university: saved.university, department: saved.department, year: saved.year });
       showToast({ body: "Profile saved." });
     } catch (e) {
@@ -350,7 +382,8 @@ export function ApiProfileForm() {
 
       <Group title="Basics" description="Your name and where you study. Your university comes from your verified student email.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput label="Full name" value={f.name} onChange={(v) => setF({ ...f, name: v })} autoComplete="name" />
+          <TextInput label="First name" value={firstName} onChange={(v) => setNamePart(0, v)} autoComplete="given-name" />
+          <TextInput label="Last name" value={lastName} onChange={(v) => setNamePart(1, v)} autoComplete="family-name" />
           <TextInput label="Username" value={f.username} onChange={() => {}} isReadOnly description="Your username can't be changed." />
           <Selector label="Department" options={departments} hasSearch searchPlaceholder="Search departments" value={f.department || undefined} onChange={(v) => setF({ ...f, department: v ?? "" })} />
           <Selector label="Year of study" options={YEARS} value={f.year || undefined} onChange={(v) => setF({ ...f, year: v ?? "" })} />
@@ -391,19 +424,66 @@ export function ApiProfileForm() {
       </Group>
 
       <Group title="CV" description="Upload a PDF to keep it with your profile. Nobody can open it unless you share it below.">
-        {p.cvName ? (
-          <HStack gap={3} vAlign="center" wrap="wrap">
-            <FileText className="size-5 text-secondary" aria-hidden />
-            <VStack gap={0.5}>
-              <NextLink href={`${API}/files/${encodeURIComponent(me.username)}/cv?v=${p.cvV}`} className="text-[14px] font-medium text-accent hover:underline">
-                {p.cvName}
-              </NextLink>
-              <Text type="supporting" color="secondary">{kb(p.cvSize ?? 0)}</Text>
+        {p.cvName ? (() => {
+          const cvDownloadUrl = isDemo
+            ? demoCvUrl
+            : p.cvV
+              ? `${API}/files/${encodeURIComponent(me.username)}/cv?v=${p.cvV}`
+              : null;
+          const cvPreviewUrl = isDemo
+            ? demoCvUrl
+            : p.cvV
+              ? `${API}/files/${encodeURIComponent(me.username)}/cv?v=${p.cvV}&inline=1#view=FitH`
+              : null;
+          return (
+            <VStack gap={3}>
+              <HStack gap={3} vAlign="center" wrap="wrap">
+                <FileText className="size-5 text-secondary" aria-hidden />
+                <VStack gap={0.5}>
+                  {cvDownloadUrl ? (
+                    <NextLink href={cvDownloadUrl} target="_blank" rel="noopener noreferrer" className="text-[14px] font-medium text-accent hover:underline">
+                      {p.cvName}
+                    </NextLink>
+                  ) : (
+                    <span className="text-[14px] font-medium text-primary">{p.cvName}</span>
+                  )}
+                  <Text type="supporting" color="secondary">{kb(p.cvSize ?? 0)}</Text>
+                </VStack>
+                {cvPreviewUrl && (
+                  <Button
+                    label={showCvPreview ? "Hide preview" : "Preview"}
+                    variant="ghost"
+                    size="sm"
+                    icon={showCvPreview ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    onClick={() => setShowCvPreview((v) => !v)}
+                  />
+                )}
+                {cvPreviewUrl && (
+                  <NextLink
+                    href={cvPreviewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:bg-wash hover:text-primary"
+                  >
+                    <ExternalLink className="size-3.5" aria-hidden />
+                    Open
+                  </NextLink>
+                )}
+                <Button label="Replace" variant="secondary" size="sm" onClick={() => cvInput.current?.click()} />
+                <Button label="Remove" variant="ghost" size="sm" onClick={() => remove("cv")} />
+              </HStack>
+              {cvPreviewUrl && showCvPreview && (
+                <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-xs">
+                  <iframe
+                    src={cvPreviewUrl}
+                    title={`Preview of ${p.cvName}`}
+                    className="h-[460px] w-full bg-white"
+                  />
+                </div>
+              )}
             </VStack>
-            <Button label="Replace" variant="secondary" size="sm" onClick={() => cvInput.current?.click()} />
-            <Button label="Remove" variant="ghost" size="sm" onClick={() => remove("cv")} />
-          </HStack>
-        ) : (
+          );
+        })() : (
           <HStack gap={3} vAlign="center">
             <Button label="Upload CV" variant="secondary" icon={<Upload className="size-4" />} onClick={() => cvInput.current?.click()} />
             <Text type="supporting" color="secondary">PDF, up to 5 MB.</Text>
@@ -422,10 +502,10 @@ export function ApiProfileForm() {
       </Group>
 
       {changed && (
-        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-lg">
+        <div className="glass-popover sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3">
           <Text type="supporting" color="secondary">You have unsaved changes.</Text>
           <HStack gap={2}>
-            <Button label="Discard" variant="ghost" onClick={() => setF(me)} />
+            <Button label="Discard" variant="ghost" onClick={() => { setF(me); setNameParts(null); }} />
             <Button label="Save profile" variant="primary" onClick={save} isDisabled={busy} />
           </HStack>
         </div>
