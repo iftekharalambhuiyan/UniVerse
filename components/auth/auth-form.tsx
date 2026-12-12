@@ -727,7 +727,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                     />
                   )}
 
-                  <VStack gap={4} hAlign="stretch">
+                  <div className="mt-4 flex flex-col items-stretch gap-4">
                     {errors.form && (
                       <Banner status="error" title={errors.form} />
                     )}
@@ -822,7 +822,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                         Demo mode: no email is sent. Any 6 digits will work.
                       </Text>
                     )}
-                  </VStack>
+                  </div>
                 </VStack>
               </form>
             )}

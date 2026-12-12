@@ -700,7 +700,8 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 30%, transparent) transparent;
     background: var(--lg-canvas);
-    background-attachment: fixed;
+    background-attachment: scroll;
+    isolation: isolate;
     border-radius: 1.75rem;
     border: 1px solid var(--lg-main-border);
     box-shadow: var(--lg-main-shadow);
@@ -722,6 +723,7 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
   html[data-resolved-theme="dark"] .universe-glass-shell .astryx-app-shell-sidenav {
     position: relative;
     z-index: 20;
+    isolation: isolate;
     margin: 0;
     height: 100%;
     border-radius: 0;
@@ -785,7 +787,6 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
     border-radius: 1.35rem;
     box-shadow: var(--lg-shadow), var(--lg-specular);
     transition:
-      background 260ms var(--ease-out),
       box-shadow 260ms var(--ease-out),
       border-color 260ms var(--ease-out),
       transform 260ms var(--ease-out);
@@ -996,7 +997,6 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
     border-color: var(--lg-border);
     box-shadow: var(--lg-shadow), var(--lg-specular);
     transition:
-      background 260ms var(--ease-out),
       box-shadow 260ms var(--ease-out),
       border-color 260ms var(--ease-out),
       transform 260ms var(--ease-out);
