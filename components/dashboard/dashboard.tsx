@@ -22,7 +22,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading, Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -127,7 +126,7 @@ function Panel({
     <section id={id} aria-labelledby={`${id}-title`} className="h-full scroll-mt-6">
       <Card padding={4} width="100%" height="100%">
         <VStack gap={3}>
-          <HStack hAlign="between" vAlign="center" gap={3}>
+          <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
             <VStack gap={0.5}>
               {eyebrow && (
                 <Text type="supporting" color="secondary">
@@ -170,21 +169,21 @@ function Stat({
     >
       <Card padding={3} width="100%" height="100%">
         {/* Icon above the text while the tile is narrow (two to a row on a phone), beside it once there is room */}
-        <div className="flex flex-col items-start gap-2 @[200px]:flex-row @[200px]:gap-3">
+        <div className="flex min-w-0 flex-col items-start gap-2 @[200px]:flex-row @[200px]:gap-3">
           <span className="glass-icon-orb grid size-10 shrink-0 place-items-center rounded-full bg-accent-bg/12 text-accent">
             <Icon className="size-5" strokeWidth={1.75} />
           </span>
-          <VStack gap={0.5}>
-            <Text type="supporting" color="secondary">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 break-words">
+            <Text type="supporting" color="secondary" className="break-words">
               {label}
             </Text>
-            <span className="text-[20px] font-semibold leading-tight tracking-[-0.01em] text-primary">
+            <span className="break-words text-[18px] font-semibold leading-tight tracking-[-0.01em] text-primary sm:text-[20px]">
               {value}
             </span>
-            <Text type="supporting" color="secondary" className="line-clamp-2 min-h-[2lh]">
+            <Text type="supporting" color="secondary" className="break-words">
               {detail}
             </Text>
-          </VStack>
+          </div>
         </div>
       </Card>
     </a>
@@ -316,7 +315,7 @@ export function Dashboard() {
               {today}
             </Text>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
+              <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[28px] lg:text-[32px]">
                 {hello}, {firstName}
               </h1>
               <div className="flex items-center gap-2.5">
@@ -369,9 +368,9 @@ export function Dashboard() {
             <a
               href="/chat"
               aria-label={`Messages${unreadChats ? ` (${unreadChats} unread)` : ""}`}
-              className="glass-pill relative grid size-12 place-items-center rounded-full border border-sky-500/35 bg-sky-500/12 text-sky-600 shadow-xs transition-colors hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-sky-400"
+              className="glass-pill relative grid size-10 place-items-center rounded-full border border-sky-500/35 bg-sky-500/12 text-sky-600 shadow-xs transition-colors hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-sky-400"
             >
-              <MessageCircle className="size-6" aria-hidden />
+              <MessageCircle className="size-5 sm:size-6" aria-hidden />
               {unreadChats > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
                   {unreadChats}
@@ -388,9 +387,9 @@ export function Dashboard() {
                 onClick={() =>
                   setMenu((m) => (m === "requests" ? null : "requests"))
                 }
-                className="glass-pill relative grid size-12 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-violet-400"
+                className="glass-pill relative grid size-10 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-violet-400"
               >
-                <UserPlus className="size-6" aria-hidden />
+                <UserPlus className="size-5 sm:size-6" aria-hidden />
                 {reqCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
                     {reqCount}
@@ -481,9 +480,9 @@ export function Dashboard() {
                     m === "notifications" ? null : "notifications",
                   )
                 }
-                className="glass-pill relative grid size-12 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-amber-400"
+                className="glass-pill relative grid size-10 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-amber-400"
               >
-                <Bell className="size-6" aria-hidden />
+                <Bell className="size-5 sm:size-6" aria-hidden />
                 {unread > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
                     {unread}
@@ -544,8 +543,8 @@ export function Dashboard() {
           </div>
         </header>
 
-        {/* Headline numbers */}
-        <Grid columns={{ minWidth: 150, max: 4 }} gap={4}>
+        {/* Headline numbers: balanced 2x2 on phones/tablets, 4 across on desktop */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Stat
             icon={Users}
             label="Total connections"
@@ -574,9 +573,9 @@ export function Dashboard() {
             detail={homeDeadlines[0]?.title ?? "No upcoming deadlines"}
             href="/deadlines"
           />
-        </Grid>
+        </div>
 
-        <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel
             id="space"
             eyebrow="Campus & clubs"
@@ -664,7 +663,7 @@ export function Dashboard() {
                   label={<Text type="body">{g.route}</Text>}
                   description={`${g.when} · ${g.seats} · with ${g.members.slice(0, 3).join(", ")}`}
                   endContent={
-                    <span className="flex -space-x-2">
+                    <span className="hidden -space-x-2 sm:flex">
                       {g.members.slice(0, 4).map((m) => (
                         <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
                       ))}

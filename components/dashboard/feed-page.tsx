@@ -295,7 +295,7 @@ export function FeedPage() {
         onClick={backToTopAndRefresh}
         aria-label="Back to top and refresh feed"
         title="Back to top & refresh feed"
-        className="fixed right-20 top-1/2 z-40 -translate-y-1/2 p-2 text-accent drop-shadow-[0_4px_12px_rgba(37,99,235,0.28)] transition-all hover:-translate-y-[54%] hover:brightness-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent xl:right-28"
+        className="fixed bottom-4 right-3 z-40 p-2 text-accent drop-shadow-[0_4px_12px_rgba(37,99,235,0.28)] transition-all hover:-translate-y-0.5 hover:brightness-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent sm:bottom-auto sm:right-6 sm:top-1/2 sm:-translate-y-1/2 sm:hover:-translate-y-[54%] xl:right-28"
       >
         {loading ? (
           <RefreshCw className="size-5 animate-spin text-accent" aria-hidden />
@@ -499,7 +499,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
 
       {/* Selected attachment chips */}
       {(feeling || location.trim() || linkUrl.trim()) && (
-        <div className="mt-2 flex flex-wrap gap-2 pl-16">
+        <div className="mt-2 flex flex-wrap gap-2 sm:pl-16">
           {feeling && (
             <button
               type="button"
@@ -537,7 +537,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
 
       {/* Expandable option panel */}
       {activeTool === "feeling" && (
-        <div className="mt-3 flex flex-wrap gap-2 pl-16">
+        <div className="mt-3 flex flex-wrap gap-2 sm:pl-16">
           {FEELINGS.map((item) => (
             <button
               key={item}
@@ -559,7 +559,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
       )}
 
       {activeTool === "location" && (
-        <div className="mt-3 pl-16">
+        <div className="mt-3 sm:pl-16">
           <TextInput
             label="Campus location"
             isLabelHidden
@@ -574,7 +574,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
       )}
 
       {activeTool === "link" && (
-        <div className="mt-3 pl-16">
+        <div className="mt-3 sm:pl-16">
           <TextInput
             label="Attach a link"
             isLabelHidden
@@ -590,7 +590,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
       )}
 
       {activeTool === "poll" && (
-        <div className="mt-3 flex flex-col gap-2 pl-16">
+        <div className="mt-3 flex flex-col gap-2 sm:pl-16">
           {pollOptions.map((opt, idx) => (
             <div key={idx} className="flex items-center gap-2">
               <div className="flex-1">
@@ -640,7 +640,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
       )}
 
       {urls.length > 0 && (
-        <div className="mt-3 grid grid-cols-4 gap-2 pl-16">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:pl-16">
           {urls.map((u, i) => (
             <div key={u} className="relative aspect-square overflow-hidden rounded-2xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -657,7 +657,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
           ))}
         </div>
       )}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 pl-16">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3 sm:pl-16">
         <div className="flex flex-wrap items-center gap-1">
           <Button label="Photo" size="sm" variant="ghost" icon={<ImagePlus className="size-4 text-emerald-500" />} onClick={() => pick.current?.click()} isDisabled={files.length >= MAX_IMAGES} />
           <Button label="Feeling" size="sm" variant="ghost" icon={<Smile className="size-4 text-amber-500" />} onClick={() => toggleTool("feeling")} />

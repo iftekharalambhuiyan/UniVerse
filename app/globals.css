@@ -706,13 +706,15 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
     box-shadow: var(--lg-main-shadow);
   }
 
-  /* Symmetric margins on mobile/tablet where the sidebar collapses into a drawer */
+  /* Symmetric margins and natural scrolling on mobile/tablet below the drawer top bar */
   @media (max-width: 1023px) {
     html[data-resolved-theme="light"] .universe-glass-shell [role="main"],
     html[data-resolved-theme="dark"] .universe-glass-shell [role="main"] {
       margin: 8px;
-      height: calc(100svh - 16px);
-      border-radius: 1.35rem;
+      height: auto;
+      min-height: calc(100dvh - 5rem);
+      overflow-y: visible;
+      border-radius: 1.25rem;
     }
   }
 
@@ -904,6 +906,18 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
   html[data-resolved-theme="light"] .universe-glass-shell .astryx-list-item + .astryx-list-item,
   html[data-resolved-theme="dark"] .universe-glass-shell .astryx-list-item + .astryx-list-item {
     border-top-color: var(--lg-divider);
+  }
+
+  /* Ensure dashboard cards never clip wrapped text on narrow mobile screens */
+  @media (max-width: 639px) {
+    html[data-resolved-theme="light"] .universe-glass-shell .astryx-list-item,
+    html[data-resolved-theme="dark"] .universe-glass-shell .astryx-list-item {
+      flex-wrap: wrap;
+    }
+    html[data-resolved-theme="light"] .universe-glass-shell .astryx-card,
+    html[data-resolved-theme="dark"] .universe-glass-shell .astryx-card {
+      overflow-wrap: anywhere;
+    }
   }
 
   /* Glass modal dialogs */

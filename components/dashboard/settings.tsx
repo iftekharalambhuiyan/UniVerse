@@ -233,6 +233,8 @@ function ConnectionsTab() {
   const showToast = useToast();
   const people = usePeople();
   const [q, setQ] = useState("");
+  const [confirmRemove, setConfirmRemove] = useState<{ username: string; name: string; university?: string; department?: string; photo?: string | null } | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [filter, setFilter] = useState<"all" | "close">("all");
   const [closeList, setCloseList] = useStored<string[]>("close-connections", []);
   const all = people?.connections ?? [];
@@ -338,13 +340,15 @@ function ConnectionsTab() {
                       size="sm"
                       variant="ghost"
                       icon={<UserMinus className="size-3.5" />}
-                      onClick={async () => {
-                        await removeConnection(p.username);
-                        setCloseList((l) => l.filter((u) => u !== p.username));
-                        showToast({
-                          body: `Removed ${p.name.split(" ")[0]} from your connections.`,
-                        });
-                      }}
+                      onClick={() =>
+                        setConfirmRemove({
+                          username: p.username,
+                          name: p.name,
+                          university: p.university,
+                          department: p.department,
+                          photo: p.photo,
+                        })
+                      }
                     />
                   </HStack>
                 </div>
@@ -353,6 +357,67 @@ function ConnectionsTab() {
           </div>
         )}
       </VStack>
+      {confirmRemove && (
+        <Dialog
+          isOpen
+          onOpenChange={(open) => {
+            if (!open && !removing) setConfirmRemove(null);
+          }}
+          width={420}
+        >
+          <DialogHeader
+            title="Remove connection?"
+            onOpenChange={() => {
+              if (!removing) setConfirmRemove(null);
+            }}
+          />
+          <VStack gap={4}>
+            <HStack gap={3} vAlign="center">
+              <Avatar name={confirmRemove.name} src={confirmRemove.photo ?? undefined} size="md" />
+              <div className="min-w-0">
+                <div className="truncate text-[15px] font-semibold text-primary">
+                  {confirmRemove.name}
+                </div>
+                {(confirmRemove.university || confirmRemove.department) && (
+                  <div className="truncate text-[13px] text-secondary">
+                    {[confirmRemove.university, confirmRemove.department].filter(Boolean).join(" · ")}
+                  </div>
+                )}
+              </div>
+            </HStack>
+            <Text type="body" color="secondary">
+              Are you sure you want to remove{" "}
+              <strong className="text-primary">{confirmRemove.name}</strong> from your connections?
+            </Text>
+            <HStack gap={2} hAlign="end">
+              <Button
+                label="Cancel"
+                variant="ghost"
+                isDisabled={removing}
+                onClick={() => setConfirmRemove(null)}
+              />
+              <Button
+                label={removing ? "Removing…" : "Remove connection"}
+                variant="destructive"
+                isDisabled={removing}
+                onClick={async () => {
+                  setRemoving(true);
+                  try {
+                    await removeConnection(confirmRemove.username);
+                    setCloseList((l) => l.filter((u) => u !== confirmRemove.username));
+                    showToast({
+                      body: `Removed ${confirmRemove.name.split(" ")[0]} from your connections.`,
+                    });
+                    setConfirmRemove(null);
+                  } finally {
+                    setRemoving(false);
+                  }
+                }}
+              />
+            </HStack>
+          </VStack>
+        </Dialog>
+      )}
     </SettingsCard>
   );
 }
