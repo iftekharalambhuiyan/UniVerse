@@ -509,25 +509,77 @@ export function Dashboard() {
                     <ul className="flex flex-col divide-y divide-border">
                       {notifications.map((n) => {
                         const isRead = Boolean(n.readAt);
+                        const inviteMatch = n.kind === "group_invite" ? n.href.match(/invite=([^&]+)/) : null;
+                        const inviteGroupId = inviteMatch?.[1] ?? null;
                         return (
                           <li key={n.id} className="py-2.5 first:pt-0 last:pb-0">
-                            <a
-                              href={n.href}
-                              onClick={() => {
-                                void markRead(n.id);
-                                setMenu(null);
-                              }}
-                              className="-m-1 flex flex-col gap-0.5 rounded-lg p-1 transition-colors hover:bg-wash"
-                            >
-                              <span
-                                className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                            {inviteGroupId ? (
+                              <div className="flex flex-col gap-2">
+                                <div className="flex flex-col gap-0.5">
+                                  <span
+                                    className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                                  >
+                                    {n.title}
+                                  </span>
+                                  <span className="text-[12px] text-secondary">
+                                    {formatRelativeTime(n.createdAt)}
+                                  </span>
+                                </div>
+                                {!isRead && (
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      label="Accept"
+                                      size="sm"
+                                      variant="primary"
+                                      onClick={() => {
+                                        if (!isDemo) {
+                                          void api(`/chats/groups/${encodeURIComponent(inviteGroupId)}/respond`, {
+                                            method: "POST",
+                                            body: { action: "accept" },
+                                          }).then(() => void markRead(n.id));
+                                        } else {
+                                          void markRead(n.id);
+                                        }
+                                        setMenu(null);
+                                      }}
+                                    />
+                                    <Button
+                                      label="Decline"
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        if (!isDemo) {
+                                          void api(`/chats/groups/${encodeURIComponent(inviteGroupId)}/respond`, {
+                                            method: "POST",
+                                            body: { action: "decline" },
+                                          }).then(() => void markRead(n.id));
+                                        } else {
+                                          void markRead(n.id);
+                                        }
+                                      }}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <a
+                                href={n.href}
+                                onClick={() => {
+                                  void markRead(n.id);
+                                  setMenu(null);
+                                }}
+                                className="-m-1 flex flex-col gap-0.5 rounded-lg p-1 transition-colors hover:bg-wash"
                               >
-                                {n.title}
-                              </span>
-                              <span className="text-[12px] text-secondary">
-                                {formatRelativeTime(n.createdAt)}
-                              </span>
-                            </a>
+                                <span
+                                  className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                                >
+                                  {n.title}
+                                </span>
+                                <span className="text-[12px] text-secondary">
+                                  {formatRelativeTime(n.createdAt)}
+                                </span>
+                              </a>
+                            )}
                           </li>
                         );
                       })}

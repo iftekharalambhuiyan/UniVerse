@@ -17,6 +17,7 @@
     "@astryxdesign/cli": "^0.7.18",
     "@astryxdesign/core": "^0.7.18",
     "@astryxdesign/theme-neutral": "^0.7.18",
+    "@imgly/background-removal": "^1.7.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@stylexjs/stylex": "^0.19.2",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
-import { Download, FileText, Printer, Upload } from "lucide-react";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { Download, Eye, FileText, Printer, Upload } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -72,6 +72,18 @@ export function WordToPdfTool() {
   const [fontSize, setFontSize] = useState("11 pt");
   const [busy, setBusy] = useState(false);
   const [unicodeWarning, setUnicodeWarning] = useState(false);
+  const [preview, setPreview] = useState<{
+    url: string;
+    fileName: string;
+    pageCount: number;
+    size: number;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (preview?.url) URL.revokeObjectURL(preview.url);
+    };
+  }, [preview?.url]);
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -113,7 +125,7 @@ export function WordToPdfTool() {
     }
   };
 
-  const downloadPdf = async () => {
+  const buildPdf = async (download: boolean) => {
     setBusy(true);
     try {
       const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
@@ -189,13 +201,21 @@ export function WordToPdfTool() {
       setUnicodeWarning(anyStripped);
       const bytes = await pdfDoc.save();
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+      const fileName = `${(title.trim() || "document").replace(/[^\w.-]+/g, "_")}.pdf`;
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(title.trim() || "document").replace(/[^\w.-]+/g, "_")}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast({ body: "PDF generated and downloaded." });
+      setPreview((prev) => {
+        if (prev?.url) URL.revokeObjectURL(prev.url);
+        return { url, fileName, pageCount: pdfDoc.getPageCount(), size: bytes.byteLength };
+      });
+      if (download) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        showToast({ body: "PDF generated and downloaded." });
+      } else {
+        showToast({ body: `Preview ready (${pdfDoc.getPageCount()} pages).` });
+      }
     } catch (err) {
       showToast({
         body: err instanceof Error ? err.message : "Failed to generate PDF.",
@@ -203,6 +223,14 @@ export function WordToPdfTool() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const downloadPreview = () => {
+    if (!preview) return;
+    const a = document.createElement("a");
+    a.href = preview.url;
+    a.download = preview.fileName;
+    a.click();
   };
 
   const printAsPdf = () => {
@@ -235,7 +263,8 @@ export function WordToPdfTool() {
   const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] lg:items-start">
+    <VStack gap={6}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-5 text-center transition-colors hover:border-accent">
@@ -302,12 +331,20 @@ export function WordToPdfTool() {
 
           <VStack gap={2}>
             <Button
+              label={busy ? "Converting…" : "Preview PDF"}
+              variant="secondary"
+              width="100%"
+              isDisabled={busy || (!title.trim() && !content.trim())}
+              icon={<Eye className="size-4" aria-hidden />}
+              onClick={() => void buildPdf(false)}
+            />
+            <Button
               label={busy ? "Converting…" : "Download PDF"}
               variant="primary"
               width="100%"
               isDisabled={busy || (!title.trim() && !content.trim())}
               icon={<Download className="size-4" aria-hidden />}
-              onClick={downloadPdf}
+              onClick={() => void buildPdf(true)}
             />
             <Button
               label="Print / Save as PDF"
@@ -327,6 +364,35 @@ export function WordToPdfTool() {
           </div>
         </VStack>
       </Card>
-    </div>
+      </div>
+
+      {preview && (
+        <Card padding={5} width="100%">
+          <VStack gap={3}>
+            <HStack hAlign="between" vAlign="center">
+              <HStack gap={2} vAlign="center">
+                <h2 className="text-[17px] font-semibold text-primary">PDF Result Preview</h2>
+                <Badge
+                  label={`${preview.pageCount} ${preview.pageCount === 1 ? "page" : "pages"} · ${(preview.size / 1024).toFixed(1)} KB`}
+                  variant="blue"
+                />
+              </HStack>
+              <Button
+                label="Download"
+                variant="primary"
+                size="sm"
+                icon={<Download className="size-4" aria-hidden />}
+                onClick={downloadPreview}
+              />
+            </HStack>
+            <iframe
+              src={preview.url}
+              title={preview.fileName}
+              className="h-[460px] w-full rounded-xl border border-border bg-white"
+            />
+          </VStack>
+        </Card>
+      )}
+    </VStack>
   );
 }

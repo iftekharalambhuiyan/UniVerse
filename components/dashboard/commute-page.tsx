@@ -161,7 +161,7 @@ function JoinAction({
 export function CommutePage() {
   const profile = useProfile();
   const userGender = useMe()?.profile.gender;
-  const [tab, setTab] = useState<"groups" | "rides" | "my-groups" | "history">("groups");
+  const [tab, setTab] = useState<"groups" | "rides" | "my-groups" | "history">("my-groups");
   const [q, setQ] = useState("");
   const [who, setWho] = useState<(typeof WHO)[number]>("Everyone");
   const [askedLocal] = useStored<string[]>("commute-asked", []);
@@ -251,23 +251,23 @@ export function CommutePage() {
           hasDivider
         >
           <Tab
-            value="groups"
-            label="Groups looking for members"
-            endContent={<Badge label={String(groups.length)} />}
-          />
-          <Tab
-            value="rides"
-            label="Leaving soon"
-            endContent={<Badge label={String(rides.length)} />}
-          />
-          <Tab
             value="my-groups"
             label="My Groups"
             endContent={<Badge label={String(myGroups.length)} />}
           />
           <Tab
+            value="groups"
+            label="Looking For Members"
+            endContent={<Badge label={String(groups.length)} />}
+          />
+          <Tab
+            value="rides"
+            label="One-Off Rides"
+            endContent={<Badge label={String(rides.length)} />}
+          />
+          <Tab
             value="history"
-            label="History"
+            label="Commute History"
             endContent={<Badge label={String(historyRides.length)} />}
           />
         </TabList>
@@ -302,13 +302,23 @@ export function CommutePage() {
                             <Badge label="Your post" variant="blue" />
                           )}
                           {g.gender !== "Anyone" && (
-                            <Badge label={g.gender} variant="purple" />
+                            <Badge label={g.gender} variant="blue" />
                           )}
                         </HStack>
                       </HStack>
                       <Text type="body" color="secondary">
                         {g.note}
                       </Text>
+                      <button
+                        type="button"
+                        onClick={() => setPerson(creatorOf(g))}
+                        className="inline-flex w-fit items-center gap-2 rounded-full pr-2 text-left text-[13px] text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <Avatar name={creatorOf(g)} src={photoOf(creatorOf(g))} size="sm" />
+                        <span>
+                          Created by <span className="font-medium text-primary hover:underline">{creatorOf(g)}</span>
+                        </span>
+                      </button>
                       <HStack
                         hAlign="between"
                         vAlign="center"

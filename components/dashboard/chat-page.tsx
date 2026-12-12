@@ -4,7 +4,7 @@
 import { photoOf } from "@/lib/people";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Plus, Send, Users } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
@@ -22,6 +22,7 @@ import {
 import { students } from "@/components/dashboard/samples";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { avatarUrl, useMe } from "@/components/dashboard/use-me";
+import { CreateGroupDialog, GroupConversation, useChatGroups } from "@/components/dashboard/chat-groups-ui";
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 import { api } from "@/lib/api";
@@ -319,11 +320,21 @@ export function ChatPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { chats, signedOut } = useChats();
+  const { groups, invites, refresh: refreshGroups, respondInvite } = useChatGroups();
+  const [groupOpen, setGroupOpen] = useState(false);
   const open = searchParams.get("with");
+  const openGroupId = searchParams.get("group");
   const about = searchParams.get("about") ?? "";
+  const activeGroup = openGroupId ? groups.find((g) => g.id === openGroupId) : undefined;
   const choose = useCallback(
     (u: string) => {
       router.replace(`/chat?with=${encodeURIComponent(u)}`);
+    },
+    [router],
+  );
+  const chooseGroup = useCallback(
+    (gid: string) => {
+      router.replace(`/chat?group=${encodeURIComponent(gid)}`);
     },
     [router],
   );
@@ -334,23 +345,100 @@ export function ChatPage() {
     );
   }, []);
 
+  const hasSelection = Boolean(open || activeGroup);
+
   return (
     <AppFrame selected="chat">
       <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">Messages</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">Messages</h1>
+          {!(!isDemo && signedOut) && (
+            <Button
+              label="New group"
+              variant="primary"
+              size="sm"
+              icon={<Plus className="size-4" aria-hidden />}
+              onClick={() => setGroupOpen(true)}
+            />
+          )}
+        </div>
         {!isDemo && signedOut ? (
           <Empty title="Sign in to see your messages" body="Your chats are saved to your account." />
         ) : (
           <div className="glass-card flex h-[70vh] min-h-[28rem] overflow-hidden rounded-[1.5rem] border border-border">
-            <aside className={`${open ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-80 md:border-r`}>
+            <aside className={`${hasSelection ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-80 md:border-r`}>
               <div className="overflow-y-auto">
+                {invites.length > 0 && (
+                  <div className="border-b border-border p-3">
+                    <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
+                      Group invites ({invites.length})
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      {invites.map((inv) => (
+                        <div key={inv.groupId} className="glass-pill flex flex-col gap-2 rounded-xl border border-border p-2.5">
+                          <div className="min-w-0">
+                            <div className="truncate text-[13px] font-semibold text-primary">{inv.groupName}</div>
+                            <div className="truncate text-[11px] text-secondary">
+                              Invited by {inv.invitedByName || inv.invitedByUsername || "a student"}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              label="Accept"
+                              size="sm"
+                              variant="primary"
+                              onClick={() => void respondInvite(inv.groupId, "accept").then(() => chooseGroup(inv.groupId))}
+                            />
+                            <Button
+                              label="Decline"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void respondInvite(inv.groupId, "decline")}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {groups.length > 0 && (
+                  <div className="border-b border-border">
+                    <div className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-secondary">
+                      Groups
+                    </div>
+                    {groups.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => chooseGroup(g.id)}
+                        aria-current={openGroupId === g.id}
+                        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-wash ${openGroupId === g.id ? "bg-wash" : ""}`}
+                      >
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-bg/15 text-accent">
+                          <Users className="size-4" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span className="truncate text-[13px] font-semibold text-primary">{g.name}</span>
+                            <span className="shrink-0 text-[11px] text-secondary">{g.lastAt ? clock(g.lastAt) : `${g.memberCount}`}</span>
+                          </span>
+                          <span className="truncate text-[12px] text-secondary">
+                            {g.lastBody ? `${g.lastSender ? `${g.lastSender.split(" ")[0]}: ` : ""}${g.lastBody}` : `${g.memberCount} ${g.memberCount === 1 ? "member" : "members"}`}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 {chats === null && (
                   <div className="p-4">
                     <PageLoader variant="rows" label="Loading chats…" count={4} />
                   </div>
                 )}
-                {chats?.length === 0 && (
-                  <div className="p-4"><Text type="supporting" color="secondary">No chats yet. Open Find Peers and press Message on a student.</Text></div>
+                {chats?.length === 0 && groups.length === 0 && invites.length === 0 && (
+                  <div className="p-4"><Text type="supporting" color="secondary">No chats yet. Open Find Peers and press Message on a student, or create a group.</Text></div>
                 )}
                 {chats?.map((c) => (
                   <button
@@ -377,8 +465,15 @@ export function ChatPage() {
                 ))}
               </div>
             </aside>
-            <section className={`${open ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
-              {open ? (
+            <section className={`${hasSelection ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
+              {activeGroup ? (
+                <GroupConversation
+                  key={activeGroup.id}
+                  group={activeGroup}
+                  onSent={() => void refreshGroups()}
+                  onBack={() => router.replace("/chat")}
+                />
+              ) : open ? (
                 <Conversation
                   key={open}
                   username={open}
@@ -387,12 +482,20 @@ export function ChatPage() {
                   onBack={() => router.replace("/chat")}
                 />
               ) : (
-                <div className="grid flex-1 place-items-center p-6"><Text type="supporting" color="secondary">Choose a chat to read it.</Text></div>
+                <div className="grid flex-1 place-items-center p-6"><Text type="supporting" color="secondary">Choose a chat or group to read it.</Text></div>
               )}
             </section>
           </div>
         )}
       </div>
+      <CreateGroupDialog
+        isOpen={groupOpen}
+        onClose={() => setGroupOpen(false)}
+        onCreated={(id) => {
+          void refreshGroups();
+          chooseGroup(id);
+        }}
+      />
     </AppFrame>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
-import { ArrowDown, ArrowUp, Download, Files, Trash2, Upload } from "lucide-react";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { ArrowDown, ArrowUp, Download, Eye, Files, Trash2, Upload } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -29,6 +29,18 @@ export function PdfMergerTool() {
   const [files, setFiles] = useState<PdfEntry[]>([]);
   const [outputName, setOutputName] = useState("merged-document");
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<{
+    url: string;
+    fileName: string;
+    pageCount: number;
+    size: number;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (preview?.url) URL.revokeObjectURL(preview.url);
+    };
+  }, [preview?.url]);
 
   const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? []);
@@ -70,7 +82,7 @@ export function PdfMergerTool() {
     });
   };
 
-  const mergeAndDownload = async () => {
+  const buildMerged = async (download: boolean) => {
     if (!files.length) return;
     setBusy(true);
     try {
@@ -83,13 +95,21 @@ export function PdfMergerTool() {
       }
       const out = await merged.save({ useObjectStreams: true });
       const blob = new Blob([new Uint8Array(out)], { type: "application/pdf" });
+      const fileName = `${(outputName.trim() || "merged-document").replace(/\.pdf$/i, "")}.pdf`;
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${(outputName.trim() || "merged-document").replace(/\.pdf$/i, "")}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast({ body: `Merged ${merged.getPageCount()} pages into one PDF.` });
+      setPreview((prev) => {
+        if (prev?.url) URL.revokeObjectURL(prev.url);
+        return { url, fileName, pageCount: merged.getPageCount(), size: out.byteLength };
+      });
+      if (download) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        a.click();
+        showToast({ body: `Merged ${merged.getPageCount()} pages into one PDF.` });
+      } else {
+        showToast({ body: `Preview ready (${merged.getPageCount()} pages).` });
+      }
     } catch (err) {
       showToast({
         body: err instanceof Error ? err.message : "Could not merge those PDF files.",
@@ -99,10 +119,19 @@ export function PdfMergerTool() {
     }
   };
 
+  const downloadPreview = () => {
+    if (!preview) return;
+    const a = document.createElement("a");
+    a.href = preview.url;
+    a.download = preview.fileName;
+    a.click();
+  };
+
   const totalPages = files.reduce((sum, f) => sum + f.pageCount, 0);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
+    <VStack gap={6}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
@@ -185,14 +214,24 @@ export function PdfMergerTool() {
             onChange={setOutputName}
           />
 
-          <Button
-            label={busy ? "Merging…" : "Merge & Download PDF"}
-            variant="primary"
-            width="100%"
-            isDisabled={busy || files.length < 2}
-            icon={<Download className="size-4" aria-hidden />}
-            onClick={mergeAndDownload}
-          />
+          <VStack gap={2}>
+            <Button
+              label={busy ? "Merging…" : "Preview Merged PDF"}
+              variant="secondary"
+              width="100%"
+              isDisabled={busy || files.length < 2}
+              icon={<Eye className="size-4" aria-hidden />}
+              onClick={() => void buildMerged(false)}
+            />
+            <Button
+              label={busy ? "Merging…" : "Merge & Download PDF"}
+              variant="primary"
+              width="100%"
+              isDisabled={busy || files.length < 2}
+              icon={<Download className="size-4" aria-hidden />}
+              onClick={() => void buildMerged(true)}
+            />
+          </VStack>
 
           <div className="flex items-start gap-2 rounded-xl border border-border/80 p-3.5 text-[13px] text-secondary">
             <Files className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
@@ -200,7 +239,36 @@ export function PdfMergerTool() {
           </div>
         </VStack>
       </Card>
-    </div>
+      </div>
+
+      {preview && (
+        <Card padding={5} width="100%">
+          <VStack gap={3}>
+            <HStack hAlign="between" vAlign="center">
+              <HStack gap={2} vAlign="center">
+                <h2 className="text-[17px] font-semibold text-primary">Merged PDF Preview</h2>
+                <Badge
+                  label={`${preview.pageCount} ${preview.pageCount === 1 ? "page" : "pages"} · ${formatBytes(preview.size)}`}
+                  variant="blue"
+                />
+              </HStack>
+              <Button
+                label="Download"
+                variant="primary"
+                size="sm"
+                icon={<Download className="size-4" aria-hidden />}
+                onClick={downloadPreview}
+              />
+            </HStack>
+            <iframe
+              src={preview.url}
+              title={preview.fileName}
+              className="h-[460px] w-full rounded-xl border border-border bg-white"
+            />
+          </VStack>
+        </Card>
+      )}
+    </VStack>
   );
 }
 

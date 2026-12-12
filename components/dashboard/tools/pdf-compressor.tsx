@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Download, FileArchive, Upload } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -15,6 +15,7 @@ type CompressedResult = {
   outputBytes: number;
   pageCount: number;
   blob: Blob;
+  url: string;
 };
 
 function formatBytes(bytes: number) {
@@ -29,6 +30,12 @@ export function PdfCompressorTool() {
   const [useObjectStreams, setUseObjectStreams] = useState(true);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CompressedResult | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (result?.url) URL.revokeObjectURL(result.url);
+    };
+  }, [result?.url]);
 
   const processPdf = async (file: File) => {
     setBusy(true);
@@ -53,12 +60,17 @@ export function PdfCompressorTool() {
       });
 
       const blob = new Blob([new Uint8Array(out)], { type: "application/pdf" });
-      setResult({
-        fileName: file.name.replace(/\.pdf$/i, "") + "-compressed.pdf",
-        originalBytes: raw.byteLength,
-        outputBytes: out.byteLength,
-        pageCount: doc.getPageCount(),
-        blob,
+      const url = URL.createObjectURL(blob);
+      setResult((prev) => {
+        if (prev?.url) URL.revokeObjectURL(prev.url);
+        return {
+          fileName: file.name.replace(/\.pdf$/i, "") + "-compressed.pdf",
+          originalBytes: raw.byteLength,
+          outputBytes: out.byteLength,
+          pageCount: doc.getPageCount(),
+          blob,
+          url,
+        };
       });
       showToast({ body: `Processed ${file.name} (${doc.getPageCount()} pages).` });
     } catch (err) {
@@ -78,12 +90,10 @@ export function PdfCompressorTool() {
 
   const downloadOutput = () => {
     if (!result) return;
-    const url = URL.createObjectURL(result.blob);
     const a = document.createElement("a");
-    a.href = url;
+    a.href = result.url;
     a.download = result.fileName;
     a.click();
-    URL.revokeObjectURL(url);
   };
 
   const savedPercent =
@@ -92,7 +102,8 @@ export function PdfCompressorTool() {
       : 0;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
+    <VStack gap={6}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-8 text-center transition-colors hover:border-accent">
@@ -188,6 +199,35 @@ export function PdfCompressorTool() {
           )}
         </VStack>
       </Card>
-    </div>
+      </div>
+
+      {result && (
+        <Card padding={5} width="100%">
+          <VStack gap={3}>
+            <HStack hAlign="between" vAlign="center">
+              <HStack gap={2} vAlign="center">
+                <h2 className="text-[17px] font-semibold text-primary">Compressed PDF Preview</h2>
+                <Badge
+                  label={`${result.pageCount} ${result.pageCount === 1 ? "page" : "pages"} · ${formatBytes(result.outputBytes)}`}
+                  variant="blue"
+                />
+              </HStack>
+              <Button
+                label="Download"
+                variant="primary"
+                size="sm"
+                icon={<Download className="size-4" aria-hidden />}
+                onClick={downloadOutput}
+              />
+            </HStack>
+            <iframe
+              src={result.url}
+              title={result.fileName}
+              className="h-[460px] w-full rounded-xl border border-border bg-white"
+            />
+          </VStack>
+        </Card>
+      )}
+    </VStack>
   );
 }
