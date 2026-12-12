@@ -12,13 +12,13 @@ import { TargetCgpaPlannerTool } from "@/components/dashboard/tools/target-cgpa-
 import { AttendanceTrackerTool } from "@/components/dashboard/tools/attendance-tracker";
 import { PomodoroTimerTool } from "@/components/dashboard/tools/pomodoro-timer";
 import { WordToPdfTool } from "@/components/dashboard/tools/word-to-pdf";
-import { PdfCompressorTool } from "@/components/dashboard/tools/pdf-compressor";
+import { PdfSplitterTool } from "@/components/dashboard/tools/pdf-splitter";
 import { PdfMergerTool } from "@/components/dashboard/tools/pdf-merger";
 import { ImageResizerTool } from "@/components/dashboard/tools/image-resizer";
 import { ImagesToPdfTool } from "@/components/dashboard/tools/images-to-pdf";
 import { ImageConverterTool } from "@/components/dashboard/tools/image-converter";
 import { BackgroundRemoverTool } from "@/components/dashboard/tools/background-remover";
-import { WebcamPhotoTool } from "@/components/dashboard/tools/webcam-photo";
+import { PresentationRecorderTool } from "@/components/dashboard/tools/presentation-recorder";
 import { TrimVideoTool } from "@/components/dashboard/tools/trim-video";
 import { CropVideoTool } from "@/components/dashboard/tools/crop-video";
 import { CompressVideoTool } from "@/components/dashboard/tools/compress-video";
@@ -42,8 +42,8 @@ function renderToolWorkspace(slug: ToolSlug) {
       return <PomodoroTimerTool />;
     case "word-to-pdf":
       return <WordToPdfTool />;
-    case "pdf-compressor":
-      return <PdfCompressorTool />;
+    case "pdf-splitter":
+      return <PdfSplitterTool />;
     case "pdf-merger":
       return <PdfMergerTool />;
     case "image-resizer":
@@ -54,8 +54,8 @@ function renderToolWorkspace(slug: ToolSlug) {
       return <ImageConverterTool />;
     case "background-remover":
       return <BackgroundRemoverTool />;
-    case "webcam-photo":
-      return <WebcamPhotoTool />;
+    case "presentation-recorder":
+      return <PresentationRecorderTool />;
     case "trim-video":
       return <TrimVideoTool />;
     case "crop-video":

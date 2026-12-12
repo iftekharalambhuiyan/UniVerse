@@ -6,12 +6,10 @@ import {
   ArrowRight,
   Calculator,
   CalendarCheck,
-  Camera,
   ClipboardList,
   Crop,
   Eraser,
   Hourglass,
-  FileArchive,
   Files,
   FileText,
   Image as ImageIcon,
@@ -19,6 +17,7 @@ import {
   Maximize2,
   Mic,
   Minimize2,
+  MonitorUp,
   RefreshCw,
   Scissors,
   Shrink,
@@ -40,13 +39,13 @@ export const TOOL_ICONS: Record<ToolSlug, LucideIcon> = {
   "attendance-tracker": CalendarCheck,
   "pomodoro-timer": Timer,
   "word-to-pdf": FileText,
-  "pdf-compressor": FileArchive,
+  "pdf-splitter": Scissors,
   "pdf-merger": Files,
   "image-resizer": ImageIcon,
   "images-to-pdf": Images,
   "image-converter": RefreshCw,
   "background-remover": Eraser,
-  "webcam-photo": Camera,
+  "presentation-recorder": MonitorUp,
   "trim-video": Video,
   "crop-video": Crop,
   "compress-video": Minimize2,
@@ -90,7 +89,7 @@ export function ToolsPage() {
       <VStack gap={5}>
         <SearchBox
           label="Search tools"
-          placeholder="Search CGPA calculator, Word2PDF, compressor, image resizer…"
+          placeholder="Search CGPA calculator, Word2PDF, PDF splitter, presentation recorder…"
           value={query}
           onChange={setQuery}
         />

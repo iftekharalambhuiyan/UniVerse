@@ -64,3 +64,24 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   for (const m of members) emitUserUpdate(m.user_id);
   return { ...msg, senderUsername: u.username, senderName: u.name, mine: true };
 });
+
+/** Deletes (unsends) one of your own messages in this chat group: ?id=<messageId> */
+export const DELETE = route(async (req: NextRequest, { params }: Ctx) => {
+  const { id } = await params;
+  const u = await me(req);
+  await requireMember(id, u.id);
+  const rawId = req.nextUrl.searchParams.get("id");
+  const messageId = Number(rawId);
+  if (!Number.isInteger(messageId) || messageId <= 0) fail(400, "Invalid message id.");
+  const rows = await q<{ id: number }>(
+    "DELETE FROM chat_group_messages WHERE id=$1 AND group_id=$2 AND sender_id=$3 RETURNING id",
+    [messageId, id, u.id],
+  );
+  if (!rows.length) fail(404, "Message not found or not yours.");
+  const members = await q<{ user_id: string }>(
+    "SELECT user_id FROM chat_group_members WHERE group_id=$1 AND status='accepted'",
+    [id],
+  );
+  for (const m of members) emitUserUpdate(m.user_id);
+  return { ok: true, id: messageId };
+});

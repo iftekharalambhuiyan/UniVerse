@@ -4,7 +4,7 @@
 import { photoOf } from "@/lib/people";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Plus, Send, Users } from "lucide-react";
+import { ArrowLeft, Plus, Send, Undo2, Users } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
@@ -57,6 +57,8 @@ function Conversation({
   // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
   const [text, setText] = useState(initialAbout);
   const [sending, setSending] = useState(false);
+  const [confirmUnsendId, setConfirmUnsendId] = useState<number | null>(null);
+  const [unsendingId, setUnsendingId] = useState<number | null>(null);
   const [liveMode, setLiveMode] = useState<"ws" | "channel" | "polling">(
     isDemo ? "channel" : "polling",
   );
@@ -176,21 +178,19 @@ function Conversation({
     }
   }, [username, profile.username]);
 
-  // Load the history once, then ask only for what came after the last message every 3 seconds
+  // Load the history and refresh every 3 seconds so new and unsent messages stay in sync
   useEffect(() => {
     if (isDemo) return;
     let live = true;
     lastId.current = 0;
     const load = (first: boolean) => {
       if (document.hidden && !first) return;
-      api<Thread>(`/chats/${encodeURIComponent(username)}?after=${lastId.current}`).then(
+      api<Thread>(`/chats/${encodeURIComponent(username)}`).then(
         (t) => {
           if (!live) return;
-          if (t.messages.length) lastId.current = t.messages[t.messages.length - 1].id;
+          lastId.current = t.messages.length ? t.messages[t.messages.length - 1].id : 0;
           setError("");
-          setApiThread((old) =>
-            first || !old ? t : t.messages.length ? { person: t.person, messages: [...old.messages, ...t.messages] } : old,
-          );
+          setApiThread(t);
         },
         (e) => live && first && setError(e.message),
       );
@@ -245,6 +245,28 @@ function Conversation({
     }
   };
 
+  const unsend = async (messageId: number) => {
+    if (unsendingId !== null) return;
+    if (isDemo) {
+      const all = readDemoMessages();
+      writeDemoMessages(all.filter((x) => x.id !== messageId));
+      setConfirmUnsendId(null);
+      return;
+    }
+    setUnsendingId(messageId);
+    try {
+      await api(`/chats/${encodeURIComponent(username)}?id=${messageId}`, { method: "DELETE" });
+      setApiThread((t) => (t ? { ...t, messages: t.messages.filter((x) => x.id !== messageId) } : t));
+      setConfirmUnsendId(null);
+      setError("");
+      onSent?.();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setUnsendingId(null);
+    }
+  };
+
   if (!thread) {
     return (
       <div className="grid flex-1 place-items-center p-6">
@@ -280,7 +302,7 @@ function Conversation({
         {thread.messages.map((m) => (
           <div
             key={m.id}
-            className={`flex items-end gap-2 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
+            className={`group flex items-end gap-2 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
           >
             <Avatar
               name={m.mine ? (me?.name ?? profile.name) : p.name}
@@ -288,14 +310,47 @@ function Conversation({
               size="sm"
             />
             <div className="flex flex-col">
-              <div
-                className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-[14px] leading-snug ${
-                  m.mine
-                    ? "rounded-br-md bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(29,78,216,0.45)]"
-                    : "glass-pill rounded-bl-md border border-border text-primary"
-                }`}
-              >
-                {m.body}
+              <div className={`flex items-center gap-1.5 ${m.mine ? "flex-row-reverse" : ""}`}>
+                <div
+                  className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-[14px] leading-snug ${
+                    m.mine
+                      ? "rounded-br-md bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(29,78,216,0.45)]"
+                      : "glass-pill rounded-bl-md border border-border text-primary"
+                  }`}
+                >
+                  {m.body}
+                </div>
+                {m.mine &&
+                  (confirmUnsendId === m.id ? (
+                    <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface/90 px-2 py-1 text-[11px] shadow-sm backdrop-blur-md">
+                      <button
+                        type="button"
+                        disabled={unsendingId === m.id}
+                        onClick={() => void unsend(m.id)}
+                        className="font-semibold text-red-500 hover:underline disabled:opacity-50"
+                      >
+                        {unsendingId === m.id ? "Removing…" : "Unsend"}
+                      </button>
+                      <span className="text-secondary/50">·</span>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmUnsendId(null)}
+                        className="text-secondary hover:text-primary"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmUnsendId(m.id)}
+                      aria-label="Unsend message"
+                      title="Unsend message"
+                      className="grid size-7 shrink-0 place-items-center rounded-full text-secondary opacity-50 transition-opacity hover:bg-wash hover:text-red-500 hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100"
+                    >
+                      <Undo2 className="size-3.5" aria-hidden />
+                    </button>
+                  ))}
               </div>
               <div className={`mt-0.5 text-[11px] text-secondary ${m.mine ? "pr-1 text-right" : "pl-1"}`}>
                 {clock(m.createdAt)}

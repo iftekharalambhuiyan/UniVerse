@@ -95,6 +95,7 @@ export function PeersPage() {
   const [dept, setDept] = useState("all");
   const [skill, setSkill] = useState("Any skill");
   const [open, setOpen] = useState<Student | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState<Student | null>(null);
 
   useEffect(() => {
     if (isDemo) return;
@@ -545,7 +546,7 @@ export function PeersPage() {
                         label="Remove"
                         size="sm"
                         variant="ghost"
-                        onClick={() => remove(s)}
+                        onClick={() => setConfirmRemove(s)}
                       />
                       <Button
                         label="Message"
@@ -621,6 +622,55 @@ export function PeersPage() {
           </>
         )}
       </Dialog>
+
+      {/* Confirm remove connection */}
+      {confirmRemove && (
+        <Dialog
+          isOpen
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setConfirmRemove(null);
+          }}
+          width={420}
+        >
+          <DialogHeader
+            title="Remove connection?"
+            onOpenChange={() => setConfirmRemove(null)}
+          />
+          <VStack gap={4}>
+            <HStack gap={3} vAlign="center">
+              <Avatar name={confirmRemove.name} src={confirmRemove.avatar} size="md" />
+              <div className="min-w-0">
+                <div className="truncate text-[15px] font-semibold text-primary">
+                  {confirmRemove.name}
+                </div>
+                <div className="truncate text-[13px] text-secondary">
+                  {confirmRemove.university} · {deptName(confirmRemove.department)} · {confirmRemove.year}
+                </div>
+              </div>
+            </HStack>
+            <Text type="body" color="secondary">
+              Are you sure you want to remove{" "}
+              <strong className="text-primary">{confirmRemove.name}</strong> from your connections?
+              You can send a new request later from Discover.
+            </Text>
+            <HStack gap={2} hAlign="end">
+              <Button
+                label="Cancel"
+                variant="ghost"
+                onClick={() => setConfirmRemove(null)}
+              />
+              <Button
+                label="Remove connection"
+                variant="destructive"
+                onClick={() => {
+                  remove(confirmRemove);
+                  setConfirmRemove(null);
+                }}
+              />
+            </HStack>
+          </VStack>
+        </Dialog>
+      )}
     </FeaturePage>
   );
 }

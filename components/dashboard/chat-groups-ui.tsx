@@ -2,7 +2,7 @@
 
 import { photoOf } from "@/lib/people";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowLeft, Check, Send, Users } from "lucide-react";
+import { ArrowLeft, Check, Send, Undo2, Users } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -346,6 +346,8 @@ export function GroupConversation({
   const [messages, setMessages] = useState<GroupMessage[] | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [confirmUnsendId, setConfirmUnsendId] = useState<string | number | null>(null);
+  const [unsendingId, setUnsendingId] = useState<string | number | null>(null);
   const [error, setError] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -418,6 +420,45 @@ export function GroupConversation({
     }
   };
 
+  const unsend = async (messageId: string | number) => {
+    if (unsendingId !== null) return;
+    if (isDemo) {
+      const store = readDemoGroups();
+      const nextMsgs = (store.messages[group.id] ?? []).filter((x) => x.id !== messageId);
+      store.messages[group.id] = nextMsgs;
+      const last = nextMsgs[nextMsgs.length - 1];
+      store.groups = store.groups.map((g) =>
+        g.id === group.id
+          ? {
+              ...g,
+              lastBody: last?.body ?? null,
+              lastAt: last?.createdAt ?? null,
+              lastSender: last?.senderName ?? null,
+            }
+          : g,
+      );
+      writeDemoGroups(store);
+      setMessages(nextMsgs);
+      setConfirmUnsendId(null);
+      onSent();
+      return;
+    }
+    setUnsendingId(messageId);
+    try {
+      await api(`/chats/groups/${encodeURIComponent(group.id)}/messages?id=${encodeURIComponent(String(messageId))}`, {
+        method: "DELETE",
+      });
+      setMessages((prev) => (prev ? prev.filter((x) => x.id !== messageId) : prev));
+      setConfirmUnsendId(null);
+      setError("");
+      onSent();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setUnsendingId(null);
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
@@ -446,7 +487,7 @@ export function GroupConversation({
           messages.map((m) => (
             <div
               key={m.id}
-              className={`flex items-end gap-2 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
+              className={`group flex items-end gap-2 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
             >
               <Avatar
                 name={m.mine ? (me?.name ?? profile.name) : m.senderName}
@@ -459,14 +500,47 @@ export function GroupConversation({
                     {m.senderName}
                   </span>
                 )}
-                <div
-                  className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-[14px] leading-snug ${
-                    m.mine
-                      ? "rounded-br-md bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(29,78,216,0.45)]"
-                      : "glass-pill rounded-bl-md border border-border text-primary"
-                  }`}
-                >
-                  {m.body}
+                <div className={`flex items-center gap-1.5 ${m.mine ? "flex-row-reverse" : ""}`}>
+                  <div
+                    className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-[14px] leading-snug ${
+                      m.mine
+                        ? "rounded-br-md bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(29,78,216,0.45)]"
+                        : "glass-pill rounded-bl-md border border-border text-primary"
+                    }`}
+                  >
+                    {m.body}
+                  </div>
+                  {m.mine &&
+                    (confirmUnsendId === m.id ? (
+                      <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface/90 px-2 py-1 text-[11px] shadow-sm backdrop-blur-md">
+                        <button
+                          type="button"
+                          disabled={unsendingId === m.id}
+                          onClick={() => void unsend(m.id)}
+                          className="font-semibold text-red-500 hover:underline disabled:opacity-50"
+                        >
+                          {unsendingId === m.id ? "Removing…" : "Unsend"}
+                        </button>
+                        <span className="text-secondary/50">·</span>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmUnsendId(null)}
+                          className="text-secondary hover:text-primary"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmUnsendId(m.id)}
+                        aria-label="Unsend message"
+                        title="Unsend message"
+                        className="grid size-7 shrink-0 place-items-center rounded-full text-secondary opacity-50 transition-opacity hover:bg-wash hover:text-red-500 hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100"
+                      >
+                        <Undo2 className="size-3.5" aria-hidden />
+                      </button>
+                    ))}
                 </div>
                 <div className={`mt-0.5 text-[11px] text-secondary ${m.mine ? "pr-1 text-right" : "pl-1"}`}>
                   {clockTime(m.createdAt)}

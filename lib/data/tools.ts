@@ -13,13 +13,13 @@ export type ToolSlug =
   | "attendance-tracker"
   | "pomodoro-timer"
   | "word-to-pdf"
-  | "pdf-compressor"
+  | "pdf-splitter"
   | "pdf-merger"
   | "image-resizer"
   | "images-to-pdf"
   | "image-converter"
   | "background-remover"
-  | "webcam-photo"
+  | "presentation-recorder"
   | "trim-video"
   | "crop-video"
   | "compress-video"
@@ -116,14 +116,14 @@ export const TOOLS: ToolDefinition[] = [
     highlights: [".docx & .txt import", "Direct PDF download", "Print / Unicode fallback"],
   },
   {
-    slug: "pdf-compressor",
-    name: "PDF Compressor",
+    slug: "pdf-splitter",
+    name: "PDF Splitter",
     description:
-      "Shrink PDF file sizes locally by compacting object streams and stripping redundant metadata.",
+      "Extract specific pages, ranges, up to a chosen page, or split every page into separate PDFs locally.",
     category: "Documents & PDF",
     badge: "Private",
     accentClass: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-    highlights: ["No server upload", "Text stays selectable", "Size reduction stats"],
+    highlights: ["Page ranges", "Till specific page", "Split all (.zip)"],
   },
   {
     slug: "pdf-merger",
@@ -178,14 +178,14 @@ export const TOOLS: ToolDefinition[] = [
     highlights: ["Click-to-sample", "Edge feathering", "Transparent PNG"],
   },
   {
-    slug: "webcam-photo",
-    name: "Webcam Photo",
+    slug: "presentation-recorder",
+    name: "Presentation Recorder",
     description:
-      "Take photos directly with your camera using a configurable countdown timer and mirror view.",
+      "Record your computer screen with your webcam placed cleanly in any corner, complete with mic audio.",
     category: "Images & Media",
-    badge: "Camera",
+    badge: "Screen + Cam",
     accentClass: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
-    highlights: ["3s / 5s / 10s timer", "Mirror toggle", "PNG / JPEG download"],
+    highlights: ["Screen + corner cam", "4 corner positions", "WebM / MP4 download"],
   },
 
   {

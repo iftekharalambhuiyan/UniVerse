@@ -53,3 +53,21 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   emitUserUpdate(to);
   return Response.json(m, { status: 201 });
 });
+
+/** Deletes (unsends) one of your own messages in this conversation: ?id=<messageId> */
+export const DELETE = route(async (req: NextRequest, { params }: Ctx) => {
+  const viewer = await me(req);
+  const id = viewer.id;
+  const { id: other } = await person((await params).username, viewer);
+  const rawId = req.nextUrl.searchParams.get("id");
+  const messageId = Number(rawId);
+  if (!Number.isInteger(messageId) || messageId <= 0) fail(400, "Invalid message id.");
+  const rows = await q<{ id: number }>(
+    "DELETE FROM messages WHERE id=$1 AND sender_id=$2 AND recipient_id=$3 RETURNING id",
+    [messageId, id, other],
+  );
+  if (!rows.length) fail(404, "Message not found or not yours.");
+  emitUserUpdate(id);
+  emitUserUpdate(other);
+  return { ok: true, id: messageId };
+});
