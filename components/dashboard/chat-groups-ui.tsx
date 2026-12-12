@@ -112,9 +112,12 @@ export function useChatGroups() {
 
   useEffect(() => {
     if (isDemo) return;
-    void refresh();
+    const t = window.setTimeout(() => void refresh(), 0);
     const id = window.setInterval(() => void refresh(), 8000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(t);
+      window.clearInterval(id);
+    };
   }, [refresh]);
 
   const respondInvite = async (groupId: string, action: "accept" | "decline") => {
@@ -369,9 +372,12 @@ export function GroupConversation({
   }, [group.id]);
 
   useEffect(() => {
-    void load();
+    const t = window.setTimeout(() => void load(), 0);
     const id = window.setInterval(() => void load(), 4000);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(t);
+      window.clearInterval(id);
+    };
   }, [load]);
 
   useEffect(() => {

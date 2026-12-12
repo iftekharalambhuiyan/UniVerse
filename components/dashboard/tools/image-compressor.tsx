@@ -111,7 +111,7 @@ export function ImageCompressorTool() {
           {out && (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border/80 tool-glass p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
-              <img src={out.url} alt="Compressed preview" className="max-h-[320px] max-w-full rounded-lg object-contain" />
+              <img src={out.url} alt="Compressed preview" className="max-h-[480px] max-w-full rounded-lg object-contain" />
               <Text type="supporting" color="secondary">
                 {source?.w} × {source?.h} px · JPEG quality {out.quality}%
               </Text>

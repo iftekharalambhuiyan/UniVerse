@@ -137,7 +137,7 @@ export function ImageConverterTool() {
               <img
                 src={converted.url}
                 alt="Converted preview"
-                className="max-h-[320px] max-w-full rounded-lg object-contain"
+                className="max-h-[480px] max-w-full rounded-lg object-contain"
               />
               <Text type="supporting" color="secondary">
                 {source.width} × {source.height} px · EXIF metadata stripped

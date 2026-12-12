@@ -260,13 +260,13 @@ export function BackgroundRemoverTool() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12px] font-medium text-secondary">Original</span>
-                <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-black/5 p-2 dark:bg-white/5">
+                <div className="flex min-h-[440px] items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-black/5 p-3 dark:bg-white/5">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local image preview */}
                   <img
                     src={source.url}
                     alt="Original upload"
                     onClick={pickColorFromPreview}
-                    className={`max-h-[300px] max-w-full rounded-lg object-contain ${mode === "color" ? "cursor-crosshair" : ""}`}
+                    className={`max-h-[440px] max-w-full rounded-lg object-contain ${mode === "color" ? "cursor-crosshair" : ""}`}
                   />
                 </div>
               </div>
@@ -274,7 +274,7 @@ export function BackgroundRemoverTool() {
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12px] font-medium text-secondary">Result (transparent PNG)</span>
                 <div
-                  className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-border/80 p-2"
+                  className="flex min-h-[440px] items-center justify-center overflow-hidden rounded-xl border border-border/80 p-3"
                   style={CHECKER_STYLE}
                 >
                   {busy ? (
@@ -288,7 +288,7 @@ export function BackgroundRemoverTool() {
                     <img
                       src={outputUrl}
                       alt="Background removed preview"
-                      className="max-h-[300px] max-w-full rounded-lg object-contain"
+                      className="max-h-[440px] max-w-full rounded-lg object-contain"
                     />
                   ) : (
                     <span className="rounded-xl bg-surface/80 px-4 py-2 text-[13px] text-secondary backdrop-blur">

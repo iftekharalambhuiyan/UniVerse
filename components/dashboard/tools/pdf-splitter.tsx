@@ -409,7 +409,7 @@ export function PdfSplitterTool() {
             <iframe
               src={preview.url}
               title={preview.fileName}
-              className="h-[460px] w-full rounded-xl border border-border bg-white"
+              className="h-[680px] w-full rounded-xl border border-border bg-white"
             />
           </VStack>
         </Card>

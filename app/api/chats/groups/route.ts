@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
-import { body, fail, me, route, str } from "@/lib/server/http";
+import { body, me, route, str } from "@/lib/server/http";
 import { emitUserUpdate } from "@/lib/server/realtime";
 
 /** Lists the signed-in student's accepted chat groups and pending group invitations */
@@ -79,9 +79,6 @@ export const POST = route(async (req: NextRequest) => {
       );
       emitUserUpdate(member.id);
     }
-  } else {
-    // Allow creating a group even if members will be invited later; just verify non-empty name
-    void fail;
   }
 
   emitUserUpdate(u.id);

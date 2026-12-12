@@ -586,7 +586,7 @@ export function PresentationRecorderTool() {
             <video
               src={recorded.url}
               controls
-              className="max-h-[480px] w-full rounded-xl border border-border bg-black"
+              className="max-h-[620px] w-full rounded-xl border border-border bg-black"
             />
           </VStack>
         </Card>

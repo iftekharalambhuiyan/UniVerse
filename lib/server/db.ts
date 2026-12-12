@@ -286,18 +286,23 @@ CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, created
 `;
 
 async function ensureReady(db: DbRunner) {
+  let hasBaseData = false;
   try {
-    const { rows } = await db.query<{ ok: boolean }>(
-      `SELECT EXISTS (SELECT 1 FROM users WHERE username='tanvir_01')
-         AND EXISTS (SELECT 1 FROM items)
-         AND to_regclass('public.notifications') IS NOT NULL AS ok`,
+    const { rows } = await db.query<{ hasBase: boolean; hasAllTables: boolean }>(
+      `SELECT
+         (EXISTS (SELECT 1 FROM users WHERE username='tanvir_01') AND EXISTS (SELECT 1 FROM items)) AS "hasBase",
+         (to_regclass('public.notifications') IS NOT NULL
+           AND to_regclass('public.chat_groups') IS NOT NULL
+           AND to_regclass('public.chat_group_members') IS NOT NULL
+           AND to_regclass('public.chat_group_messages') IS NOT NULL) AS "hasAllTables"`,
     );
-    if (rows[0]?.ok) return;
+    hasBaseData = Boolean(rows[0]?.hasBase);
+    if (rows[0]?.hasBase && rows[0]?.hasAllTables) return;
   } catch {
     // Tables missing on a blank database — initialize schema below.
   }
   await db.query(SCHEMA);
-  if (process.env.NEXT_PUBLIC_DEMO_LOGIN === "1") {
+  if (!hasBaseData && process.env.NEXT_PUBLIC_DEMO_LOGIN === "1") {
     const { seedAllData } = await import("./seed-all");
     await seedAllData(db as Pool);
   }

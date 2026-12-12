@@ -195,7 +195,7 @@ export function ImageResizerTool() {
               <img
                 src={output.url}
                 alt="Resized preview"
-                className="max-h-[340px] max-w-full rounded-lg object-contain"
+                className="max-h-[480px] max-w-full rounded-lg object-contain"
               />
               <Text type="supporting" color="secondary">
                 Preview ({width} × {height} px)

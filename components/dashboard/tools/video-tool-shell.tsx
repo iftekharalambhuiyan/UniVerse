@@ -139,7 +139,7 @@ export function VideoToolShell({
 
           {source && (
             <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-3">
-              <video src={source.url} controls className="max-h-[340px] w-full rounded-lg bg-black" />
+              <video src={source.url} controls className="max-h-[500px] w-full rounded-lg bg-black" />
               <Text type="supporting" color="secondary">
                 Source: {source.meta.width} × {source.meta.height} · {formatDuration(source.meta.duration)} ·{" "}
                 {formatBytes(source.size)}
@@ -156,7 +156,7 @@ export function VideoToolShell({
                   variant={output.size <= (source?.size ?? 0) ? "green" : "blue"}
                 />
               </HStack>
-              <video src={output.url} controls className="max-h-[340px] w-full rounded-lg bg-black" />
+              <video src={output.url} controls className="max-h-[500px] w-full rounded-lg bg-black" />
               <Button
                 label={`Download .${output.ext}`}
                 variant="primary"
