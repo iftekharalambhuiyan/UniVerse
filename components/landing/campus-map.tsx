@@ -1,19 +1,18 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { ChevronLeft, ChevronRight, Info, X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import {
   Typeahead,
   TypeaheadItem,
   createStaticSource,
 } from "@astryxdesign/core/Typeahead";
-import Link from "next/link";
-import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
-import { details, universities } from "@/components/landing/universities";
+import { mapUniversities as universities } from "@/components/landing/universities";
+import { UniMark } from "@/components/landing/uni-mark";
+import { UniversityDialog } from "@/components/landing/university-dialog";
 import { spread } from "@/components/landing/spread";
-import { campusPhotos } from "@/components/landing/campus-photos";
 import { animateNetwork } from "@/components/landing/network-energy";
 import { useColorMode } from "@/components/theme-mode";
 
@@ -574,14 +573,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
             item={item}
             description={item.id}
             icon={
-              // eslint-disable-next-line @next/next/no-img-element -- 160px webp logos, next/image adds nothing here
-              <img
-                src={`/logos/${item.id.toLowerCase()}.webp`}
-                alt=""
-                width={160}
-                height={160}
-                className="size-8 rounded-full bg-logo-plate object-contain p-1"
-              />
+              <UniMark short={item.id} className="size-8 rounded-full p-1" />
             }
           />
         )}
@@ -639,110 +631,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       </div>
 
       {selected && (
-        <Dialog
-          isOpen
-          onOpenChange={(open) => !open && setSelected(undefined)}
-          width={480}
-          padding={0}
-          className="overflow-visible!"
-        >
-          <button
-            type="button"
-            onClick={() => stepUniversity(-1)}
-            aria-label="Previous university"
-            className="absolute top-1/2 -left-3 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-lg ring-1 ring-border transition-[transform,background-color] duration-150 hover:scale-105 hover:bg-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 sm:-left-15 sm:size-11"
-          >
-            <ChevronLeft className="size-5" strokeWidth={2} aria-hidden />
-          </button>
-          <button
-            type="button"
-            onClick={() => stepUniversity(1)}
-            aria-label="Next university"
-            className="absolute top-1/2 -right-3 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-lg ring-1 ring-border transition-[transform,background-color] duration-150 hover:scale-105 hover:bg-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 sm:-right-15 sm:size-11"
-          >
-            <ChevronRight className="size-5" strokeWidth={2} aria-hidden />
-          </button>
-          <div className="slim-scroll max-h-[85vh] overflow-y-auto overscroll-contain rounded-[inherit]">
-            {campusPhotos[selected.short.toLowerCase()] && (
-            <figure className="relative">
-              {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized 880x400 webp */}
-              <img
-                src={`/campus/${selected.short.toLowerCase()}.webp`}
-                alt={`${selected.name} campus`}
-                width={880}
-                height={400}
-                className="aspect-[11/5] w-full object-cover"
-              />
-              {/* Most photos are CC BY-SA, which requires this credit */}
-              <figcaption className="absolute bottom-2 right-3 max-w-[80%] truncate text-[11px] text-white/85 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
-                Photo:{" "}
-                <a
-                  href={campusPhotos[selected.short.toLowerCase()].source}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline-offset-2 hover:underline"
-                >
-                  {campusPhotos[selected.short.toLowerCase()].artist}
-                </a>
-                , {campusPhotos[selected.short.toLowerCase()].license}
-              </figcaption>
-            </figure>
-          )}
-          <div className="px-6 pt-5">
-            <DialogHeader
-              title={selected.name}
-              subtitle={`${selected.short} · ${details[selected.short].kind} university`}
-              onOpenChange={(open) => !open && setSelected(undefined)}
-              startContent={
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={`/logos/${selected.short.toLowerCase()}.webp`}
-                  alt=""
-                  width={160}
-                  height={160}
-                  className="size-11 rounded-full bg-logo-plate object-contain p-1.5"
-                />
-              }
-            />
-          </div>
-          <div className="flex flex-col gap-6 p-6 pt-4">
-            <p className="text-pretty text-[15px] leading-relaxed text-secondary">
-              {details[selected.short].summary}
-            </p>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-[15px]">
-              {(
-                [
-                  ["Campus", details[selected.short].city],
-                  ["Founded", details[selected.short].founded],
-                  ["Type", details[selected.short].kind],
-                ] as const
-              ).map(([k, v]) => (
-                <Fragment key={k}>
-                  <dt className="text-secondary">{k}</dt>
-                  <dd className="min-w-0 break-words font-medium text-primary">{v}</dd>
-                </Fragment>
-              ))}
-              <dt className="text-secondary">Website</dt>
-              <dd className="min-w-0 break-all">
-                <a
-                  href={`https://${details[selected.short].web}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-accent underline-offset-4 hover:underline"
-                >
-                  {details[selected.short].web}
-                </a>
-              </dd>
-            </dl>
-            <Link
-              href={`/auth/sign-up?university=${encodeURIComponent(selected.short)}`}
-              className="inline-flex h-11 items-center justify-center rounded-full bg-accent-bg px-5 text-[15px] font-semibold text-on-accent transition-colors hover:bg-accent-bg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              Join with your {selected.short} email
-            </Link>
-          </div>
-          </div>
-        </Dialog>
+        <UniversityDialog u={selected} onClose={() => setSelected(undefined)} onStep={stepUniversity} />
       )}
     </figure>
   );

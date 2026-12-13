@@ -40,6 +40,7 @@ import { useProfile } from "@/components/dashboard/profile-store";
 import {
   INITIAL_SPACE_POSTS,
   isOfficialSpace,
+  isOwnOfficialSpace,
   readDemoSpaces,
   writeDemoSpaces,
   type Space,
@@ -307,7 +308,8 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                     onClick={() => leaveSpace(space)}
                   />
                 )}
-                {!space.status && (
+                {!space.status && isOwnOfficialSpace(space, profile) && <Badge label="Your university" variant="green" />}
+                {!space.status && !isOwnOfficialSpace(space, profile) && (
                   <Button
                     label={official ? "Join" : "Request to join"}
                     size="sm"

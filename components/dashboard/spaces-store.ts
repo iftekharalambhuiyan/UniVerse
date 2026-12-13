@@ -382,6 +382,19 @@ export const writeDemoSpaces = (next: Space[]) => {
   } catch {}
 };
 
+/** An official space of your own university, and for a department space your own department: you are part of it already, so there is nothing to ask for */
+export function isOwnOfficialSpace(
+  s: { official?: boolean; kind: string; university: string | null; authority?: string | null; name: string },
+  me: { university: string; department: string },
+) {
+  if (!(s.official || s.kind === "official") || s.university !== me.university) return false;
+  if (s.authority !== "Department") return s.authority === "University";
+  const full = me.department.replace(/\s*\([^)]*\)\s*$/, "").toLowerCase();
+  const abbr = me.department.match(/\(([^)]+)\)\s*$/)?.[1]?.toLowerCase();
+  const name = s.name.toLowerCase();
+  return name.includes(full) || (abbr ? new RegExp(`\\b${abbr}\\b`).test(name) : false);
+}
+
 export const isOfficialSpace = (s: Pick<Space, "official" | "kind">) =>
   Boolean(s.official || s.kind === "official");
 

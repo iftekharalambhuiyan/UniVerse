@@ -623,4 +623,24 @@ export const allUniversities: UniversityListing[] = [
   })),
   ...extraUniversities.map((u) => ({ ...u, hasProfile: false })),
 ];
+// Universities with a known campus position (the original ones plus the UGC ones that could be located), for the map
+export const mapUniversities: { short: string; name: string; at: [number, number] }[] = [
+  ...universities,
+  ...extraUniversities.flatMap((u) => (u.at ? [{ short: u.short, name: u.name, at: u.at }] : [])),
+];
+
+/** What the details popup shows: full profile for the original universities, the basics for the rest */
+export function universityInfo(short: string) {
+  const d = details[short];
+  if (d) return d;
+  const u = extraUniversities.find((x) => x.short === short);
+  if (!u) return undefined;
+  return {
+    kind: u.kind,
+    city: u.city ? (u.approx ? `${u.city} (approximate)` : u.city) : "",
+    founded: undefined as number | undefined,
+    web: u.web,
+    summary: `A ${u.kind.toLowerCase()} university recognised by the University Grants Commission of Bangladesh.`,
+  };
+}
 export const universityName = (short: string) => allUniversities.find((u) => u.short === short)?.name ?? short;
