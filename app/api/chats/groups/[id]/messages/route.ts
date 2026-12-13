@@ -34,14 +34,25 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
      ORDER BY m.id ASC LIMIT 200`,
     [id, u.id],
   );
-  const members = await q(
-    `SELECT mu.username, mu.name, mu.university
+  const allMembers = await q<{
+    username: string;
+    name: string;
+    university: string;
+    status: "accepted" | "pending" | "declined";
+  }>(
+    `SELECT mu.username, mu.name, mu.university, cm.status
      FROM chat_group_members cm JOIN users mu ON mu.id=cm.user_id
-     WHERE cm.group_id=$1 AND cm.status='accepted'
+     WHERE cm.group_id=$1
      ORDER BY cm.created_at ASC`,
     [id],
   );
-  return { group, members, messages };
+  const members = allMembers.filter((m) => m.status === "accepted");
+  const counts = {
+    accepted: members.length,
+    pending: allMembers.filter((m) => m.status === "pending").length,
+    declined: allMembers.filter((m) => m.status === "declined").length,
+  };
+  return { group, members, allMembers, counts, messages };
 });
 
 /** Sends a message to a chat group (accepted members only) */

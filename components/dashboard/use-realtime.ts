@@ -50,6 +50,7 @@ export function useRealtimeSync(enabled: boolean) {
       writeCache("notifications", data.notifications);
       writeCache("dashboard:noteCount", data.noteCount);
       writeCache("realtime:unreadChats", data.unreadChats);
+      dispatchEvent(new Event("universe:groups-sync"));
 
       if (seenNotifications.current === null) {
         seenNotifications.current = new Set(data.notifications.map((n) => n.id));

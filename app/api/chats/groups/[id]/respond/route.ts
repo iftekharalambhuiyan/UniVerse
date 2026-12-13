@@ -40,6 +40,12 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
     );
     emitUserUpdate(membership.owner_id);
   }
+  const allAccepted = await q<{ user_id: string }>(
+    "SELECT user_id FROM chat_group_members WHERE group_id=$1 AND status='accepted'",
+    [id],
+  );
+  for (const m of allAccepted) emitUserUpdate(m.user_id);
+  emitUserUpdate(membership.owner_id);
   emitUserUpdate(u.id);
   return { status: nextStatus, groupId: id, groupName: membership.name };
 });

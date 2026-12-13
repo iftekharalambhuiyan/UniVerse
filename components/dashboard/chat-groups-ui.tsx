@@ -2,7 +2,7 @@
 
 import { photoOf } from "@/lib/people";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowLeft, Check, Send, Undo2, Users } from "lucide-react";
+import { ArrowLeft, Check, Send, Undo2, UserPlus, Users } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -48,8 +48,25 @@ export type GroupMessage = {
 };
 
 type DemoGroupStore = {
-  groups: (ChatGroup & { pendingUsernames: string[]; acceptedUsernames: string[] })[];
+  groups: (ChatGroup & {
+    pendingUsernames: string[];
+    acceptedUsernames: string[];
+    declinedUsernames?: string[];
+  })[];
   messages: Record<string, GroupMessage[]>;
+};
+
+export type GroupMemberCounts = {
+  accepted: number;
+  pending: number;
+  declined: number;
+};
+
+export type GroupMemberEntry = {
+  username: string;
+  name: string;
+  university?: string;
+  status: "accepted" | "pending" | "declined";
 };
 
 const DEMO_GROUPS_KEY = "universe:demo-chat-groups-v1";
@@ -114,9 +131,12 @@ export function useChatGroups() {
     if (isDemo) return;
     const t = window.setTimeout(() => void refresh(), 0);
     const id = window.setInterval(() => void refresh(), 8000);
+    const onSync = () => void refresh();
+    addEventListener("universe:groups-sync", onSync);
     return () => {
       window.clearTimeout(t);
       window.clearInterval(id);
+      removeEventListener("universe:groups-sync", onSync);
     };
   }, [refresh]);
 
@@ -130,10 +150,15 @@ export function useChatGroups() {
           action === "accept" && !g.acceptedUsernames.some((u) => u.toLowerCase() === myUser)
             ? [...g.acceptedUsernames, me?.username ?? profile.username]
             : g.acceptedUsernames;
+        const declinedUsernames =
+          action === "decline"
+            ? [...new Set([...(g.declinedUsernames ?? []), me?.username ?? profile.username])]
+            : (g.declinedUsernames ?? []).filter((u) => u.toLowerCase() !== myUser);
         return {
           ...g,
           pendingUsernames,
           acceptedUsernames,
+          declinedUsernames,
           memberCount: acceptedUsernames.length,
         };
       });
@@ -335,6 +360,161 @@ export function CreateGroupDialog({
   );
 }
 
+function InviteMembersDialog({
+  groupId,
+  groupName,
+  existingStatuses,
+  isOpen,
+  onClose,
+  onInvited,
+}: {
+  groupId: string;
+  groupName: string;
+  existingStatuses: Map<string, "accepted" | "pending" | "declined">;
+  isOpen: boolean;
+  onClose: () => void;
+  onInvited: () => void;
+}) {
+  const showToast = useToast();
+  const people = usePeople();
+  const me = useMe();
+  const profile = useProfile();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const candidates = (people?.connections ?? []).filter((p) => {
+    const st = existingStatuses.get(p.username.toLowerCase());
+    return st !== "accepted" && st !== "pending";
+  });
+
+  const toggle = (username: string) => {
+    setSelected((prev) =>
+      prev.includes(username) ? prev.filter((u) => u !== username) : [...prev, username],
+    );
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selected.length) return;
+    setBusy(true);
+    try {
+      if (isDemo) {
+        const store = readDemoGroups();
+        const myUsername = me?.username ?? profile.username;
+        const myName = me?.name ?? profile.name;
+        store.groups = store.groups.map((g) => {
+          if (g.id !== groupId) return g;
+          const pending = [...new Set([...g.pendingUsernames, ...selected])];
+          const declined = (g.declinedUsernames ?? []).filter(
+            (u) => !selected.some((s) => s.toLowerCase() === u.toLowerCase()),
+          );
+          return { ...g, pendingUsernames: pending, declinedUsernames: declined };
+        });
+        writeDemoGroups(store);
+        for (const u of selected) {
+          pushDemoNotification(u, {
+            kind: "group_invite",
+            actorUsername: myUsername,
+            title: `${myName} invited you to join "${groupName}"`,
+            href: `/chat?invite=${groupId}`,
+          });
+        }
+        showToast({
+          body: `Sent invites to ${selected.length} ${selected.length === 1 ? "person" : "people"}.`,
+        });
+        setSelected([]);
+        onClose();
+        onInvited();
+        return;
+      }
+
+      const res = await api<{ ok: boolean; invited: number }>(
+        `/chats/groups/${encodeURIComponent(groupId)}/invite`,
+        { method: "POST", body: { members: selected } },
+      );
+      showToast({
+        body: `Sent ${res.invited} ${res.invited === 1 ? "invite" : "invites"}.`,
+      });
+      setSelected([]);
+      onClose();
+      onInvited();
+    } catch (err) {
+      showToast({ body: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog isOpen={isOpen} onOpenChange={(o) => !o && onClose()} width={460}>
+      <DialogHeader title={`Add members to ${groupName}`} onOpenChange={() => onClose()} />
+      <form onSubmit={submit}>
+        <VStack gap={4}>
+          <Text type="supporting" color="secondary">
+            Invited members receive a notification and are only added once they accept.
+          </Text>
+          {candidates.length === 0 ? (
+            <div className="rounded-xl border border-border p-3 text-[13px] text-secondary">
+              All of your connections are already in this group or have pending invites.
+            </div>
+          ) : (
+            <div className="slim-scroll flex max-h-56 flex-col gap-1.5 overflow-y-auto pr-1">
+              {candidates.map((p) => {
+                const picked = selected.includes(p.username);
+                const prevDeclined = existingStatuses.get(p.username.toLowerCase()) === "declined";
+                return (
+                  <button
+                    key={p.username}
+                    type="button"
+                    onClick={() => toggle(p.username)}
+                    className={`flex items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                      picked
+                        ? "border-accent-bg bg-accent-bg/12"
+                        : "border-border hover:border-accent-bg/40"
+                    }`}
+                  >
+                    <Avatar name={p.name} src={p.photo} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13px] font-medium text-primary">
+                        {p.name}
+                        {prevDeclined && (
+                          <span className="ml-1.5 text-[11px] font-normal text-amber-500">
+                            (previously declined)
+                          </span>
+                        )}
+                      </div>
+                      <div className="truncate text-[12px] text-secondary">
+                        {p.university} · {p.department}
+                      </div>
+                    </div>
+                    <span
+                      className={`grid size-5 shrink-0 place-items-center rounded-full border ${
+                        picked ? "border-accent-bg bg-accent-bg text-white" : "border-border"
+                      }`}
+                    >
+                      {picked && <Check className="size-3" aria-hidden />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <HStack gap={2} hAlign="end">
+            <Button label="Cancel" variant="ghost" onClick={onClose} isDisabled={busy} />
+            <Button
+              label={busy ? "Inviting…" : `Invite (${selected.length})`}
+              type="submit"
+              variant="primary"
+              isDisabled={!selected.length || busy}
+            />
+          </HStack>
+        </VStack>
+      </form>
+    </Dialog>
+  );
+}
+
 export function GroupConversation({
   group,
   onBack,
@@ -347,6 +527,13 @@ export function GroupConversation({
   const me = useMe();
   const profile = useProfile();
   const [messages, setMessages] = useState<GroupMessage[] | null>(null);
+  const [counts, setCounts] = useState<GroupMemberCounts>({
+    accepted: group.memberCount,
+    pending: 0,
+    declined: 0,
+  });
+  const [allMembers, setAllMembers] = useState<GroupMemberEntry[]>([]);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [confirmUnsendId, setConfirmUnsendId] = useState<string | number | null>(null);
@@ -358,13 +545,29 @@ export function GroupConversation({
     if (isDemo) {
       const store = readDemoGroups();
       setMessages(store.messages[group.id] ?? []);
+      const dg = store.groups.find((g) => g.id === group.id);
+      if (dg) {
+        const accepted = dg.acceptedUsernames.length;
+        const pending = dg.pendingUsernames.length;
+        const declined = dg.declinedUsernames?.length ?? 0;
+        setCounts({ accepted, pending, declined });
+        setAllMembers([
+          ...dg.acceptedUsernames.map((u) => ({ username: u, name: u, status: "accepted" as const })),
+          ...dg.pendingUsernames.map((u) => ({ username: u, name: u, status: "pending" as const })),
+          ...(dg.declinedUsernames ?? []).map((u) => ({ username: u, name: u, status: "declined" as const })),
+        ]);
+      }
       return;
     }
     try {
-      const res = await api<{ messages: GroupMessage[] }>(
-        `/chats/groups/${encodeURIComponent(group.id)}/messages`,
-      );
+      const res = await api<{
+        messages: GroupMessage[];
+        counts?: GroupMemberCounts;
+        allMembers?: GroupMemberEntry[];
+      }>(`/chats/groups/${encodeURIComponent(group.id)}/messages`);
       setMessages(res.messages ?? []);
+      if (res.counts) setCounts(res.counts);
+      if (res.allMembers) setAllMembers(res.allMembers);
       setError("");
     } catch (e) {
       setError((e as Error).message);
@@ -374,9 +577,12 @@ export function GroupConversation({
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 0);
     const id = window.setInterval(() => void load(), 4000);
+    const onSync = () => void load();
+    addEventListener("universe:groups-sync", onSync);
     return () => {
       window.clearTimeout(t);
       window.clearInterval(id);
+      removeEventListener("universe:groups-sync", onSync);
     };
   }, [load]);
 
@@ -465,9 +671,13 @@ export function GroupConversation({
     }
   };
 
+  const existingStatuses = new Map<string, "accepted" | "pending" | "declined">(
+    allMembers.map((m) => [m.username.toLowerCase(), m.status]),
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <button type="button" onClick={onBack} aria-label="Back to all chats" className="md:hidden">
           <ArrowLeft className="size-5" aria-hidden />
         </button>
@@ -476,11 +686,49 @@ export function GroupConversation({
         </span>
         <div className="min-w-0 flex-1">
           <div className="truncate text-[14px] font-semibold text-primary">{group.name}</div>
-          <div className="truncate text-[12px] text-secondary">
-            {group.memberCount} {group.memberCount === 1 ? "member" : "members"}
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-secondary">
+            <span className="font-medium text-emerald-600 dark:text-emerald-400">
+              {counts.accepted} accepted
+            </span>
+            {counts.pending > 0 && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="font-medium text-blue-600 dark:text-blue-400">
+                  {counts.pending} invited
+                </span>
+              </>
+            )}
+            {counts.declined > 0 && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="font-medium text-amber-600 dark:text-amber-400">
+                  {counts.declined} declined
+                </span>
+              </>
+            )}
           </div>
         </div>
+        <Button
+          label="Add members"
+          size="sm"
+          variant="secondary"
+          icon={<UserPlus className="size-3.5" aria-hidden />}
+          onClick={() => setInviteOpen(true)}
+        />
       </div>
+
+      <InviteMembersDialog
+        groupId={group.id}
+        groupName={group.name}
+        existingStatuses={existingStatuses}
+        isOpen={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        onInvited={() => {
+          dispatchEvent(new Event("universe:groups-sync"));
+          void load();
+          onSent();
+        }}
+      />
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {messages === null ? (
