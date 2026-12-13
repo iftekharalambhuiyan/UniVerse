@@ -48,12 +48,14 @@ export function FeaturePage({
   title,
   description,
   action,
+  meta,
   children,
 }: {
   id: string;
   title: string;
   description: string;
   action?: ReactNode;
+  meta?: ReactNode; // badges and counts shown between the title and description
   children: ReactNode;
 }) {
   return (
@@ -64,6 +66,7 @@ export function FeaturePage({
             <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
               {title}
             </h1>
+            {meta}
             <Text type="body" color="secondary">
               {description}
             </Text>

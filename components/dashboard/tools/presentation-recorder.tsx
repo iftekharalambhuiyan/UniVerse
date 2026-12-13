@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Camera,
   CameraOff,
@@ -21,6 +21,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
 import { useToast } from "@astryxdesign/core/Toast";
 import { encodeWav } from "@/components/dashboard/tools/audio-wav";
+import { RecordingPlayer } from "@/components/dashboard/tools/recording-player";
 import {
   FORMATS,
   beginRecording,
@@ -97,7 +98,53 @@ export function PresentationRecorderTool() {
     a.click();
   };
 
-  const downloadRecording = () => recorded && save(recorded.url, recorded.ext);
+  const [speed, setSpeed] = useState(1);
+  const [fastPct, setFastPct] = useState<number | null>(null);
+
+  // Faster download: plays the recording at 1.5x/2x and records that playback again, so it takes length / speed to finish.
+  // shortcut: re-encodes in real time (quality = one extra generation), and Chromium-only (video.captureStream); use ffmpeg.wasm if that matters
+  const downloadRecording = async () => {
+    if (!recorded) return;
+    if (speed === 1) return save(recorded.url, recorded.ext);
+    const v = document.createElement("video");
+    v.src = recorded.url;
+    v.muted = false;
+    v.playbackRate = speed;
+    v.preservesPitch = true;
+    const ctx = new AudioContext();
+    try {
+      await new Promise<void>((ok, bad) => {
+        v.onloadeddata = () => ok();
+        v.onerror = () => bad(new Error("load"));
+      });
+      const cap = (v as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream?.();
+      if (!cap) throw new Error("unsupported");
+      const dest = ctx.createMediaStreamDestination();
+      ctx.createMediaElementSource(v).connect(dest); // audio goes to the recorder only, not the speakers
+      const out = new MediaStream([...cap.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const rec = new MediaRecorder(out, { mimeType: recorded.mime, videoBitsPerSecond: 3_500_000 });
+      const parts: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+      const done = new Promise<void>((ok) => (rec.onstop = () => ok()));
+      setFastPct(0);
+      const total = recorded.seconds || 1;
+      const tick = setInterval(() => setFastPct(Math.min(99, Math.round((v.currentTime / total) * 100))), 250);
+      v.onended = () => rec.stop();
+      rec.start(1000);
+      await v.play();
+      await done;
+      clearInterval(tick);
+      const url = URL.createObjectURL(new Blob(parts, { type: recorded.mime }));
+      save(url, recorded.ext);
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      showToast({ body: "Couldn't make the faster video in this browser. Download at 1x instead." });
+    } finally {
+      setFastPct(null);
+      v.pause();
+      void ctx.close().catch(() => {});
+    }
+  };
 
   // shortcut: decodes the whole recording in memory, fine for talks, slow for hour-long files
   const downloadAudio = async () => {
@@ -371,25 +418,37 @@ export function PresentationRecorderTool() {
             </HStack>
             <HStack gap={2} wrap="wrap">
               <Button
-                label={`Video .${recorded.ext.toUpperCase()}`}
+                label={fastPct === null ? `Video .${recorded.ext.toUpperCase()}${speed === 1 ? "" : ` · ${speed}x`}` : `Making ${speed}x video… ${fastPct}%`}
                 variant="primary"
                 size="sm"
+                isDisabled={fastPct !== null}
                 icon={<Download className="size-4" aria-hidden />}
-                onClick={downloadRecording}
+                onClick={() => void downloadRecording()}
               />
               <Button label="Audio .WAV" variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden />} onClick={() => void downloadAudio()} />
               <Button label="Frame .PNG" variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden />} onClick={() => downloadFrame("image/png")} />
               <Button label="Frame .JPG" variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden />} onClick={() => downloadFrame("image/jpeg")} />
             </HStack>
+            <HStack gap={2} vAlign="center" wrap="wrap">
+              <Text type="supporting" color="secondary">Video download speed</Text>
+              {[1, 1.5, 2].map((x) => (
+                <Button
+                  key={x}
+                  label={`${x}x`}
+                  size="sm"
+                  variant={speed === x ? "primary" : "secondary"}
+                  isDisabled={fastPct !== null}
+                  onClick={() => setSpeed(x)}
+                />
+              ))}
+              <Text type="supporting" color="secondary">
+                {speed === 1 ? "Original length." : `Finishes in about ${formatDuration(Math.ceil(recorded.seconds / speed))} and the saved video is that long.`}
+              </Text>
+            </HStack>
             <Text type="supporting" color="secondary">
               Frame saves the picture the player is paused on. Pause the preview where you want it first.
             </Text>
-            <video
-              ref={previewRef}
-              src={recorded.url}
-              controls
-              className="max-h-[620px] w-full rounded-xl border border-border bg-black"
-            />
+            <RecordingPlayer src={recorded.url} seconds={recorded.seconds} onVideo={(v) => { previewRef.current = v; }} />
           </VStack>
         </Card>
       )}

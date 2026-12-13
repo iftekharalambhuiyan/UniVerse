@@ -247,35 +247,9 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
       id="space"
       title={space.name}
       description={space.description || "Announcements and updates for this space."}
-      action={
-        <Button
-          label="Post announcement"
-          variant="primary"
-          icon={<Plus className="size-4" />}
-          onClick={() => setOpenPost(true)}
-        />
-      }
-    >
-      <VStack gap={5}>
-        <div>
-          <Link href="/spaces" className="inline-flex">
-            <Button
-              label="Back to Spaces"
-              size="sm"
-              variant="ghost"
-              icon={<ArrowLeft className="size-4" />}
-            />
-          </Link>
-        </div>
-
-        {/* Space overview banner */}
-        <Card padding={5} width="100%">
-          <VStack gap={3}>
-            <HStack hAlign="between" vAlign="start" gap={3} wrap="wrap">
-              <HStack gap={2} vAlign="center">
-                <Avatar name={space.name} src={space.avatar} size="lg" />
-                <VStack gap={0}>
-                  <HStack gap={1.5} wrap="wrap">
+      meta={
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          <HStack gap={1.5} wrap="wrap">
                     {official ? (
                       <Badge
                         label={space.authority ? `Official · ${space.authority}` : "Official"}
@@ -297,17 +271,17 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                     {space.role === "admin" && <Badge label="Admin" variant="green" />}
                     {space.role === "moderator" && <Badge label="Moderator" variant="green" />}
                   </HStack>
-                </VStack>
-              </HStack>
-
-              <HStack gap={2} vAlign="center">
-                <HStack gap={1.5} vAlign="center">
+          <HStack gap={1.5} vAlign="center">
                   <Users className="size-4 text-secondary" aria-hidden />
                   <Meta>
                     {space.members} follower{space.members === 1 ? "" : "s"}
                   </Meta>
                 </HStack>
-                {mod && !isDemo && (
+        </HStack>
+      }
+      action={
+        <HStack gap={2} vAlign="center" wrap="wrap">
+          {mod && !isDemo && (
                   <Button
                     label={space.pending ? `Manage · ${space.pending}` : "Manage"}
                     size="sm"
@@ -341,14 +315,26 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                     onClick={() => joinSpace(space)}
                   />
                 )}
-              </HStack>
-            </HStack>
-
-            <Text type="supporting" color="secondary">
-              {space.description || "No description yet."}
-            </Text>
-          </VStack>
-        </Card>
+          <Button
+            label="Post announcement"
+            variant="primary"
+            icon={<Plus className="size-4" />}
+            onClick={() => setOpenPost(true)}
+          />
+        </HStack>
+      }
+    >
+      <VStack gap={5}>
+        <div>
+          <Link href="/spaces" className="inline-flex">
+            <Button
+              label="Back to Spaces"
+              size="sm"
+              variant="ghost"
+              icon={<ArrowLeft className="size-4" />}
+            />
+          </Link>
+        </div>
 
         {/* Announcements section */}
         <div className="flex items-center justify-between border-b border-border pb-2">
