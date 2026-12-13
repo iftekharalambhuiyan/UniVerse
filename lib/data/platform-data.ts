@@ -301,6 +301,7 @@ export type DeadlineCategory = Exclude<(typeof DEADLINE_CATEGORIES)[number], "Al
 export type DeadlineItem = {
   id: string;
   date: string;
+  time?: string;
   inDays: number;
   title: string;
   category: DeadlineCategory;

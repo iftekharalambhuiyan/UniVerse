@@ -392,204 +392,296 @@ export function ApiProfileForm() {
   return (
     <VStack gap={6}>
       {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={(cropped) => { setCrop(null); upload("avatar", cropped); }} />}
-      <Dialog isOpen={previewOpen} onOpenChange={setPreviewOpen} width={620}>
+      <Dialog isOpen={previewOpen} onOpenChange={setPreviewOpen} width={680}>
         <DialogHeader
           title="Profile preview"
-          subtitle="See how others view your profile before you connect or apply."
+          subtitle="How your profile appears from a peer's or recruiter's point of view."
           onOpenChange={setPreviewOpen}
         />
-        <div className="slim-scroll max-h-[calc(72vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-1">
-          <div className="mb-4 flex gap-1.5 rounded-xl border border-border bg-wash/60 p-1">
+        <div className="slim-scroll max-h-[calc(76vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-1">
+          <div className="glass-pill mb-4 flex gap-1.5 rounded-2xl border border-blue-500/20 p-1">
             <button
               type="button"
               onClick={() => setPreviewMode("peer")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
                 previewMode === "peer"
                   ? "bg-blue-600 text-white shadow-sm"
-                  : "text-secondary hover:text-primary"
+                  : "text-secondary hover:bg-blue-500/10 hover:text-primary"
               }`}
             >
-              <Users className="size-3.5" aria-hidden />
+              <Users className="size-4" aria-hidden />
               Peer View
             </button>
             <button
               type="button"
               onClick={() => setPreviewMode("recruiter")}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
                 previewMode === "recruiter"
                   ? "bg-blue-600 text-white shadow-sm"
-                  : "text-secondary hover:text-primary"
+                  : "text-secondary hover:bg-blue-500/10 hover:text-primary"
               }`}
             >
-              <Briefcase className="size-3.5" aria-hidden />
+              <Briefcase className="size-4" aria-hidden />
               Recruiter View
             </button>
           </div>
 
-          <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-3.5">
-                <Avatar name={f.name || me.name} src={photo} size={64} />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-[18px] font-semibold text-primary">{f.name || me.name}</h3>
-                    <Badge variant="success" label="Verified student" icon={<BadgeCheck className="size-3.5" />} />
+          <div className="glass-card overflow-hidden rounded-2xl border border-blue-500/20">
+            {/* Themed blue hero banner */}
+            <div className="relative bg-gradient-to-r from-blue-600/20 via-blue-500/14 to-blue-400/10 px-5 pb-4 pt-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <span className="glass-avatar-ring inline-flex shrink-0 rounded-full">
+                    <Avatar name={f.name || me.name} src={photo} size={72} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[20px] font-semibold tracking-tight text-primary">
+                        {f.name || me.name}
+                      </h3>
+                      <Badge
+                        variant="success"
+                        label="Verified"
+                        icon={<BadgeCheck className="size-3.5" />}
+                      />
+                    </div>
+                    <p className="text-[13px] text-secondary">@{f.username}</p>
+                    {p.headline ? (
+                      <p className="mt-1 text-[14px] font-medium text-primary">{p.headline}</p>
+                    ) : (
+                      <p className="mt-1 text-[13px] italic text-secondary">No headline added yet</p>
+                    )}
                   </div>
-                  <p className="text-[13px] text-secondary">
-                    @{f.username} · {f.university} · {f.department || "Department not set"} · {f.year || "Year not set"}
-                  </p>
-                  {p.headline && <p className="mt-0.5 text-[13.5px] font-medium text-primary">{p.headline}</p>}
                 </div>
+                <span className="rounded-full border border-blue-500/30 bg-blue-500/12 px-2.5 py-1 text-[11.5px] font-semibold text-blue-700 dark:text-blue-300">
+                  {previewMode === "peer" ? "Find Peers POV" : "Job Applicant POV"}
+                </span>
               </div>
             </div>
 
-            {previewMode === "recruiter" && (
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-3.5 py-2.5 text-[13px]">
-                <span className="font-medium text-primary">Applicant contact:</span>
-                <span className="text-secondary">{me.email || "verified-student@university.edu"}</span>
+            <div className="flex flex-col gap-3.5 p-5">
+              {/* Structured quick facts grid */}
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">University</p>
+                  <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">{f.university || "Not set"}</p>
+                </div>
+                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Department</p>
+                  <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">{f.department || "Not set"}</p>
+                </div>
+                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Year of study</p>
+                  <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">{f.year || "Not set"}</p>
+                </div>
                 {p.hometown && (
-                  <span className="inline-flex items-center gap-1 text-secondary">
-                    <MapPin className="size-3.5" aria-hidden />
-                    {p.hometown}
-                  </span>
+                  <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Hometown</p>
+                    <p className="mt-0.5 inline-flex items-center gap-1 truncate text-[13.5px] font-medium text-primary">
+                      <MapPin className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+                      {p.hometown}
+                    </p>
+                  </div>
+                )}
+                {previewMode === "recruiter" && (
+                  <>
+                    <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5 sm:col-span-2 lg:col-span-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Contact email</p>
+                      <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">
+                        {me.email || "verified@university.edu"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Profile strength</p>
+                      <p className="mt-0.5 text-[13.5px] font-semibold text-blue-700 dark:text-blue-300">
+                        {percent}% complete
+                      </p>
+                    </div>
+                  </>
                 )}
               </div>
-            )}
 
-            <div>
-              <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-secondary">About</p>
-              <p className="text-[14px] leading-relaxed text-primary">
-                {p.bio?.trim() || "No bio added yet."}
-              </p>
-            </div>
-
-            {previewMode === "peer" && (p.lookingFor?.length ?? 0) > 0 && (
-              <div>
-                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Looking for</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {(p.lookingFor ?? []).map((item) => (
-                    <Badge key={item} label={item} variant="blue" />
-                  ))}
-                </div>
+              {/* About section */}
+              <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3.5">
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-secondary">About</p>
+                <p className="text-[13.5px] leading-relaxed text-primary">
+                  {p.bio?.trim() || "No bio added yet. Write a short introduction in About you so people get to know you faster."}
+                </p>
               </div>
-            )}
 
-            {(p.skills?.length ?? 0) > 0 && (
-              <div>
-                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Skills</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {(p.skills ?? []).map((sk) => {
-                    const Icon = skillIcon(sk);
-                    return (
-                      <span
-                        key={sk}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/25 bg-blue-500/10 px-2.5 py-1 text-[12.5px] font-medium text-blue-700 dark:text-blue-300"
-                      >
-                        <Icon className="size-3.5" aria-hidden />
-                        {sk}
-                      </span>
-                    );
-                  })}
+              {/* Looking for */}
+              {(p.lookingFor?.length ?? 0) > 0 && (
+                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3.5">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+                    {previewMode === "peer" ? "Looking for" : "Open to"}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(p.lookingFor ?? []).map((item) => (
+                      <Badge key={item} label={item} variant="blue" />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {previewMode === "peer" && (p.interests?.length ?? 0) > 0 && (
-              <div>
-                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Interests</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {(p.interests ?? []).map((it) => {
-                    const Icon = interestIcon(it);
-                    return (
-                      <span
-                        key={it}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-wash/60 px-2.5 py-1 text-[12.5px] text-primary"
-                      >
-                        <Icon className="size-3.5 text-accent" aria-hidden />
-                        {it}
-                      </span>
-                    );
-                  })}
+              {/* Skills & Interests */}
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3.5">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+                    Skills ({p.skills?.length ?? 0})
+                  </p>
+                  {(p.skills?.length ?? 0) > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {(p.skills ?? []).map((sk) => {
+                        const Icon = skillIcon(sk);
+                        return (
+                          <span
+                            key={sk}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/25 bg-blue-500/12 px-2.5 py-1 text-[12px] font-medium text-blue-700 dark:text-blue-300"
+                          >
+                            <Icon className="size-3.5" aria-hidden />
+                            {sk}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[12.5px] text-secondary">No skills added yet.</p>
+                  )}
                 </div>
-              </div>
-            )}
 
-            {previewMode === "recruiter" && (
-              <div>
-                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Resume / CV</p>
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-wash/40 px-3.5 py-2.5 text-[13px]">
-                  <span className="flex min-w-0 items-center gap-2 text-primary">
-                    <FileText className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
-                    <span className="truncate font-medium">{p.cvName || "No CV uploaded yet"}</span>
-                  </span>
-                  {p.cvName && !isDemo && (
+                {previewMode === "peer" ? (
+                  <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3.5">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+                      Interests ({p.interests?.length ?? 0})
+                    </p>
+                    {(p.interests?.length ?? 0) > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(p.interests ?? []).map((it) => {
+                          const Icon = interestIcon(it);
+                          return (
+                            <span
+                              key={it}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/20 bg-blue-500/[0.08] px-2.5 py-1 text-[12px] font-medium text-primary"
+                            >
+                              <Icon className="size-3.5 text-blue-600 dark:text-blue-400" aria-hidden />
+                              {it}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-[12.5px] text-secondary">No interests added yet.</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3.5">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+                      Languages ({p.languages?.length ?? 0})
+                    </p>
+                    {(p.languages?.length ?? 0) > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(p.languages ?? []).map((lang) => (
+                          <span
+                            key={lang}
+                            className="inline-flex items-center rounded-full border border-blue-500/20 bg-blue-500/[0.08] px-2.5 py-1 text-[12px] font-medium text-primary"
+                          >
+                            {lang}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[12.5px] text-secondary">No languages listed yet.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Recruiter CV Attachment */}
+              {previewMode === "recruiter" && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-600/15 text-blue-600 dark:text-blue-400">
+                      <FileText className="size-4.5" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Resume / CV</p>
+                      <p className="truncate text-[13.5px] font-medium text-primary">
+                        {p.cvName || "No CV uploaded yet"}
+                      </p>
+                    </div>
+                  </div>
+                  {p.cvName && !isDemo ? (
                     <a
                       href={`${API}/files/${encodeURIComponent(me.username)}/cv`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-blue-600 hover:underline dark:text-blue-400"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-blue-700"
                     >
-                      Open
+                      Open CV
                       <ExternalLink className="size-3.5" aria-hidden />
                     </a>
+                  ) : (
+                    <Badge
+                      label={p.cvName ? "Attached" : "Missing"}
+                      variant={p.cvName ? "green" : "blue"}
+                    />
                   )}
                 </div>
-              </div>
-            )}
+              )}
 
-            {(p.github || p.linkedin || p.portfolio) && (
-              <div>
-                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Links</p>
-                <div className="flex flex-wrap gap-2 text-[13px]">
-                  {p.github && (
-                    <a href={p.github} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400">
-                      <Globe className="size-3.5" aria-hidden /> GitHub
-                    </a>
-                  )}
-                  {p.linkedin && (
-                    <a href={p.linkedin} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400">
-                      <Globe className="size-3.5" aria-hidden /> LinkedIn
-                    </a>
-                  )}
-                  {p.portfolio && (
-                    <a href={p.portfolio} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400">
-                      <Globe className="size-3.5" aria-hidden /> Portfolio
-                    </a>
-                  )}
+              {/* Links */}
+              {(p.github || p.linkedin || p.portfolio) && (
+                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3.5">
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-secondary">Links &amp; Portfolio</p>
+                  <div className="flex flex-wrap gap-2">
+                    {p.github && (
+                      <a
+                        href={p.github}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/25 bg-blue-500/10 px-3 py-1.5 text-[12.5px] font-medium text-blue-700 transition-colors hover:bg-blue-500/20 dark:text-blue-300"
+                      >
+                        <Globe className="size-3.5" aria-hidden /> GitHub <ExternalLink className="size-3" aria-hidden />
+                      </a>
+                    )}
+                    {p.linkedin && (
+                      <a
+                        href={p.linkedin}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/25 bg-blue-500/10 px-3 py-1.5 text-[12.5px] font-medium text-blue-700 transition-colors hover:bg-blue-500/20 dark:text-blue-300"
+                      >
+                        <Globe className="size-3.5" aria-hidden /> LinkedIn <ExternalLink className="size-3" aria-hidden />
+                      </a>
+                    )}
+                    {p.portfolio && (
+                      <a
+                        href={p.portfolio}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-500/25 bg-blue-500/10 px-3 py-1.5 text-[12.5px] font-medium text-blue-700 transition-colors hover:bg-blue-500/20 dark:text-blue-300"
+                      >
+                        <Globe className="size-3.5" aria-hidden /> Portfolio <ExternalLink className="size-3" aria-hidden />
+                      </a>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <p className="border-t border-border/60 pt-2.5 text-[11.5px] text-secondary">
-              {previewMode === "peer"
-                ? "Your email and phone number stay hidden from peers."
-                : "Recruiters see this applicant summary and your attached CV when you apply to a job."}
-            </p>
+              <p className="pt-1 text-center text-[11.5px] text-secondary">
+                {previewMode === "peer"
+                  ? "Your email and phone number stay private and are never shown to peers."
+                  : "Recruiters see this structured applicant snapshot and your attached CV when you apply."}
+              </p>
+            </div>
           </div>
         </div>
       </Dialog>
       <Card padding={6} width="100%">
         <VStack gap={4}>
           <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <ProgressBar label="Profile complete" value={percent} hasValueLabel />
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewMode("peer");
-                  setPreviewOpen(true);
-                }}
-                aria-label="Preview how peers and recruiters see your profile"
-                title="Preview as Peer / Recruiter"
-                className="glass-pill inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 text-[12px] font-medium text-blue-700 transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-blue-300"
-              >
-                <Eye className="size-3.5" aria-hidden />
-                <span className="hidden sm:inline">Preview</span>
-              </button>
-            </div>
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[12px] text-secondary">
+            <ProgressBar label="Profile complete" value={percent} hasValueLabel />
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-secondary">
               <span>
                 {remainingPct === 0
                   ? "All set — your profile is 100% complete!"
@@ -633,17 +725,41 @@ export function ApiProfileForm() {
       </Card>
 
       <Group title="Profile photo" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
-        <HStack gap={4} vAlign="center">
-          <Avatar name={f.name} src={photo} size={96} />
-          <VStack gap={2}>
-            <HStack gap={2}>
-              <Button label={photo ? "Change photo" : "Upload photo"} variant="secondary" icon={<Upload className="size-4" />} onClick={() => photoInput.current?.click()} />
-              {photo && <Button label="Remove" variant="ghost" onClick={() => remove("avatar")} />}
-            </HStack>
-            <Text type="supporting" color="secondary">PNG, JPEG or WebP. You can move and zoom it before it is saved.</Text>
-          </VStack>
-          <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-        </HStack>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <HStack gap={4} vAlign="center">
+            <Avatar name={f.name} src={photo} size={96} />
+            <VStack gap={2}>
+              <HStack gap={2}>
+                <Button label={photo ? "Change photo" : "Upload photo"} variant="secondary" icon={<Upload className="size-4" />} onClick={() => photoInput.current?.click()} />
+                {photo && <Button label="Remove" variant="ghost" onClick={() => remove("avatar")} />}
+              </HStack>
+              <Text type="supporting" color="secondary">PNG, JPEG or WebP. You can move and zoom it before it is saved.</Text>
+            </VStack>
+            <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+          </HStack>
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewMode("peer");
+              setPreviewOpen(true);
+            }}
+            aria-label="Preview how peers and recruiters see your profile"
+            title="Preview as Peer / Recruiter"
+            className="glass-pill group inline-flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-left transition-all hover:border-blue-500/50 hover:bg-blue-500/18 focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-sm transition-transform group-hover:scale-105">
+              <Eye className="size-5" aria-hidden />
+            </span>
+            <span className="hidden sm:block">
+              <span className="block text-[14px] font-semibold leading-tight text-primary">
+                Preview profile
+              </span>
+              <span className="block text-[12px] leading-tight text-secondary">
+                Peer &amp; Recruiter POV
+              </span>
+            </span>
+          </button>
+        </div>
       </Group>
 
       <Group title="Basics" description="Your name and where you study. Your university comes from your verified student email.">
