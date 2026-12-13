@@ -3,12 +3,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
+  AlertCircle,
+  BadgeCheck,
+  BarChart3,
   Building2,
   Check,
+  CheckCircle2,
   Download,
+  Filter,
+  Flag,
+  FolderKanban,
+  GraduationCap,
+  Heart,
   LayoutGrid,
+  Link2,
+  MapPin,
+  MessageSquare,
+  Newspaper,
+  PieChart,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Trash2,
   UserCheck,
   UserX,
@@ -809,29 +824,32 @@ export function AdminPage() {
             </div>
 
             <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-3">
-              <Panel title="Needs attention">
+              <Panel title="Needs attention" aside={<AlertCircle className="size-4 text-amber-500" aria-hidden />}>
                 <div className="flex h-full flex-col gap-2.5">
                   {(
                     [
-                      ["verifications", "ID verifications to review", pendingVerifications.length],
-                      ["content", "Flagged items to moderate", flaggedItems.length],
-                      ["users", "Suspended accounts", suspendedCount],
+                      ["verifications", "ID verifications to review", pendingVerifications.length, <BadgeCheck key="i" className="size-4 shrink-0 text-blue-500" aria-hidden />],
+                      ["content", "Flagged items to moderate", flaggedItems.length, <Flag key="i" className="size-4 shrink-0 text-amber-500" aria-hidden />],
+                      ["users", "Suspended accounts", suspendedCount, <UserX key="i" className="size-4 shrink-0 text-red-500" aria-hidden />],
                     ] as const
-                  ).map(([id, label, n]) => (
+                  ).map(([id, label, n, rowIcon]) => (
                     <button
                       key={id}
                       type="button"
                       onClick={() => setTab(id)}
                       className="flex min-h-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-border px-4 text-left transition hover:bg-wash"
                     >
-                      <span className="text-[13px] text-secondary">{label}</span>
+                      <span className="flex items-center gap-2.5 text-[13px] text-secondary">
+                        {rowIcon}
+                        {label}
+                      </span>
                       <span className="text-[24px] font-semibold text-primary">{n}</span>
                     </button>
                   ))}
                 </div>
               </Panel>
 
-              <Panel title="Platform composition">
+              <Panel title="Platform composition" aside={<PieChart className="size-4 text-blue-500" aria-hidden />}>
                 <div className="flex h-full flex-col justify-between gap-3">
                   <StackBar
                     title="Accounts"
@@ -877,23 +895,26 @@ export function AdminPage() {
             <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
               {(
                 [
-                  ["Universities", uniStats.length],
-                  ["Departments", new Set(adminUsers.map((u) => canonicalDept(u.department))).size],
-                  ["Avg. followers", avgFollowers],
+                  ["Universities", uniStats.length, <Building2 key="i" className="size-3.5 text-blue-500" aria-hidden />],
+                  ["Departments", new Set(adminUsers.map((u) => canonicalDept(u.department))).size, <GraduationCap key="i" className="size-3.5 text-sky-500" aria-hidden />],
+                  ["Avg. followers", avgFollowers, <Users key="i" className="size-3.5 text-emerald-500" aria-hidden />],
                   ...(activity
                     ? ([
-                        ["Feed posts", activity.posts],
-                        ["Connections", activity.connections],
-                        ["Messages", activity.messages],
-                        ["Workspaces", activity.workspaces],
+                        ["Feed posts", activity.posts, <Newspaper key="i" className="size-3.5 text-blue-500" aria-hidden />],
+                        ["Connections", activity.connections, <Link2 key="i" className="size-3.5 text-sky-500" aria-hidden />],
+                        ["Messages", activity.messages, <MessageSquare key="i" className="size-3.5 text-emerald-500" aria-hidden />],
+                        ["Workspaces", activity.workspaces, <FolderKanban key="i" className="size-3.5 text-amber-500" aria-hidden />],
                       ] as const)
                     : []),
-                ] as readonly (readonly [string, number])[]
-              ).map(([label, n]) => {
+                ] as readonly (readonly [string, number, React.ReactNode])[]
+              ).map(([label, n, icon]) => {
                 const tile = (
                   <Card padding={3} width="100%">
                     <VStack gap={0.5}>
-                      <Meta>{label}</Meta>
+                      <HStack hAlign="between" vAlign="center" gap={2}>
+                        <Meta>{label}</Meta>
+                        {icon}
+                      </HStack>
                       <span className="text-[20px] font-semibold leading-none text-primary">{n}</span>
                     </VStack>
                   </Card>
@@ -908,7 +929,10 @@ export function AdminPage() {
               })}
               <Card padding={3} width="100%">
                 <VStack gap={0.5}>
-                  <Meta>Approval rate</Meta>
+                  <HStack hAlign="between" vAlign="center" gap={2}>
+                    <Meta>Approval rate</Meta>
+                    <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden />
+                  </HStack>
                   <Gauge small pct={decided ? Math.round((approvedN / decided) * 100) : 0} />
                 </VStack>
               </Card>
@@ -919,37 +943,37 @@ export function AdminPage() {
         {tab === "students" && (
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:grid-rows-2">
             <div className="lg:col-span-4 lg:min-h-0">
-              <Panel title="By year of study">
+              <Panel title="By year of study" aside={<BarChart3 className="size-4 text-blue-500" aria-hidden />}>
                 <Columns rows={yearStats} />
               </Panel>
             </div>
             <div className="lg:col-span-4 lg:min-h-0">
-              <Panel title="Gender distribution">
+              <Panel title="Gender distribution" aside={<PieChart className="size-4 text-sky-500" aria-hidden />}>
                 <Donut stacked centre={String(adminUsers.length)} caption="students" slices={genderStats} />
               </Panel>
             </div>
             <div className="lg:col-span-4 lg:min-h-0">
-              <Panel title="By university" aside={<Building2 className="size-4 text-secondary" aria-hidden />}>
+              <Panel title="By university" aside={<Building2 className="size-4 text-emerald-500" aria-hidden />}>
                 <BarList rows={uniStats.slice(0, 5).map((u) => [u.uni, u.count])} />
               </Panel>
             </div>
             <div className="lg:col-span-3 lg:min-h-0">
-              <Panel title="Top departments">
+              <Panel title="Top departments" aside={<GraduationCap className="size-4 text-blue-500" aria-hidden />}>
                 <Ranked rows={deptStats.slice(0, 5)} of={adminUsers.length} />
               </Panel>
             </div>
             <div className="lg:col-span-3 lg:min-h-0">
-              <Panel title="Skill distribution">
+              <Panel title="Skill distribution" aside={<Sparkles className="size-4 text-amber-500" aria-hidden />}>
                 <BarList rows={skillStats} />
               </Panel>
             </div>
             <div className="lg:col-span-3 lg:min-h-0">
-              <Panel title="Interest distribution">
+              <Panel title="Interest distribution" aside={<Heart className="size-4 text-rose-500" aria-hidden />}>
                 <BarList rows={interestStats} />
               </Panel>
             </div>
             <div className="lg:col-span-3 lg:min-h-0">
-              <Panel title="District distribution">
+              <Panel title="District distribution" aside={<MapPin className="size-4 text-emerald-500" aria-hidden />}>
                 <Ranked rows={districtStats} of={adminUsers.filter((u) => u.district).length} />
               </Panel>
             </div>
@@ -958,10 +982,10 @@ export function AdminPage() {
 
         {tab === "moderation" && (
           <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 lg:grid-rows-2">
-            <Panel title="ID verification funnel">
+            <Panel title="ID verification funnel" aside={<Filter className="size-4 text-blue-500" aria-hidden />}>
               <Funnel steps={[["Submitted", verifications.length], ["Reviewed", decided], ["Approved", approvedN]]} />
             </Panel>
-            <Panel title="Request status">
+            <Panel title="Request status" aside={<CheckCircle2 className="size-4 text-emerald-500" aria-hidden />}>
               <Donut
                 centre={String(verifications.length)}
                 caption="requests"
@@ -972,7 +996,7 @@ export function AdminPage() {
                 ]}
               />
             </Panel>
-            <Panel title="Queue by module">
+            <Panel title="Queue by module" aside={<LayoutGrid className="size-4 text-sky-500" aria-hidden />}>
               <Waffle rows={moduleStats} />
             </Panel>
             <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>

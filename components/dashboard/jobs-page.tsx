@@ -14,8 +14,8 @@ import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
-import { Avatar } from "@astryxdesign/core/Avatar";
 import { TabList, Tab } from "@astryxdesign/core/TabList";
+import { CompanyLogo } from "@/components/dashboard/company-logo";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
@@ -167,7 +167,7 @@ export function JobsPage() {
                     <VStack gap={3}>
                       <HStack hAlign="between" vAlign="start" gap={3}>
                         <HStack gap={3} vAlign="center">
-                          <Avatar name={job.company} size="md" />
+                          <CompanyLogo name={job.company} size="md" />
                           <VStack gap={0}>
                             <span className="text-[17px] font-semibold leading-snug text-primary">
                               {job.title}
@@ -539,7 +539,7 @@ function JobDetailsDialog({
           <div className="slim-scroll max-h-[calc(70vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-3">
           <VStack gap={5}>
             <HStack gap={3} vAlign="center" wrap="wrap">
-              <Avatar name={job.company} size="lg" />
+              <CompanyLogo name={job.company} size="lg" />
               <Badge label={job.type} variant={TYPE_BADGE[job.type]} />
               <span className="flex items-center gap-1 text-[13px] text-secondary">
                 <MapPin className="size-3.5" aria-hidden />
