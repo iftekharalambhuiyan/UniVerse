@@ -11,7 +11,6 @@ import { PillLink } from "@/components/landing/pill-link";
 import { SiteNav } from "@/components/landing/site-nav";
 import { CampusMap } from "@/components/landing/campus-map";
 import { LogoWall } from "@/components/landing/logo-wall";
-import { UniversityDirectory } from "@/components/landing/university-directory";
 import { MotionRoot } from "@/components/motion/motion-root";
 import { IntroLoader } from "@/components/motion/intro-loader";
 import { Masked } from "@/components/motion/masked";
@@ -194,7 +193,6 @@ export default function Home() {
             For students at every university in Bangladesh
           </p>
           <LogoWall />
-          <UniversityDirectory />
         </section>
 
         {/* Features: navy band, two drifting rows */}
