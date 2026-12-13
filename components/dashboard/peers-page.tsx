@@ -35,6 +35,8 @@ import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { deptName } from "@/components/auth/departments";
+import { skillIcon } from "@/components/dashboard/profile-icons";
+import { INTEREST_OPTIONS, SKILL_OPTIONS } from "@/lib/profile-options";
 
 const uniName = universityName;
 const first = (s: Student) => s.name.split(" ")[0];
@@ -69,6 +71,7 @@ type ApiPeer = {
   skills: string[] | null;
   bio: string;
   lookingFor: string[] | string | null;
+  interests?: string[] | null;
 };
 
 export function PeersPage() {
@@ -85,6 +88,7 @@ export function PeersPage() {
   const [uni, setUni] = useState("all");
   const [dept, setDept] = useState("all");
   const [skill, setSkill] = useState("Any skill");
+  const [interest, setInterest] = useState("all");
   const [open, setOpen] = useState<Student | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Student | null>(null);
 
@@ -264,12 +268,29 @@ export function PeersPage() {
   };
 
   const needle = q.trim().toLowerCase();
+  const interestMap = useMemo(() => {
+    const m = new Map<string, string[]>();
+    if (!isDemo && cachedApiPeers) {
+      for (const p of cachedApiPeers) {
+        if (p.interests?.length) m.set(p.username.toLowerCase(), p.interests);
+      }
+    }
+    return m;
+  }, [cachedApiPeers]);
+
   const found = catalog.filter(
     (s) =>
       s.username.toLowerCase() !== profile.username.toLowerCase() &&
       (uni === "all" || s.university === uni) &&
       (dept === "all" || s.department === dept) &&
       (skill === "Any skill" || s.skills.includes(skill)) &&
+      (interest === "all" ||
+        (interestMap.get(s.username.toLowerCase()) ?? []).some(
+          (x) => x.toLowerCase() === interest.toLowerCase(),
+        ) ||
+        `${s.lookingFor} ${s.bio} ${s.skills.join(" ")}`
+          .toLowerCase()
+          .includes(interest.toLowerCase())) &&
       (!needle ||
         [
           s.name,
@@ -284,7 +305,7 @@ export function PeersPage() {
           .toLowerCase()
           .includes(needle)),
   );
-  const pages = usePaged(found, 12, `${q}|${uni}|${dept}|${skill}`);
+  const pages = usePaged(found, 12, `${q}|${uni}|${dept}|${skill}|${interest}`);
 
   const row = (s: Student, end: React.ReactNode) => (
     <ListItem
@@ -306,9 +327,16 @@ export function PeersPage() {
             {s.university} · {deptName(s.department)} · {s.year} · @{s.username}
           </Meta>
           <HStack gap={1.5} wrap="wrap">
-            {s.skills.slice(0, 4).map((k) => (
-              <Badge key={k} label={k} />
-            ))}
+            {s.skills.slice(0, 4).map((k) => {
+              const Icon = skillIcon(k);
+              return (
+                <Badge
+                  key={k}
+                  label={k}
+                  icon={<Icon className="size-3.5" aria-hidden />}
+                />
+              );
+            })}
           </HStack>
         </VStack>
       }
@@ -386,6 +414,32 @@ export function PeersPage() {
                 onChange={(v) => setDept(v ?? "all")}
               />
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Selector
+                label="Skill"
+                isLabelHidden
+                hasSearch
+                searchPlaceholder="Search skills…"
+                options={[
+                  { value: "Any skill", label: "All skills" },
+                  ...SKILL_OPTIONS.map((k) => ({ value: k, label: k })),
+                ]}
+                value={skill}
+                onChange={(v) => setSkill(v ?? "Any skill")}
+              />
+              <Selector
+                label="Interest"
+                isLabelHidden
+                hasSearch
+                searchPlaceholder="Search interests…"
+                options={[
+                  { value: "all", label: "All interests" },
+                  ...INTEREST_OPTIONS.map((i) => ({ value: i, label: i })),
+                ]}
+                value={interest}
+                onChange={(v) => setInterest(v ?? "all")}
+              />
+            </div>
             <Chips options={isDemo ? SKILLS : dynTopSkills} value={skill} onChange={setSkill} />
             <Meta>
               {found.length} {found.length === 1 ? "student" : "students"}
@@ -422,13 +476,17 @@ export function PeersPage() {
                           </span>
                         </Text>
                         <HStack gap={1.5} wrap="wrap">
-                          {s.skills.slice(0, 4).map((k) => (
-                            <Badge
-                              key={k}
-                              label={k}
-                              variant={k === skill ? "blue" : "neutral"}
-                            />
-                          ))}
+                          {s.skills.slice(0, 4).map((k) => {
+                            const Icon = skillIcon(k);
+                            return (
+                              <Badge
+                                key={k}
+                                label={k}
+                                icon={<Icon className="size-3.5" aria-hidden />}
+                                variant={k === skill ? "blue" : "neutral"}
+                              />
+                            );
+                          })}
                           {s.skills.length > 4 && (
                             <Badge label={`+${s.skills.length - 4}`} />
                           )}
@@ -594,9 +652,16 @@ export function PeersPage() {
               <VStack gap={1.5}>
                 <Meta>Skills</Meta>
                 <HStack gap={1.5} wrap="wrap">
-                  {open.skills.map((k) => (
-                    <Badge key={k} label={k} />
-                  ))}
+                  {open.skills.map((k) => {
+                    const Icon = skillIcon(k);
+                    return (
+                      <Badge
+                        key={k}
+                        label={k}
+                        icon={<Icon className="size-3.5" aria-hidden />}
+                      />
+                    );
+                  })}
                 </HStack>
               </VStack>
               <HStack gap={2} hAlign="end">

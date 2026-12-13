@@ -422,18 +422,21 @@ html[data-resolved-theme="light"] .universe-glass-shell,
 html[data-resolved-theme="light"] .auth-glass-shell,
 html[data-resolved-theme="light"] .landing-glass-shell {
   --lg-shell-bg: linear-gradient(
-    180deg,
-    #dde7f7 0%,
-    #d4e1f4 55%,
-    #cfdef2 100%
+    165deg,
+    #cfe0f7 0%,
+    #dce8f9 38%,
+    #d2e3f8 72%,
+    #c6dcf5 100%
   );
-  --lg-shell-color: #d4e1f4;
+  --lg-shell-color: #d2e3f8;
   --lg-canvas:
-    radial-gradient(1050px 660px at 6% -4%, rgba(125, 194, 255, 0.56) 0%, transparent 60%),
-    radial-gradient(920px 620px at 94% 10%, rgba(147, 197, 253, 0.48) 0%, transparent 56%),
-    radial-gradient(880px 660px at 50% 104%, rgba(147, 197, 253, 0.40) 0%, transparent 58%),
-    radial-gradient(620px 460px at 32% 52%, rgba(255, 255, 255, 0.62) 0%, transparent 64%),
-    linear-gradient(155deg, #e4eefb 0%, #eff4fc 40%, #e7eef9 74%, #dfeaf8 100%);
+    radial-gradient(1100px 680px at 4% -6%, rgba(56, 152, 255, 0.36) 0%, rgba(125, 194, 255, 0.16) 42%, transparent 68%),
+    radial-gradient(960px 640px at 96% 8%, rgba(96, 165, 250, 0.34) 0%, rgba(147, 197, 253, 0.14) 44%, transparent 66%),
+    radial-gradient(920px 700px at 52% 102%, rgba(59, 130, 246, 0.24) 0%, rgba(147, 197, 253, 0.12) 48%, transparent 70%),
+    radial-gradient(720px 520px at 18% 72%, rgba(125, 211, 252, 0.30) 0%, transparent 62%),
+    radial-gradient(680px 480px at 78% 54%, rgba(191, 219, 254, 0.42) 0%, transparent 64%),
+    radial-gradient(620px 440px at 38% 34%, rgba(255, 255, 255, 0.72) 0%, transparent 60%),
+    linear-gradient(150deg, #dbeafe 0%, #eff6ff 32%, #e0eeff 66%, #d5e6fb 100%);
   --lg-main-border: rgba(255, 255, 255, 0.90);
   --lg-main-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.95),
@@ -1192,10 +1195,10 @@ html[data-resolved-theme="light"] .features-glass .astryx-text {
 
 /* Why UniVerse in light mode: same frosted white glass, navy text. Utility colours are compiled values, so target their classes */
 html[data-resolved-theme="light"] .why-glass {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.55), rgba(232, 242, 255, 0.4)) !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.68), rgba(232, 243, 255, 0.54)) !important;
 }
 html[data-resolved-theme="light"] .why-glass [class*="text-on-ink-muted"] {
-  color: #3d5170;
+  color: #334866;
 }
 html[data-resolved-theme="light"] .why-glass [class*="text-on-ink"]:not([class*="text-on-ink-muted"]),
 html[data-resolved-theme="light"] .why-glass .astryx-text {
@@ -1203,18 +1206,16 @@ html[data-resolved-theme="light"] .why-glass .astryx-text {
 }
 html[data-resolved-theme="light"] .why-glass [class*="border-on-ink"],
 html[data-resolved-theme="light"] .why-glass [class*="ring-on-ink"] {
-  border-color: rgba(15, 31, 61, 0.12);
-  --tw-ring-color: rgba(15, 31, 61, 0.12);
+  border-color: rgba(15, 31, 61, 0.14);
+  --tw-ring-color: rgba(15, 31, 61, 0.14);
 }
 html[data-resolved-theme="light"] .why-glass table {
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.62);
 }
 html[data-resolved-theme="light"] .why-glass td:first-child,
 html[data-resolved-theme="light"] .why-glass td:first-child span {
-  color: #3d5170;
-}
-html[data-resolved-theme="light"] .why-glass td:first-child span {
-  opacity: 0.75;
+  color: #1e3252;
+  opacity: 1;
 }
 
 /* Footer in light mode: frosted white glass instead of black, with the light colour scheme so tokens turn dark */
