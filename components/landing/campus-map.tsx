@@ -304,15 +304,15 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           maxzoom: 9,
           layout: {
             "text-field": ["get", "name"],
-            "text-font": ["Noto Sans Regular"],
-            "text-size": 12,
+            "text-font": ["Noto Sans Bold"],
+            "text-size": 13,
             "text-variable-anchor": ["left", "right", "top", "bottom"],
             "text-radial-offset": ["get", "offset"],
           },
           paint: {
-            "text-color": theme.label,
-            "text-halo-color": theme.land,
-            "text-halo-width": 1.25,
+            "text-color": theme.text,
+            "text-halo-color": theme.halo,
+            "text-halo-width": 2.2,
           },
         });
 
@@ -529,8 +529,8 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       snap("outside-bangladesh", "fill-color", pageColour(box.current, isDark));
     }
     snap("bangladesh-border", "line-color", theme.accent);
-    snap("city-label", "text-color", theme.label);
-    snap("city-label", "text-halo-color", theme.land);
+    snap("city-label", "text-color", theme.text);
+    snap("city-label", "text-halo-color", theme.halo);
     snap("network", "line-color", theme.accent);
     snap("leaders", "line-color", theme.label);
     snap("campus-selected", "circle-stroke-color", theme.accent);
