@@ -1,7 +1,7 @@
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 
-// The campus network comes alive: first every link draws itself from node to node (shortest links first),
-// then signals shoot along the links like current: a short streak, dark at the tail and white-hot at the tip,
+// The campus network comes alive:
+// signals shoot along the links like current: a short streak, dark at the tail and white-hot at the tip,
 // hopping campus to campus, and each campus sparks as one arrives.
 // Nothing draws until the intro loader is gone. Callers skip this under prefers-reduced-motion; it pauses while the map is off screen.
 
@@ -20,7 +20,6 @@ const lerp = (a: P, b: P, t: number): P => [
   a[0] + (b[0] - a[0]) * t,
   a[1] + (b[1] - a[1]) * t,
 ];
-const ease = (t: number) => 1 - (1 - t) ** 3;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const collection = (features: Feature[]) => ({
@@ -98,13 +97,6 @@ export function animateNetwork(
   );
   const src = (id: string) => m.getSource(id) as GeoJSONSource;
 
-  // Every pair of campuses, shortest first, so the network grows outwards from the clusters
-  const n0 = nodes();
-  const pairs: [number, number][] = [];
-  for (let i = 0; i < n0.length; i++)
-    for (let j = i + 1; j < n0.length; j++) pairs.push([i, j]);
-  pairs.sort((a, b) => dist(n0[a[0]], n0[a[1]]) - dist(n0[b[0]], n0[b[1]]));
-
   // A pulse usually hops to one of the six nearest campuses, now and then across the country
   const next = (from: number) => {
     const n = nodes();
@@ -125,12 +117,11 @@ export function animateNetwork(
   // Set once the intro is gone; until then t is -Infinity, so no link or pulse is drawn
   let start = Infinity;
   const pulses = Array.from({ length: PULSES }, (_, k) => {
-    const from = Math.floor(Math.random() * n0.length);
+    const from = Math.floor(Math.random() * nodes().length);
     const to = next(from);
     return { from, to, k, t0: Infinity, dur: travel(from, to) };
   });
   const rings: { node: number; t: number }[] = [];
-  let drawn = false;
 
   let raf = 0;
   let visible = true;
@@ -144,16 +135,6 @@ export function animateNetwork(
       for (const p of pulses) p.t0 = start + INTRO + DRAW / 2 + p.k * 220;
     }
     const n = nodes();
-    const t = now - start;
-
-    if (!drawn) {
-      const features = pairs.flatMap(([i, j], k) => {
-        const p = ease(clamp01((t - (k / pairs.length) * INTRO) / DRAW));
-        return p > 0 ? [segment(n[i], lerp(n[i], n[j], p))] : [];
-      });
-      src("network").setData(collection(features));
-      drawn = t > INTRO + DRAW;
-    }
 
     const trails: Feature[] = [];
     for (const p of pulses) {

@@ -24,6 +24,7 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { useToast } from "@astryxdesign/core/Toast";
 import { allUniversities } from "@/components/landing/universities";
+import { UniMark } from "@/components/landing/uni-mark";
 import { placeOf } from "@/components/landing/uni-places";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import {
@@ -121,7 +122,7 @@ const ADMIN_NAMES: Record<AdminTab, string> = {
   users: "Users & Access",
 };
 
-type DetailRow = { key: string; title: string; sub: string; avatar?: string; facets?: Record<string, string> };
+type DetailRow = { key: string; title: string; sub: string; avatar?: string; logo?: string; facets?: Record<string, string> };
 
 /** Pop-up list behind an Overview box, with search */
 function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow[]; onClose: () => void }) {
@@ -163,6 +164,7 @@ function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow
           ) : (
             shown.map((r) => (
               <div key={r.key} className="flex items-center gap-3 py-2.5">
+                {r.logo && <UniMark short={r.logo} className="size-10 shrink-0 rounded-full p-1" />}
                 {r.avatar !== undefined && <Avatar name={r.title} src={r.avatar || undefined} size="md" />}
                 <div className="min-w-0">
                   <div className="truncate text-[14px] font-medium text-primary">{r.title}</div>
@@ -548,6 +550,7 @@ export function AdminPage() {
           const place = placeOf(n);
           return {
             key: n,
+            logo: n,
             title: info?.name ?? n,
             sub: `${n} · ${place ? `${place.district}, ${place.division}` : "Location unknown"} · ${c} student${c === 1 ? "" : "s"}`,
             facets: { Type: info?.kind ?? "Other", Division: place?.division ?? "Unknown", District: place?.district ?? "Unknown" },

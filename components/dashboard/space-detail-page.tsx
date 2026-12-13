@@ -1,5 +1,6 @@
 "use client";
 
+import { OfficialBadge } from "@/components/dashboard/official-badge";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
@@ -252,10 +253,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
         <HStack gap={2} vAlign="center" wrap="wrap">
           <HStack gap={1.5} wrap="wrap">
                     {official ? (
-                      <Badge
-                        label={space.authority ? `Official · ${space.authority}` : "Official"}
-                        variant="blue"
-                      />
+                      <OfficialBadge authority={space.authority} />
                     ) : (
                       <Badge label={`Student · ${kindLabel}`} />
                     )}

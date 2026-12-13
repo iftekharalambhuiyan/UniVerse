@@ -2,6 +2,7 @@
 
 // Student home after sign-in. Frame: Astryx AppShell + SideNav (the dashboard template's charts are left out:
 // a student's home is lists and next steps, not analytics). Every section is anchored, so the nav jumps to it.
+import { OfficialBadge } from "@/components/dashboard/official-badge";
 import { photoOf } from "@/lib/people";
 import {
   useEffect,
@@ -648,7 +649,7 @@ export function Dashboard() {
                         {p.from} · {p.time}
                       </Text>
                       {p.official && (
-                        <Badge label="Official" variant="blue" />
+                        <OfficialBadge />
                       )}
                       {!p.official && <Badge label={p.kind} />}
                     </HStack>

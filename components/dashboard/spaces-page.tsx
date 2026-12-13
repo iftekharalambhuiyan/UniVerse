@@ -2,6 +2,7 @@
 
 // Spaces: unified hub for Official Spaces (university, department, and club authorities)
 // and Unofficial Spaces (student-created groups, batch updates, and shared resources).
+import { OfficialBadge } from "@/components/dashboard/official-badge";
 import Link from "next/link";
 import { photoOf } from "@/lib/people";
 import { useState } from "react";
@@ -197,10 +198,7 @@ export function SpacesPage() {
                             </HStack>
                             <HStack gap={1.5} wrap="wrap">
                               {p.official ? (
-                                <Badge
-                                  label={p.authority ? `Official · ${p.authority}` : "Official"}
-                                  variant="blue"
-                                />
+                                <OfficialBadge authority={p.authority} />
                               ) : (
                                 <Badge label="Student space" />
                               )}

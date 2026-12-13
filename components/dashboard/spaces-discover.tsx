@@ -2,6 +2,7 @@
 
 // Discover spaces: Official Spaces (university, department, and club authorities)
 // vs Regular Spaces (created by students), with Internal and External filtering.
+import { OfficialBadge } from "@/components/dashboard/official-badge";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Plus, ShieldCheck, Sparkles, Users } from "lucide-react";
@@ -111,18 +112,14 @@ export function DiscoverSpaces({
     const kindLabel =
       SPACE_KINDS.find((k) => k.value === s.kind)?.label ??
       (s.kind === "official" ? "Authority" : s.kind);
-    const typeLabel = official
-      ? s.authority
-        ? `Official · ${s.authority}`
-        : "Official"
-      : `Student · ${kindLabel}`;
+    const typeLabel = `Student · ${kindLabel}`;
 
     return (
       <Link href={`/spaces/${encodeURIComponent(s.id)}`} key={s.id} className="block">
         <Card padding={5} width="100%">
           <VStack gap={3}>
             <HStack hAlign="between" vAlign="center" gap={2}>
-              <Badge label={typeLabel} variant={official ? "blue" : undefined} />
+              {official ? <OfficialBadge authority={s.authority} /> : <Badge label={typeLabel} />}
               <HStack gap={1.5} vAlign="center">
                 <Users className="size-4 text-secondary" aria-hidden />
                 <Meta>
