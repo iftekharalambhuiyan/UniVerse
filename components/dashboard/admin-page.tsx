@@ -23,6 +23,8 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { useToast } from "@astryxdesign/core/Toast";
+import { allUniversities } from "@/components/landing/universities";
+import { placeOf } from "@/components/landing/uni-places";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import {
   Chips,
@@ -119,18 +121,42 @@ const ADMIN_NAMES: Record<AdminTab, string> = {
   users: "Users & Access",
 };
 
-type DetailRow = { key: string; title: string; sub: string; avatar?: string };
+type DetailRow = { key: string; title: string; sub: string; avatar?: string; facets?: Record<string, string> };
 
 /** Pop-up list behind an Overview box, with search */
 function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow[]; onClose: () => void }) {
   const [q, setQ] = useState("");
+  const [pick, setPick] = useState<Record<string, string>>({});
+  const facetNames = [...new Set(rows.flatMap((r) => Object.keys(r.facets ?? {})))];
   const needle = q.trim().toLowerCase();
-  const shown = needle ? rows.filter((r) => `${r.title} ${r.sub}`.toLowerCase().includes(needle)) : rows;
+  const shown = rows.filter(
+    (r) =>
+      (!needle || `${r.title} ${r.sub}`.toLowerCase().includes(needle)) &&
+      facetNames.every((f) => !pick[f] || r.facets?.[f] === pick[f]),
+  );
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={560}>
-      <DialogHeader title={`${title} · ${rows.length}`} onOpenChange={(o) => !o && onClose()} />
+      <DialogHeader title={`${title} · ${shown.length}${shown.length === rows.length ? "" : ` of ${rows.length}`}`} onOpenChange={(o) => !o && onClose()} />
       <div className="flex flex-col gap-3 pt-4">
         <SearchBox label={`Search ${title.toLowerCase()}`} placeholder="Search…" value={q} onChange={setQ} />
+        {facetNames.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {facetNames.map((f) => (
+              <select
+                key={f}
+                aria-label={`Filter by ${f.toLowerCase()}`}
+                value={pick[f] ?? ""}
+                onChange={(e) => setPick((p) => ({ ...p, [f]: e.target.value }))}
+                className="rounded-full border border-border bg-transparent px-3 py-1.5 text-[13px] text-primary"
+              >
+                <option value="">{`All ${f.toLowerCase()}s`.replace("citys", "cities")}</option>
+                {[...new Set(rows.map((r) => r.facets?.[f]).filter((x): x is string => !!x))].sort().map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
+            ))}
+          </div>
+        )}
         <div className="slim-scroll flex max-h-[calc(55vh/var(--ui-zoom,1))] flex-col divide-y divide-border overflow-y-auto overscroll-contain">
           {shown.length === 0 ? (
             <Text type="supporting" color="secondary">Nothing matches {`"${q}"`}.</Text>
@@ -517,7 +543,16 @@ export function AdminPage() {
           ...flaggedItems.map((m) => ({ key: m.id, title: m.title, sub: `Flagged ${m.module} · ${m.reason}` })),
         ];
       case "Universities":
-        return countBy((u) => u.university).map(([n, c]) => ({ key: n, title: n, sub: `${c} student${c === 1 ? "" : "s"}` }));
+        return countBy((u) => u.university).map(([n, c]) => {
+          const info = allUniversities.find((x) => x.short === n);
+          const place = placeOf(n);
+          return {
+            key: n,
+            title: info?.name ?? n,
+            sub: `${n} · ${place ? `${place.district}, ${place.division}` : "Location unknown"} · ${c} student${c === 1 ? "" : "s"}`,
+            facets: { Type: info?.kind ?? "Other", Division: place?.division ?? "Unknown", District: place?.district ?? "Unknown" },
+          };
+        });
       case "Departments":
         return countBy((u) => deptName(canonicalDept(u.department))).map(([n, c]) => ({ key: n, title: n, sub: `${c} student${c === 1 ? "" : "s"}` }));
       default:

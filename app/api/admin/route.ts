@@ -44,7 +44,7 @@ export const GET = route(async (req: NextRequest) => {
               (suspended_at IS NOT NULL) AS suspended
        FROM users
        WHERE username <> 'universe_official'
-       ORDER BY name LIMIT 200`,
+       ORDER BY name LIMIT 5000`,
     ),
     q<{ kind: string; n: number }>(`SELECT kind, count(*)::int AS n FROM items GROUP BY kind`),
     q<{ posts: number; connections: number; messages: number; workspaces: number }>(

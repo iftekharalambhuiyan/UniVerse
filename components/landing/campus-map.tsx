@@ -88,7 +88,7 @@ function pageColour(el: HTMLElement, dark?: boolean) {
   return theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
 }
 
-const DOT_GAP = 7; // px between campus dot centres, so each one is its own click target
+const DOT_GAP = 9; // px between campus dot centres, so each one is its own click target
 const STREET = 15; // zoom for a searched campus: streets and place names show
 const NEAR = 9; // above this zoom campuses sit at their real spots; below it, spread out
 
@@ -350,7 +350,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           maxzoom: NEAR,
           filter: ["==", ["get", "short"], ""],
           paint: {
-            "circle-radius": 6,
+            "circle-radius": 8,
             "circle-color": "transparent",
             "circle-stroke-color": theme.accent,
             "circle-stroke-width": 2,
@@ -363,7 +363,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           maxzoom: NEAR,
           paint: {
             "circle-color": theme.accent,
-            "circle-radius": 2.4,
+            "circle-radius": 3.5,
             "circle-stroke-color": "#ffffff",
             "circle-stroke-width": 0.8,
           },
@@ -402,7 +402,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           minzoom: NEAR,
           paint: {
             "circle-color": theme.accent,
-            "circle-radius": 3.6,
+            "circle-radius": 4.8,
             "circle-stroke-color": "#ffffff",
             "circle-stroke-width": 1.1,
           },
