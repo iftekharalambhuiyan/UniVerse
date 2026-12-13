@@ -3,6 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Google_Sans } from "next/font/google";
 import { ThemeRoot } from "@/components/theme-mode";
+import { PresentationRecorderProvider } from "@/components/dashboard/presentation-recorder-context";
 
 // Bengali subset covers the ৳ sign and any Bangla text; it only downloads when such characters appear
 const sans = Google_Sans({
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body>
-        <ThemeRoot>{children}</ThemeRoot>
+        <ThemeRoot>
+          <PresentationRecorderProvider>{children}</PresentationRecorderProvider>
+        </ThemeRoot>
       </body>
     </html>
   );

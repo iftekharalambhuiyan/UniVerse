@@ -3,7 +3,7 @@
 // The profile section of Settings when the API is connected: photo, basics, about, skills, links and CV.
 // Photo and CV upload as soon as they are chosen; everything else saves with "Save profile".
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ExternalLink, Eye, EyeOff, FileText, Plus, Upload, X, type LucideIcon } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, Eye, EyeOff, FileText, Plus, Upload, X, type LucideIcon } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -23,7 +23,7 @@ import { PhotoCropper } from "@/components/dashboard/photo-cropper";
 import { SettingsCard } from "@/components/dashboard/settings-ui";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
-import { profileSteps, type Extra, type Me } from "@/components/dashboard/use-me";
+import { type Extra, type Me } from "@/components/dashboard/use-me";
 import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "@/lib/profile-options";
 import { interestIcon, skillIcon } from "@/components/dashboard/profile-icons";
 
@@ -368,28 +368,71 @@ export function ApiProfileForm() {
     }
   };
 
-  const steps = profileSteps(p);
-  const missing = steps.filter(([, done]) => !done).map(([t]) => t);
-  const percent = Math.round(((steps.length - missing.length) / steps.length) * 100);
   const photo = isDemo
     ? demoAvatar
     : p.avatarV
       ? `${API}/files/${encodeURIComponent(me.username)}/avatar?v=${p.avatarV}`
       : undefined;
+  const weightedSteps: { label: string; done: boolean; weight: number }[] = [
+    { label: "Add a photo", done: Boolean(photo || p.avatarV), weight: 15 },
+    { label: "Write a headline", done: Boolean(p.headline), weight: 10 },
+    { label: "Write a short About", done: Boolean(p.bio), weight: 15 },
+    { label: "Add at least 3 skills", done: (p.skills?.length ?? 0) >= 3, weight: 15 },
+    { label: "Say what you are looking for", done: Boolean(p.lookingFor?.length), weight: 10 },
+    { label: "Add a link", done: Boolean(p.github || p.linkedin || p.portfolio), weight: 10 },
+    { label: "Upload your CV", done: Boolean(p.cvName), weight: 15 },
+    { label: "Add your hometown", done: Boolean(p.hometown), weight: 10 },
+  ];
+  const percent = weightedSteps.reduce((sum, s) => sum + (s.done ? s.weight : 0), 0);
+  const remainingPct = 100 - percent;
   return (
     <VStack gap={6}>
       {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={(cropped) => { setCrop(null); upload("avatar", cropped); }} />}
       <Card padding={6} width="100%">
-        <div>
-          <ProgressBar label="Profile complete" value={percent} hasValueLabel />
-          {missing.length > 0 && (
-            <div className="mt-2">
-              <Text type="supporting" color="secondary">
-                Next: {missing.slice(0, 3).join(" · ")}
-              </Text>
+        <VStack gap={4}>
+          <div>
+            <ProgressBar label="Profile complete" value={percent} hasValueLabel />
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-secondary">
+              <span>
+                {remainingPct === 0
+                  ? "All set — your profile is 100% complete!"
+                  : `${remainingPct}% remaining. Complete any item below to boost your profile.`}
+              </span>
             </div>
-          )}
-        </div>
+          </div>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {weightedSteps.map((s) => (
+              <li
+                key={s.label}
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[12.5px] transition-colors ${
+                  s.done
+                    ? "border-emerald-500/30 bg-emerald-500/[0.07] text-primary"
+                    : "border-border/80 bg-black/[0.02] text-secondary dark:bg-white/[0.03]"
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  {s.done ? (
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-hidden />
+                  ) : (
+                    <Circle className="size-4 shrink-0 opacity-45" aria-hidden />
+                  )}
+                  <span className={`truncate ${s.done ? "font-medium text-primary" : ""}`}>
+                    {s.label}
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
+                    s.done
+                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                      : "bg-accent-bg/12 text-accent"
+                  }`}
+                >
+                  {s.done ? "Done" : `+${s.weight}%`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </VStack>
       </Card>
 
       <Group title="Profile photo" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
