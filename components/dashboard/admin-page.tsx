@@ -911,12 +911,12 @@ export function AdminPage() {
               {(
                 [
                   ["Universities", uniStats.length, <Building2 key="i" className="size-3.5 text-blue-500" aria-hidden />],
-                  ["Departments", new Set(adminUsers.map((u) => canonicalDept(u.department))).size, <GraduationCap key="i" className="size-3.5 text-sky-500" aria-hidden />],
+                  ["Departments", new Set(adminUsers.map((u) => canonicalDept(u.department))).size, <GraduationCap key="i" className="size-3.5 text-blue-600 dark:text-blue-400" aria-hidden />],
                   ["Avg. followers", avgFollowers, <Users key="i" className="size-3.5 text-emerald-500" aria-hidden />],
                   ...(activity
                     ? ([
                         ["Feed posts", activity.posts, <Newspaper key="i" className="size-3.5 text-blue-500" aria-hidden />],
-                        ["Connections", activity.connections, <Link2 key="i" className="size-3.5 text-sky-500" aria-hidden />],
+                        ["Connections", activity.connections, <Link2 key="i" className="size-3.5 text-blue-600 dark:text-blue-400" aria-hidden />],
                         ["Messages", activity.messages, <MessageSquare key="i" className="size-3.5 text-emerald-500" aria-hidden />],
                         ["Workspaces", activity.workspaces, <FolderKanban key="i" className="size-3.5 text-amber-500" aria-hidden />],
                       ] as const)
@@ -963,7 +963,7 @@ export function AdminPage() {
               </Panel>
             </div>
             <div className="lg:col-span-4 lg:min-h-0">
-              <Panel title="Gender distribution" aside={<PieChart className="size-4 text-sky-500" aria-hidden />}>
+              <Panel title="Gender distribution" aside={<PieChart className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
                 <Donut stacked centre={String(adminUsers.length)} caption="students" slices={genderStats} />
               </Panel>
             </div>
@@ -1011,7 +1011,7 @@ export function AdminPage() {
                 ]}
               />
             </Panel>
-            <Panel title="Queue by module" aside={<LayoutGrid className="size-4 text-sky-500" aria-hidden />}>
+            <Panel title="Queue by module" aside={<LayoutGrid className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
               <Waffle rows={moduleStats} />
             </Panel>
             <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>

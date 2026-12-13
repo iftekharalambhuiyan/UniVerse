@@ -519,7 +519,7 @@ export function NotesPage() {
                       variant="ghost"
                       icon={<ExternalLink className="size-4" />}
                       onClick={() => openFileInNewTab(url)}
-                      className="!text-sky-600 dark:!text-sky-400 hover:!bg-sky-500/10 [&_*]:!text-sky-600 dark:[&_*]:!text-sky-400"
+                      className="!text-blue-600 dark:!text-blue-400 hover:!bg-blue-500/10 [&_*]:!text-blue-600 dark:[&_*]:!text-blue-400"
                     />
                   ) : null;
                 })()}

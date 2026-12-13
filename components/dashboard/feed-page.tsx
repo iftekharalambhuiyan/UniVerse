@@ -672,7 +672,7 @@ function Composer({ me, onPosted }: { me: ReturnType<typeof useMe>; onPosted: (d
           <Button label="Photo" size="sm" variant="ghost" icon={<ImagePlus className="size-4 text-emerald-500" />} onClick={() => pick.current?.click()} isDisabled={files.length >= MAX_IMAGES} />
           <Button label="Feeling" size="sm" variant="ghost" icon={<Smile className="size-4 text-amber-500" />} onClick={() => toggleTool("feeling")} />
           <Button label="Location" size="sm" variant="ghost" icon={<MapPin className="size-4 text-rose-500" />} onClick={() => toggleTool("location")} />
-          <Button label="Link" size="sm" variant="ghost" icon={<Link2 className="size-4 text-sky-500" />} onClick={() => toggleTool("link")} />
+          <Button label="Link" size="sm" variant="ghost" icon={<Link2 className="size-4 text-blue-600 dark:text-blue-400" />} onClick={() => toggleTool("link")} />
           <Button label="Poll" size="sm" variant="ghost" icon={<BarChart3 className="size-4 text-blue-500" />} onClick={() => toggleTool("poll")} />
           <button
             type="button"

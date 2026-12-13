@@ -63,7 +63,7 @@ export function usePaged<T>(items: T[], size: number, reset: string, alwaysShow 
 export const taka = (n: number) => `৳${n.toLocaleString("en-IN")}`;
 
 const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
-  home: { icon: House, color: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
+  home: { icon: House, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   feed: { icon: Newspaper, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   space: { icon: LayoutGrid, color: "bg-orange-500/12 text-orange-600 dark:text-orange-400" },
   spaces: { icon: LayoutGrid, color: "bg-orange-500/12 text-orange-600 dark:text-orange-400" },
@@ -73,13 +73,13 @@ const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
   "shared-notes": { icon: Share2, color: "bg-teal-500/12 text-teal-600 dark:text-teal-400" },
   tools: { icon: Wrench, color: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
   commute: { icon: Car, color: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
-  accommodation: { icon: BedDouble, color: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
+  accommodation: { icon: BedDouble, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   peers: { icon: Users, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   connections: { icon: Users, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   market: { icon: ShoppingBag, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   marketplace: { icon: ShoppingBag, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   "lost-found": { icon: PackageSearch, color: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
-  jobs: { icon: Briefcase, color: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
+  jobs: { icon: Briefcase, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   plans: { icon: Gem, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   chat: { icon: MessageCircle, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   dishari: { icon: Sparkles, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },

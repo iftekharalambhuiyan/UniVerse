@@ -67,7 +67,7 @@ const tint = (Icon: LucideIcon, color: string): LucideIcon => {
 };
 // Full class names, so Tailwind finds them
 const COLORS: Record<string, string> = {
-  home: "text-sky-500",
+  home: "text-blue-600 dark:text-blue-400",
   feed: "text-lime-500",
   space: "text-orange-500",
   deadlines: "text-rose-500",
@@ -184,8 +184,8 @@ const nav: {
 const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));
 
 const ADMIN_COLORS: Record<string, string> = {
-  overview: "text-sky-500",
-  students: "text-cyan-500",
+  overview: "text-blue-600 dark:text-blue-400",
+  students: "text-blue-500",
   moderation: "text-rose-500",
   audit: "text-emerald-500",
   verifications: "text-blue-500",
@@ -212,7 +212,7 @@ const ADMIN_COLORED = Object.fromEntries(
 const SUN = tint(Sun, "text-yellow-500");
 const MOON = tint(Moon, "text-indigo-400");
 const SETTINGS = tint(Settings, "text-slate-400");
-const BACK = tint(ArrowLeft, "text-sky-500");
+const BACK = tint(ArrowLeft, "text-blue-600 dark:text-blue-400");
 
 export function AppFrame({
   selected,

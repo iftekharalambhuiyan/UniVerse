@@ -409,7 +409,7 @@ export function PresentationRecorderTool() {
               {rec.status === "idle" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-white/80">
                   <span className="grid size-14 place-items-center rounded-2xl bg-white/10">
-                    <MonitorUp className="size-7 text-sky-400" aria-hidden />
+                    <MonitorUp className="size-7 text-blue-500 dark:text-blue-400" aria-hidden />
                   </span>
                   <div className="max-w-sm">
                     <div className="text-[16px] font-semibold text-white">

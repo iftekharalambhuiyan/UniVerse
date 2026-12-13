@@ -306,9 +306,14 @@ export function Dashboard() {
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
           <div className="contents sm:flex sm:items-center sm:gap-4">
             <span className="col-start-1 row-start-1 sm:contents">
-              <span className="glass-avatar-ring inline-flex rounded-full ring-2 ring-accent-bg ring-offset-2 ring-offset-surface">
+              <NextLink
+                href="/settings#profile"
+                aria-label="Open profile settings"
+                title="Profile settings"
+                className="glass-avatar-ring inline-flex rounded-full ring-2 ring-accent-bg ring-offset-2 ring-offset-surface transition-transform hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
                 <Avatar name={me?.name ?? profile.name} src={avatarUrl(me)} size={60} />
-              </span>
+              </NextLink>
             </span>
             <div className="col-span-2 row-start-2 sm:contents">
           <VStack gap={2}>
@@ -369,7 +374,7 @@ export function Dashboard() {
             <NextLink
               href="/chat"
               aria-label={`Messages${unreadChats ? ` (${unreadChats} unread)` : ""}`}
-              className="glass-pill relative grid size-10 place-items-center rounded-full border border-sky-500/35 bg-sky-500/12 text-sky-600 shadow-xs transition-colors hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-sky-400"
+              className="glass-pill relative grid size-10 place-items-center rounded-full border border-blue-500/35 bg-blue-500/12 text-blue-600 shadow-xs transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-blue-400"
             >
               <MessageCircle className="size-5 sm:size-6" aria-hidden />
               {unreadChats > 0 && (

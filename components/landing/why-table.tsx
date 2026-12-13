@@ -123,29 +123,22 @@ export function WhyTable() {
                 className="border-b border-on-ink/10 last:border-b-0"
               >
                 <td className="px-5 py-4 text-center align-middle text-[14px] font-medium leading-snug text-on-ink sm:px-7 sm:text-[15px]">
-                  <motion.span
-                    initial={{ backgroundSize: "0% 1.5px", opacity: 1 }}
-                    animate={
-                      inView
-                        ? { backgroundSize: "100% 1.5px", opacity: 0.92 }
-                        : { backgroundSize: "0% 1.5px", opacity: 1 }
-                    }
-                    transition={{
-                      duration: 0.55,
-                      delay: 0.4 + i * 0.3,
-                      ease: EASE,
-                    }}
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(rgba(220, 38, 38, 0.58), rgba(220, 38, 38, 0.58))",
-                      backgroundRepeat: "no-repeat",
-                      backgroundPosition: "0 54%",
-                      boxDecorationBreak: "clone",
-                      WebkitBoxDecorationBreak: "clone",
-                    }}
-                  >
-                    {r.without}
-                  </motion.span>
+                  <span className="inline-flex items-center justify-center gap-2">
+                    <X
+                      className="size-4 shrink-0 text-red-500"
+                      strokeWidth={2.25}
+                      aria-hidden
+                    />
+                    <span
+                      className={
+                        inView
+                          ? "line-through decoration-red-500/85 decoration-[1.75px] transition-colors duration-300"
+                          : "transition-colors duration-300"
+                      }
+                    >
+                      {r.without}
+                    </span>
+                  </span>
                 </td>
                 <td className="border-l border-on-ink/10 bg-ink-accent/[0.04] px-5 py-4 text-center align-middle sm:px-7">
                   <span className="flex flex-col items-center gap-1">
