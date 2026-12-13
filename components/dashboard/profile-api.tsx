@@ -3,12 +3,14 @@
 // The profile section of Settings when the API is connected: photo, basics, about, skills, links and CV.
 // Photo and CV upload as soon as they are chosen; everything else saves with "Save profile".
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { CheckCircle2, Circle, ExternalLink, Eye, EyeOff, FileText, Plus, Upload, X } from "lucide-react";
+import { BadgeCheck, Briefcase, CheckCircle2, Circle, ExternalLink, Eye, EyeOff, FileText, Globe, MapPin, Plus, Upload, Users, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
+import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Card } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
@@ -156,6 +158,8 @@ export function ApiProfileForm() {
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<Me | null>(null);
   const [busy, setBusy] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"peer" | "recruiter">("peer");
   const [crop, setCrop] = useState<File | null>(null);
   const [pickedDemoAvatar, setPickedDemoAvatar] = useState<string | undefined>(undefined);
   const [demoCvUrl, setDemoCvUrl] = useState<string | null>(null);
@@ -388,11 +392,204 @@ export function ApiProfileForm() {
   return (
     <VStack gap={6}>
       {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={(cropped) => { setCrop(null); upload("avatar", cropped); }} />}
+      <Dialog isOpen={previewOpen} onOpenChange={setPreviewOpen} width={620}>
+        <DialogHeader
+          title="Profile preview"
+          subtitle="See how others view your profile before you connect or apply."
+          onOpenChange={setPreviewOpen}
+        />
+        <div className="slim-scroll max-h-[calc(72vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-1">
+          <div className="mb-4 flex gap-1.5 rounded-xl border border-border bg-wash/60 p-1">
+            <button
+              type="button"
+              onClick={() => setPreviewMode("peer")}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                previewMode === "peer"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-secondary hover:text-primary"
+              }`}
+            >
+              <Users className="size-3.5" aria-hidden />
+              Peer View
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewMode("recruiter")}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                previewMode === "recruiter"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-secondary hover:text-primary"
+              }`}
+            >
+              <Briefcase className="size-3.5" aria-hidden />
+              Recruiter View
+            </button>
+          </div>
+
+          <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5">
+                <Avatar name={f.name || me.name} src={photo} size={64} />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-[18px] font-semibold text-primary">{f.name || me.name}</h3>
+                    <Badge variant="success" label="Verified student" icon={<BadgeCheck className="size-3.5" />} />
+                  </div>
+                  <p className="text-[13px] text-secondary">
+                    @{f.username} · {f.university} · {f.department || "Department not set"} · {f.year || "Year not set"}
+                  </p>
+                  {p.headline && <p className="mt-0.5 text-[13.5px] font-medium text-primary">{p.headline}</p>}
+                </div>
+              </div>
+            </div>
+
+            {previewMode === "recruiter" && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-3.5 py-2.5 text-[13px]">
+                <span className="font-medium text-primary">Applicant contact:</span>
+                <span className="text-secondary">{me.email || "verified-student@university.edu"}</span>
+                {p.hometown && (
+                  <span className="inline-flex items-center gap-1 text-secondary">
+                    <MapPin className="size-3.5" aria-hidden />
+                    {p.hometown}
+                  </span>
+                )}
+              </div>
+            )}
+
+            <div>
+              <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-secondary">About</p>
+              <p className="text-[14px] leading-relaxed text-primary">
+                {p.bio?.trim() || "No bio added yet."}
+              </p>
+            </div>
+
+            {previewMode === "peer" && (p.lookingFor?.length ?? 0) > 0 && (
+              <div>
+                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Looking for</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(p.lookingFor ?? []).map((item) => (
+                    <Badge key={item} label={item} variant="blue" />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(p.skills?.length ?? 0) > 0 && (
+              <div>
+                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Skills</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(p.skills ?? []).map((sk) => {
+                    const Icon = skillIcon(sk);
+                    return (
+                      <span
+                        key={sk}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/25 bg-blue-500/10 px-2.5 py-1 text-[12.5px] font-medium text-blue-700 dark:text-blue-300"
+                      >
+                        <Icon className="size-3.5" aria-hidden />
+                        {sk}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {previewMode === "peer" && (p.interests?.length ?? 0) > 0 && (
+              <div>
+                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Interests</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {(p.interests ?? []).map((it) => {
+                    const Icon = interestIcon(it);
+                    return (
+                      <span
+                        key={it}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-wash/60 px-2.5 py-1 text-[12.5px] text-primary"
+                      >
+                        <Icon className="size-3.5 text-accent" aria-hidden />
+                        {it}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {previewMode === "recruiter" && (
+              <div>
+                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Resume / CV</p>
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-wash/40 px-3.5 py-2.5 text-[13px]">
+                  <span className="flex min-w-0 items-center gap-2 text-primary">
+                    <FileText className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+                    <span className="truncate font-medium">{p.cvName || "No CV uploaded yet"}</span>
+                  </span>
+                  {p.cvName && !isDemo && (
+                    <a
+                      href={`${API}/files/${encodeURIComponent(me.username)}/cv`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium text-blue-600 hover:underline dark:text-blue-400"
+                    >
+                      Open
+                      <ExternalLink className="size-3.5" aria-hidden />
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {(p.github || p.linkedin || p.portfolio) && (
+              <div>
+                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-secondary">Links</p>
+                <div className="flex flex-wrap gap-2 text-[13px]">
+                  {p.github && (
+                    <a href={p.github} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400">
+                      <Globe className="size-3.5" aria-hidden /> GitHub
+                    </a>
+                  )}
+                  {p.linkedin && (
+                    <a href={p.linkedin} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400">
+                      <Globe className="size-3.5" aria-hidden /> LinkedIn
+                    </a>
+                  )}
+                  {p.portfolio && (
+                    <a href={p.portfolio} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-blue-600 hover:underline dark:text-blue-400">
+                      <Globe className="size-3.5" aria-hidden /> Portfolio
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <p className="border-t border-border/60 pt-2.5 text-[11.5px] text-secondary">
+              {previewMode === "peer"
+                ? "Your email and phone number stay hidden from peers."
+                : "Recruiters see this applicant summary and your attached CV when you apply to a job."}
+            </p>
+          </div>
+        </div>
+      </Dialog>
       <Card padding={6} width="100%">
         <VStack gap={4}>
           <div>
-            <ProgressBar label="Profile complete" value={percent} hasValueLabel />
-            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px] text-secondary">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <ProgressBar label="Profile complete" value={percent} hasValueLabel />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewMode("peer");
+                  setPreviewOpen(true);
+                }}
+                aria-label="Preview how peers and recruiters see your profile"
+                title="Preview as Peer / Recruiter"
+                className="glass-pill inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 text-[12px] font-medium text-blue-700 transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-blue-300"
+              >
+                <Eye className="size-3.5" aria-hidden />
+                <span className="hidden sm:inline">Preview</span>
+              </button>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[12px] text-secondary">
               <span>
                 {remainingPct === 0
                   ? "All set — your profile is 100% complete!"

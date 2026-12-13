@@ -382,7 +382,7 @@ export function PeersPage() {
 
         {tab === "discover" && (
           <>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(160px,1.1fr)_repeat(4,minmax(130px,1fr))]">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.9fr)_repeat(4,minmax(108px,0.82fr))]">
               <SearchBox
                 label="Search students"
                 placeholder="Search skill, uni, dept or name…"
