@@ -449,11 +449,12 @@ export function SettingsPage() {
   } | null>(null);
 
   useEffect(() => {
-    if (active !== "security") return;
-    if (isDemo) {
-      const ua = navigator.userAgent || "";
-      const browser = /Edg\//i.test(ua)
-        ? "Edge"
+    if (active !== "security" && active !== "account") return;
+    const ua = navigator.userAgent || "";
+    const browser = /Edg\//i.test(ua)
+      ? "Edge"
+      : /OPR\/|Opera/i.test(ua)
+        ? "Opera"
         : /Chrome\//i.test(ua)
           ? "Chrome"
           : /Firefox\//i.test(ua)
@@ -461,32 +462,47 @@ export function SettingsPage() {
             : /Safari\//i.test(ua)
               ? "Safari"
               : "Browser";
-      const os = /Windows NT/i.test(ua)
-        ? "Windows"
-        : /Mac OS X/i.test(ua) && !/iPhone|iPad/i.test(ua)
-          ? "macOS"
-          : /iPhone|iPad/i.test(ua)
-            ? "iOS"
-            : /Android/i.test(ua)
-              ? "Android"
-              : /Linux/i.test(ua)
-                ? "Linux"
-                : "Desktop";
+    const os = /Windows NT/i.test(ua)
+      ? "Windows"
+      : /Mac OS X/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua)
+        ? "macOS"
+        : /iPhone|iPad|iPod/i.test(ua)
+          ? "iOS"
+          : /Android/i.test(ua)
+            ? "Android"
+            : /Linux/i.test(ua)
+              ? "Linux"
+              : "Desktop";
+    const localDevice = `${browser} on ${os}`;
+    const localMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(ua);
+
+    if (isDemo) {
       const t = window.setTimeout(() => {
         setSessionInfo({
-          device: `${browser} on ${os}`,
+          device: localDevice,
           ip: "127.0.0.1 (demo)",
-          mobile: /Mobi|Android|iPhone|iPad/i.test(ua),
+          mobile: localMobile,
         });
       }, 0);
       return () => window.clearTimeout(t);
     }
+
+    // Show detected device immediately so it never hangs on "Detecting device…"
+    const initTimer = window.setTimeout(() => {
+      setSessionInfo((prev) => prev ?? { device: localDevice, ip: "Checking…", mobile: localMobile });
+    }, 0);
+
     let live = true;
     api<{ device: string; ip: string; mobile?: boolean }>("/me/session")
-      .then((s) => live && setSessionInfo(s))
-      .catch(() => {});
+      .then((s) => {
+        if (live) setSessionInfo({ device: s.device || localDevice, ip: s.ip || "Unknown", mobile: s.mobile ?? localMobile });
+      })
+      .catch(() => {
+        if (live) setSessionInfo({ device: localDevice, ip: "Unavailable", mobile: localMobile });
+      });
     return () => {
       live = false;
+      window.clearTimeout(initTimer);
     };
   }, [active]);
 
@@ -743,17 +759,38 @@ export function SettingsPage() {
                 )}
               </SettingRow>
             </SettingsCard>
-            <SettingsCard title="Session" description="Signing out keeps everything.">
-              <SettingRow label="Sign out" description="On this device">
-                <Button
-                  label="Sign out"
-                  href="/auth/sign-in"
-                  onClick={() => {
-                    clearProfile();
-                    signOut();
-                  }}
-                />
-              </SettingRow>
+            <SettingsCard title="Session" description="Your current device, IP address, and sign-out controls. Signing out keeps everything.">
+              <Rows>
+                <SettingRow
+                  label="Current device & IP"
+                  description="The device and IP address you are currently signed in from."
+                >
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary">
+                      {sessionInfo?.mobile ? (
+                        <Smartphone className="size-4 text-accent" aria-hidden />
+                      ) : (
+                        <Laptop className="size-4 text-accent" aria-hidden />
+                      )}
+                      {sessionInfo?.device ?? "Detecting device…"}
+                    </span>
+                    <Badge
+                      label={`IP: ${sessionInfo?.ip ?? "—"}`}
+                      variant="blue"
+                    />
+                  </div>
+                </SettingRow>
+                <SettingRow label="Sign out" description="On this device">
+                  <Button
+                    label="Sign out"
+                    href="/auth/sign-in"
+                    onClick={() => {
+                      clearProfile();
+                      signOut();
+                    }}
+                  />
+                </SettingRow>
+              </Rows>
             </SettingsCard>
             <SettingsCard title="Delete account" description="Removes your profile, posts, messages and listings for good." tone="danger">
               <SettingRow label="Delete my account" description="You will be asked for your password.">

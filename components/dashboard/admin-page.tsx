@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import NextLink from "next/link";
 import {
   Activity,
   AlertCircle,
@@ -58,7 +59,7 @@ import {
   type Space,
 } from "@/components/dashboard/spaces-store";
 import { lostFoundAll, productsAll, students } from "@/components/dashboard/samples";
-import { api } from "@/lib/api";
+import { api, ApiFail } from "@/lib/api";
 import { readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
@@ -469,12 +470,18 @@ export function AdminPage() {
   const [verifyQ, setVerifyQ] = useState("");
   const [userFilter, setUserFilter] = useState<(typeof USER_FILTERS)[number]>("All");
   const [spaceFilter, setSpaceFilter] = useState<(typeof SPACE_FILTERS)[number]>("All");
+  const [accessState, setAccessState] = useState<"checking" | "allowed" | "denied">(() =>
+    isDemo ? "allowed" : "checking",
+  );
+  const [accessError, setAccessError] = useState<{ status: number; message: string } | null>(null);
 
   const loadAdmin = useCallback(() => {
     if (isDemo) return;
     api<AdminApiResponse>("/admin").then(
       (d) => {
         writeCache("admin", d);
+        setAccessError(null);
+        setAccessState("allowed");
         setVerifications(d.verifications);
         setModItems(d.moderation);
         setAudit(d.audit);
@@ -499,7 +506,31 @@ export function AdminPage() {
         );
         setSuspended(d.users.filter((u) => u.suspended).map((u) => u.username));
       },
-      () => {},
+      (err: unknown) => {
+        if (err instanceof ApiFail && (err.status === 401 || err.status === 403)) {
+          try {
+            sessionStorage.removeItem("universe:swr:v1:admin");
+          } catch {}
+          setApiUsers(null);
+          setAccessError({
+            status: err.status,
+            message:
+              err.status === 401
+                ? "Please sign in with an authorized administrator account to access the Admin Panel."
+                : "Access restricted. Your account does not have administrator permissions to view this page.",
+          });
+          setAccessState("denied");
+          return;
+        }
+        setAccessError({
+          status: err instanceof ApiFail ? err.status : 500,
+          message:
+            err instanceof Error && err.message
+              ? err.message
+              : "Could not verify administrator permissions. Please try again.",
+        });
+        setAccessState("denied");
+      },
     );
   }, [setVerifications, setModItems, setAudit, setSuspended]);
 
@@ -763,6 +794,71 @@ export function AdminPage() {
   const contentPages = usePaged(filteredModeration, 4, `${contentFilter}|${contentQ}`);
   const spacePages = usePaged(filteredSpaces, 5, `${spaceFilter}|${spaceQ}`);
   const userPages = usePaged(filteredUsers, 6, `${userFilter}|${userQ}`);
+
+  if (accessState === "checking") {
+    return (
+      <AppFrame selected="home" onSelect={() => {}}>
+        <div className="flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-8 sm:px-6 lg:px-8">
+          <PageLoader variant="grid" label="Verifying administrator access…" count={4} />
+        </div>
+      </AppFrame>
+    );
+  }
+
+  if (accessState === "denied") {
+    const isUnauth = accessError?.status === 401;
+    return (
+      <AppFrame selected="home" onSelect={() => {}}>
+        <div className="flex min-h-[calc(100svh-6rem)] w-full flex-1 items-center justify-center px-4 py-12 sm:px-6">
+          <Card padding={6} className="w-full max-w-md text-center">
+            <VStack gap={4} hAlign="center">
+              <span
+                aria-hidden
+                className="grid size-14 place-items-center rounded-2xl bg-red-500/12 text-red-600 ring-1 ring-red-500/25 dark:text-red-400"
+              >
+                <ShieldAlert className="size-7" />
+              </span>
+              <VStack gap={1.5} hAlign="center">
+                <Badge
+                  label={
+                    isUnauth
+                      ? "401 · Sign in required"
+                      : accessError?.status === 403
+                        ? "403 · Admins only"
+                        : "Access unavailable"
+                  }
+                  variant="red"
+                />
+                <h1 className="mt-1 text-[22px] font-semibold tracking-tight text-primary">
+                  Access Restricted
+                </h1>
+                <Text type="body" color="secondary">
+                  {accessError?.message ??
+                    "You do not have permission to access the Admin Panel."}
+                </Text>
+              </VStack>
+              <HStack gap={2} wrap="wrap" hAlign="center" className="pt-1">
+                <NextLink
+                  href="/dashboard"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-[14px] font-medium text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  Back to Dashboard
+                </NextLink>
+                {isUnauth && (
+                  <NextLink
+                    href="/auth/sign-in"
+                    className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-surface px-4 text-[14px] font-medium text-primary transition hover:bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    Sign in
+                  </NextLink>
+                )}
+              </HStack>
+            </VStack>
+          </Card>
+        </div>
+      </AppFrame>
+    );
+  }
 
   return (
     <AppFrame

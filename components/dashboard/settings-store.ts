@@ -4,15 +4,17 @@ import { isDemo } from "@/lib/auth";
 
 // Preferences are read from this browser's localStorage. With the API connected each change is also saved to the
 // account (and pulled back by pullSettings), so they follow the student to other devices.
-export type PetKind = "dog" | "fox" | "panda" | "duck" | "turtle" | "chicken" | "totoro";
+export type PetKind = "cat" | "dog" | "fox" | "panda" | "duck" | "turtle" | "chicken" | "raccoon" | "totoro";
 
 export const PET_OPTIONS: { id: PetKind; label: string; sprite: string; hint: string }[] = [
+  { id: "cat", label: "Cat", sprite: "/pets/cat-idle.gif", hint: "Orange tabby" },
   { id: "dog", label: "Dog", sprite: "/pets/dog-idle.gif", hint: "Akita pup" },
   { id: "fox", label: "Fox", sprite: "/pets/fox-idle.gif", hint: "Red fox" },
   { id: "panda", label: "Panda", sprite: "/pets/panda-idle.gif", hint: "Loves naps" },
   { id: "duck", label: "Duck", sprite: "/pets/duck-idle.gif", hint: "Happy duck" },
   { id: "turtle", label: "Turtle", sprite: "/pets/turtle-idle.gif", hint: "Slow & cozy" },
   { id: "chicken", label: "Chicken", sprite: "/pets/chicken-idle.gif", hint: "Curious friend" },
+  { id: "raccoon", label: "Raccoon", sprite: "/pets/raccoon-idle.gif", hint: "Little bandit" },
   { id: "totoro", label: "Totoro", sprite: "/pets/totoro-idle.gif", hint: "Forest spirit" },
 ];
 

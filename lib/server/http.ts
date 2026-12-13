@@ -147,4 +147,13 @@ export function limit(key: string, max: number, ms: number) {
 }
 
 // x-forwarded-for is only trustworthy behind a proxy that sets it; the per-account keys do not depend on it
-export const ip = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+export const ip = (req: Request) => {
+  const raw =
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    "";
+  if (!raw) return "local";
+  if (raw === "::1") return "127.0.0.1";
+  return raw.startsWith("::ffff:") ? raw.slice(7) : raw;
+};
