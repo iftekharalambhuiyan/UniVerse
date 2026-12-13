@@ -10,6 +10,7 @@ import {
   createStaticSource,
 } from "@astryxdesign/core/Typeahead";
 import { mapUniversities as universities } from "@/components/landing/universities";
+import { animateNetwork } from "@/components/landing/network-energy";
 import { UniMark } from "@/components/landing/uni-mark";
 import { UniversityDialog } from "@/components/landing/university-dialog";
 import { spread } from "@/components/landing/spread";
@@ -170,6 +171,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
   useEffect(() => {
     let cancelled = false;
     let instance: MapLibreMap | undefined;
+    let stopEnergy = () => {};
 
     import("maplibre-gl").then((maplibregl) => {
       if (cancelled || !box.current) return;
@@ -198,6 +200,8 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       map.current = m;
 
       // Screen positions only make sense at the current size, so this reruns on resize
+      // Campus positions as drawn (after spreading), shared with the pulse animation
+      let nodes: [number, number][] = [];
       const layout = () => {
         const home = universities.map((u) => m.project([u.at[1], u.at[0]]));
         const at = spread(
@@ -205,6 +209,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           DOT_GAP,
         );
         const shown = at.map((p) => m.unproject([p.x, p.y]).toArray());
+        nodes = shown;
         const fc = <T,>(features: T[]) => ({
           type: "FeatureCollection" as const,
           features,
@@ -311,7 +316,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           maxzoom: NEAR,
           paint: {
             "line-color": theme.accent,
-            "line-opacity": 0.1,
+            "line-opacity": 0, // links stay invisible; only the pulses between campuses show
             "line-width": 0.6,
           },
         });
@@ -428,7 +433,17 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
             layout();
           }
         });
-        m.once("idle", () => setReady(true));
+        m.once("idle", () => {
+          setReady(true);
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+            stopEnergy = animateNetwork(
+              m,
+              () => nodes,
+              theme.pulse,
+              theme.spark,
+              "campus-selected",
+            );
+        });
 
         const at = (short: unknown) =>
           universities.find((x) => x.short === short);
@@ -450,6 +465,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
 
     return () => {
       cancelled = true;
+      stopEnergy();
       instance?.remove();
       map.current = null;
     };
@@ -533,7 +549,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         width={focus ? "min(100%, 28rem)" : "min(100%, 18rem)"}
         containerClassName="self-center"
         hasEntriesOnFocus
-        maxMenuItems={38}
+        maxMenuItems={universities.length}
         searchSource={search}
         value={focus ? { id: focus.short, label: focus.name } : null}
         onChange={(item) =>
