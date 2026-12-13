@@ -1,8 +1,7 @@
 "use client";
 
 // Deadlines: academic calendar dates, tuition windows, coursework, and personal campus reminders.
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import {
   Calendar,
   CalendarClock,
@@ -12,6 +11,7 @@ import {
   Circle,
   Clock,
   Plus,
+  X,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
@@ -311,49 +311,6 @@ function CalendarDatePicker({
   const today = startOfDay(new Date());
   const [viewYear, setViewYear] = useState(() => (value ?? today).getFullYear());
   const [viewMonth, setViewMonth] = useState(() => (value ?? today).getMonth());
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-
-  const updatePos = () => {
-    const el = triggerRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const popW = 280;
-    const popH = 328;
-    const left = Math.min(Math.max(8, rect.left), window.innerWidth - popW - 8);
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const top = spaceBelow < popH && rect.top > popH ? rect.top - popH - 6 : rect.bottom + 6;
-    setPos({ top, left });
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    updatePos();
-    const onDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (
-        !triggerRef.current?.contains(target) &&
-        !popoverRef.current?.contains(target)
-      ) {
-        setOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    const onMove = () => updatePos();
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onMove);
-    window.addEventListener("scroll", onMove, true);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onMove);
-      window.removeEventListener("scroll", onMove, true);
-    };
-  }, [open]);
 
   const firstDay = new Date(viewYear, viewMonth, 1).getDay();
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
@@ -380,21 +337,18 @@ function CalendarDatePicker({
     a.getDate() === b.getDate();
 
   return (
-    <div className="relative flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <span className="text-[13px] font-medium text-primary">Date</span>
       <button
-        ref={triggerRef}
         type="button"
-        onClick={() => {
-          if (!open) updatePos();
-          setOpen((o) => !o);
-        }}
+        onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-haspopup="dialog"
         className={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left text-[14px] backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
           error
             ? "border-red-500/70 bg-white/80 dark:bg-white/[0.06]"
-            : "border-blue-500/20 bg-white/85 hover:border-blue-500/50 dark:bg-white/[0.06]"
+            : open
+              ? "border-blue-500/60 bg-blue-500/[0.08]"
+              : "border-blue-500/20 bg-white/85 hover:border-blue-500/50 dark:bg-white/[0.06]"
         }`}
       >
         <span className="flex items-center gap-2 truncate">
@@ -410,17 +364,12 @@ function CalendarDatePicker({
       </button>
       {error && <span className="text-[12px] text-red-500">{error}</span>}
 
-      {open &&
-        pos &&
-        typeof document !== "undefined" &&
-        createPortal(
-          <div
-            ref={popoverRef}
-            role="dialog"
-            aria-label="Pick a deadline date"
-            style={{ top: pos.top, left: pos.left }}
-            className="glass-popover fixed z-[9999] w-[280px] rounded-2xl border border-blue-500/25 p-3 shadow-2xl"
-          >
+      {open && (
+        <div
+          role="region"
+          aria-label="Pick a deadline date"
+          className="mt-1 rounded-2xl border border-blue-500/25 bg-blue-500/[0.06] p-3 backdrop-blur-md"
+        >
           <div className="mb-2.5 flex items-center justify-between">
             <button
               type="button"
@@ -501,9 +450,166 @@ function CalendarDatePicker({
               </button>
             ))}
           </div>
-        </div>,
-          document.body,
+        </div>
+      )}
+    </div>
+  );
+}
+
+const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const MINUTES = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "59"];
+
+function TimePicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (hhmm: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  const parsed = value && value.includes(":") ? value.split(":") : null;
+  const h24 = parsed ? Number(parsed[0]) : 23;
+  const mStr = parsed ? parsed[1] : "59";
+  const period: "AM" | "PM" = h24 >= 12 ? "PM" : "AM";
+  const hour12 = h24 % 12 || 12;
+
+  const setParts = (h: number, m: string, p: "AM" | "PM") => {
+    let nextH = h % 12;
+    if (p === "PM") nextH += 12;
+    onChange(`${String(nextH).padStart(2, "0")}:${m}`);
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium text-primary">
+        Time <span className="font-normal text-secondary">(optional)</span>
+      </span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className={`flex h-10 flex-1 items-center justify-between gap-2 rounded-xl border px-3 text-left text-[14px] backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+            open
+              ? "border-blue-500/60 bg-blue-500/[0.08]"
+              : "border-blue-500/20 bg-white/85 hover:border-blue-500/50 dark:bg-white/[0.06]"
+          }`}
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Clock className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+            <span className={value ? "font-medium text-primary" : "text-secondary"}>
+              {value ? formatTime12h(value) : "Add a time"}
+            </span>
+          </span>
+          <ChevronRight
+            className={`size-4 shrink-0 text-secondary transition-transform ${open ? "rotate-90" : ""}`}
+            aria-hidden
+          />
+        </button>
+        {value && (
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            aria-label="Clear time"
+            title="Clear time"
+            className="grid size-10 shrink-0 place-items-center rounded-xl border border-blue-500/20 bg-white/85 text-secondary transition-colors hover:border-red-500/40 hover:text-red-500 dark:bg-white/[0.06]"
+          >
+            <X className="size-4" />
+          </button>
         )}
+      </div>
+
+      {open && (
+        <div
+          role="region"
+          aria-label="Pick a deadline time"
+          className="mt-1 rounded-2xl border border-blue-500/25 bg-blue-500/[0.06] p-3 backdrop-blur-md"
+        >
+          <div className="mb-2 flex items-center justify-between gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-secondary">
+              Period
+            </span>
+            <div className="flex gap-1">
+              {(["AM", "PM"] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setParts(hour12, mStr, p)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    value && period === p
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "bg-blue-500/10 text-blue-700 hover:bg-blue-500/20 dark:text-blue-300"
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+            Hour
+          </p>
+          <div className="mb-2.5 grid grid-cols-6 gap-1">
+            {HOURS.map((h) => (
+              <button
+                key={h}
+                type="button"
+                onClick={() => setParts(h, mStr, period)}
+                className={`rounded-lg py-1 text-[12px] font-medium transition-colors ${
+                  value && hour12 === h
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-primary hover:bg-blue-500/15"
+                }`}
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+            Minute
+          </p>
+          <div className="mb-2.5 grid grid-cols-7 gap-1">
+            {MINUTES.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setParts(hour12, m, period)}
+                className={`rounded-lg py-1 text-[11px] font-medium transition-colors ${
+                  value && mStr === m
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-primary hover:bg-blue-500/15"
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-blue-500/15 pt-2">
+            {[
+              { label: "9:00 AM", val: "09:00" },
+              { label: "12:00 PM", val: "12:00" },
+              { label: "5:00 PM", val: "17:00" },
+              { label: "11:59 PM", val: "23:59" },
+            ].map((q) => (
+              <button
+                key={q.val}
+                type="button"
+                onClick={() => {
+                  onChange(q.val);
+                  setOpen(false);
+                }}
+                className="flex-1 rounded-lg bg-blue-500/10 px-2 py-1 text-[11px] font-medium text-blue-700 transition-colors hover:bg-blue-500/20 dark:text-blue-300"
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -608,28 +714,12 @@ function NewDeadlineDialog({
           onChange={set("source")}
         />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <CalendarDatePicker
-          value={pickedDate}
-          onSelect={handlePickDate}
-          error={errors.date}
-        />
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-primary">
-            Time <span className="font-normal text-secondary">(optional)</span>
-          </span>
-          <div className="flex h-10 items-center gap-2 rounded-xl border border-blue-500/20 bg-white/85 px-3 backdrop-blur-md transition-colors focus-within:border-blue-500/50 dark:bg-white/[0.06]">
-            <Clock className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
-            <input
-              type="time"
-              value={f.time}
-              onChange={(e) => set("time")(e.target.value)}
-              aria-label="Deadline time (optional)"
-              className="w-full bg-transparent text-[14px] text-primary outline-none"
-            />
-          </div>
-        </div>
-      </div>
+      <CalendarDatePicker
+        value={pickedDate}
+        onSelect={handlePickDate}
+        error={errors.date}
+      />
+      <TimePicker value={f.time} onChange={set("time")} />
       <div className="flex flex-col gap-1.5">
         <span className="text-[13px] font-medium text-primary">Days from now</span>
         <div className="flex h-10 items-center rounded-xl border border-blue-500/20 bg-white/85 px-3 text-[14px] backdrop-blur-md dark:bg-white/[0.06]">
