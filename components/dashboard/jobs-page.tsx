@@ -112,7 +112,7 @@ export function JobsPage() {
     <FeaturePage
       id="jobs"
       title="Job Board"
-      description="Sample full-time, part-time, and remote student roles from fictional employers."
+      description="Full-time, part-time, and remote roles for verified university students."
       action={
         <Button
           label="Post a job"

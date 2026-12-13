@@ -26,7 +26,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j1",
     title: "Junior Frontend Developer",
-    company: "KiteWorks Tech (Sample)",
+    company: "KiteWorks Tech",
     type: "Full-time",
     location: "Mohakhali, Dhaka",
     salary: "৳35,000 – ৳45,000 / mo",
@@ -59,7 +59,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j2",
     title: "Academic Content & Q&A Associate",
-    company: "Pathshala Digital (Sample)",
+    company: "Pathshala Digital",
     type: "Part-time",
     location: "Banani, Dhaka (Hybrid)",
     salary: "৳14,000 / mo",
@@ -92,7 +92,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j3",
     title: "Remote UI/UX Design Intern",
-    company: "Sohopathi Labs (Sample)",
+    company: "Sohopathi Labs",
     type: "Remote",
     location: "Remote · Bangladesh",
     salary: "৳18,000 / mo",
@@ -125,7 +125,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j4",
     title: "Undergraduate Research Assistant (NLP)",
-    company: "Campus Vision Research Lab (Sample)",
+    company: "Campus Vision Research Lab",
     type: "Part-time",
     location: "Polashi, Dhaka",
     salary: "৳12,000 / mo",
@@ -158,7 +158,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j5",
     title: "Data Analyst Trainee",
-    company: "BazaarFlow BD (Sample)",
+    company: "BazaarFlow BD",
     type: "Full-time",
     location: "Tejgaon, Dhaka",
     salary: "৳32,000 / mo",
@@ -191,7 +191,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j6",
     title: "Remote Technical Writer (Docs & Guides)",
-    company: "DocuCraft Labs (Sample)",
+    company: "DocuCraft Labs",
     type: "Remote",
     location: "Remote · Sylhet / Nationwide",
     salary: "৳20,000 / mo",
@@ -224,7 +224,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j7",
     title: "Campus Growth & Community Lead",
-    company: "Dhaka Campus Collective (Sample)",
+    company: "Dhaka Campus Collective",
     type: "Part-time",
     location: "Campus-based (DU / NSU / BRACU)",
     salary: "৳10,000 + bonus",
@@ -257,7 +257,7 @@ export const INITIAL_JOBS: JobListing[] = [
   {
     id: "j8",
     title: "Backend Engineering Intern (Go / Node)",
-    company: "SwiftCart Tech (Sample)",
+    company: "SwiftCart Tech",
     type: "Remote",
     location: "Remote · Bangladesh",
     salary: "৳22,000 / mo",
@@ -497,8 +497,8 @@ export const INITIAL_MODERATION: ModerationItem[] = [
   {
     id: "mod-5",
     module: "Job Board",
-    title: "Junior Frontend Developer · KiteWorks Tech (Sample)",
-    author: "Sample Employer",
+    title: "Junior Frontend Developer · KiteWorks Tech",
+    author: "KiteWorks Tech",
     university: "All",
     reason: "Employer badge verification check",
     flagged: false,
@@ -526,7 +526,7 @@ export const INITIAL_AUDIT: AuditEntry[] = [
     id: "aud-3",
     actor: "Admin",
     action: "Approved listing",
-    target: "Junior Frontend Developer (Sample)",
+    target: "Junior Frontend Developer",
     time: "2 days ago",
   },
 ];

@@ -14,25 +14,25 @@ const TYPE_META = {
     icon: Folder,
     label: "FOLDER",
     box: "border-amber-500/25 bg-amber-500/12 text-amber-600 dark:text-amber-400",
-    pill: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25",
+    pill: "bg-amber-500 text-white",
   },
   note: {
     icon: FileText,
     label: "NOTE",
-    box: "border-blue-500/25 bg-blue-500/12 text-blue-600 dark:text-blue-400",
-    pill: "bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-500/25",
+    box: "border-blue-500/25 bg-white text-slate-700 dark:bg-slate-900 dark:text-slate-200",
+    pill: "bg-blue-600 text-white",
   },
   pdf: {
     icon: FileType2,
     label: "PDF",
-    box: "border-rose-500/25 bg-rose-500/12 text-rose-600 dark:text-rose-400",
-    pill: "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/25",
+    box: "border-rose-500/30 bg-white text-rose-600",
+    pill: "bg-rose-600 text-white",
   },
   image: {
     icon: ImageIcon,
     label: "IMAGE",
     box: "border-emerald-500/25 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-    pill: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+    pill: "bg-emerald-600 text-white",
   },
 } as const;
 
@@ -55,25 +55,27 @@ export const noteFileUrl = (id: string) => `${process.env.NEXT_PUBLIC_API_URL}/n
 /** PDFs open in a new tab; the browser's own viewer shows them */
 export const openPdf = (id: string) => window.open(noteFileUrl(id), "_blank", "noopener");
 
-/** One folder, note, PDF or photo as a row with colored type icon, small left preview, and type badge */
+/** One folder, note, PDF or photo as a row with a small left first-page/thumbnail preview and filled type pill below */
 export function ItemRow({
   item,
   onOpen,
   note,
   actions,
   previewUrl,
+  previewText,
 }: {
   item: Item;
   onOpen: () => void;
   note?: ReactNode;
   actions?: ReactNode;
   previewUrl?: string;
+  previewText?: string;
 }) {
   const meta = TYPE_META[item.kind];
   const Icon = meta.icon;
   const typeLabel = typeLabelFor(item);
-  const thumb =
-    item.kind === "image"
+  const fileUrl =
+    item.kind === "image" || item.kind === "pdf"
       ? previewUrl || (process.env.NEXT_PUBLIC_API_URL ? noteFileUrl(item.id) : undefined)
       : undefined;
 
@@ -83,44 +85,71 @@ export function ItemRow({
         type="button"
         onClick={onOpen}
         aria-label={`Open ${item.name}`}
-        className={`relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-accent ${meta.box}`}
+        className={`relative grid shrink-0 place-items-center overflow-hidden rounded-lg border shadow-xs transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-accent ${
+          item.kind === "pdf" || item.kind === "note" ? "h-12 w-10" : "size-10 rounded-xl"
+        } ${meta.box}`}
       >
-        {thumb ? (
+        {item.kind === "image" && fileUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- small local/API photo thumbnail preview
           <img
-            src={thumb}
+            src={fileUrl}
             alt=""
             className="size-full object-cover"
           />
-        ) : item.kind === "pdf" ? (
-          <span className="flex flex-col items-center justify-center leading-none">
-            <Icon className="size-4" aria-hidden />
-            <span className="mt-0.5 text-[7px] font-bold tracking-wider">PDF</span>
-          </span>
+        ) : item.kind === "pdf" && fileUrl ? (
+          <>
+            <iframe
+              src={`${fileUrl}#page=1&toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+              title=""
+              aria-hidden
+              tabIndex={-1}
+              className="pointer-events-none absolute top-0 left-0 h-[480px] w-[400px] origin-top-left scale-[0.1] border-0 bg-white"
+            />
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 h-3 bg-gradient-to-t from-rose-600/85 to-transparent" />
+          </>
+        ) : item.kind === "note" ? (
+          <div className="flex size-full flex-col justify-start gap-0.5 p-1 text-left">
+            <span className="h-[2px] w-5 rounded-full bg-blue-600/80" />
+            {previewText ? (
+              <span className="line-clamp-5 text-[4.5px] leading-[1.25] text-slate-600 dark:text-slate-300">
+                {previewText}
+              </span>
+            ) : (
+              <div className="mt-0.5 flex flex-col gap-[3px]">
+                <span className="h-[1.5px] w-full rounded-full bg-slate-300 dark:bg-slate-600" />
+                <span className="h-[1.5px] w-4/5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                <span className="h-[1.5px] w-full rounded-full bg-slate-300 dark:bg-slate-600" />
+                <span className="h-[1.5px] w-3/5 rounded-full bg-slate-300 dark:bg-slate-600" />
+                <span className="h-[1.5px] w-4/5 rounded-full bg-slate-300 dark:bg-slate-600" />
+              </div>
+            )}
+          </div>
         ) : (
           <Icon className="size-5" aria-hidden />
         )}
       </button>
 
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-accent">
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[15px] font-medium text-primary">{item.name}</span>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-1 text-left focus-visible:outline-2 focus-visible:outline-accent">
+        <span className="truncate text-[15px] font-medium text-primary">{item.name}</span>
+        <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-secondary">
           <span
-            className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${meta.pill}`}
+            className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold leading-none tracking-wide ${meta.pill}`}
           >
             {typeLabel}
           </span>
-        </span>
-        <span className="truncate text-[12px] text-secondary">
-          {item.kind === "folder"
-            ? "Folder"
-            : item.kind === "pdf"
-              ? `PDF Document · ${size(item.size ?? 0)}`
-              : item.kind === "image"
-                ? `${typeLabel} Photo · ${size(item.size ?? 0)}`
-                : "Text Note"}{" "}
-          · {day(item.updated)}
-          {item.shares > 0 ? ` · Shared with ${item.shares}` : ""}
+          {(item.kind === "pdf" || item.kind === "image") && (
+            <>
+              <span>{size(item.size ?? 0)}</span>
+              <span aria-hidden>·</span>
+            </>
+          )}
+          <span>{day(item.updated)}</span>
+          {item.shares > 0 && (
+            <>
+              <span aria-hidden>·</span>
+              <span>Shared with {item.shares}</span>
+            </>
+          )}
         </span>
       </button>
       {note}
