@@ -777,7 +777,22 @@ export function AdminPage() {
       <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100svh/var(--ui-zoom,1)-1.7rem)] lg:overflow-hidden lg:px-8 lg:py-6">
         <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
-            <h1 className="text-[26px] font-semibold tracking-tight text-primary">{ADMIN_NAMES[tab]}</h1>
+            <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-tight text-primary">
+              <span
+                aria-hidden
+                className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400"
+              >
+                {tab === "overview" && <Activity className="size-5" />}
+                {tab === "students" && <Users className="size-5" />}
+                {tab === "moderation" && <ShieldAlert className="size-5" />}
+                {tab === "audit" && <ShieldCheck className="size-5" />}
+                {tab === "verifications" && <BadgeCheck className="size-5" />}
+                {tab === "content" && <Flag className="size-5" />}
+                {tab === "spaces" && <LayoutGrid className="size-5" />}
+                {tab === "users" && <Users className="size-5" />}
+              </span>
+              <span>{ADMIN_NAMES[tab]}</span>
+            </h1>
             <Text type="body" color="secondary">
               {ADMIN_TITLES[tab]}
             </Text>

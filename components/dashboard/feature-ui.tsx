@@ -2,7 +2,27 @@
 
 // Pieces shared by the feature pages (Commute, Accommodation, Marketplace, Lost & Found, Find Peers).
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
+import {
+  BedDouble,
+  Briefcase,
+  CalendarClock,
+  CalendarDays,
+  Car,
+  Gem,
+  House,
+  LayoutGrid,
+  Loader2,
+  MessageCircle,
+  Newspaper,
+  NotebookPen,
+  PackageSearch,
+  Share2,
+  ShoppingBag,
+  Sparkles,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { Pagination } from "@astryxdesign/core/Pagination";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -42,6 +62,29 @@ export function usePaged<T>(items: T[], size: number, reset: string, alwaysShow 
 
 export const taka = (n: number) => `৳${n.toLocaleString("en-IN")}`;
 
+const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
+  home: { icon: House, color: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
+  feed: { icon: Newspaper, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  space: { icon: LayoutGrid, color: "bg-orange-500/12 text-orange-600 dark:text-orange-400" },
+  spaces: { icon: LayoutGrid, color: "bg-orange-500/12 text-orange-600 dark:text-orange-400" },
+  deadlines: { icon: CalendarClock, color: "bg-rose-500/12 text-rose-600 dark:text-rose-400" },
+  routine: { icon: CalendarDays, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  notes: { icon: NotebookPen, color: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
+  "shared-notes": { icon: Share2, color: "bg-teal-500/12 text-teal-600 dark:text-teal-400" },
+  tools: { icon: Wrench, color: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
+  commute: { icon: Car, color: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" },
+  accommodation: { icon: BedDouble, color: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
+  peers: { icon: Users, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  connections: { icon: Users, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  market: { icon: ShoppingBag, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  marketplace: { icon: ShoppingBag, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  "lost-found": { icon: PackageSearch, color: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
+  jobs: { icon: Briefcase, color: "bg-sky-500/12 text-sky-600 dark:text-sky-400" },
+  plans: { icon: Gem, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  chat: { icon: MessageCircle, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  dishari: { icon: Sparkles, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+};
+
 /** A feature page inside the signed-in frame, with its title, one-line purpose and main action */
 export function FeaturePage({
   id,
@@ -58,13 +101,23 @@ export function FeaturePage({
   meta?: ReactNode; // badges and counts shown between the title and description
   children: ReactNode;
 }) {
+  const entry = PAGE_ICONS[id];
+  const PageIcon = entry?.icon;
   return (
     <AppFrame selected={id}>
       <div className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <VStack gap={1}>
-            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
-              {title}
+            <h1 className="flex items-center gap-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
+              {PageIcon && (
+                <span
+                  aria-hidden
+                  className={`grid size-10 shrink-0 place-items-center rounded-2xl ${entry.color}`}
+                >
+                  <PageIcon className="size-5" />
+                </span>
+              )}
+              <span>{title}</span>
             </h1>
             {meta}
             <Text type="body" color="secondary">

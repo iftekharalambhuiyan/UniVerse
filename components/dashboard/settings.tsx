@@ -3,7 +3,7 @@
 // Settings, following the Astryx settings template: one scrolling page, each section a title and
 // explanation beside its controls. Profile saves on demand; preferences apply as soon as they change.
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { BadgeCheck, Laptop, MessageCircle, Smartphone, Star, UserMinus } from "lucide-react";
+import { BadgeCheck, Laptop, MessageCircle, Settings as SettingsIcon, Smartphone, Star, UserMinus } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -499,8 +499,14 @@ export function SettingsPage() {
       <div className={`flex w-full flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 max-w-[1440px]`}>
         <header className="flex flex-col gap-4">
           <VStack gap={1}>
-            <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
-              Settings
+            <h1 className="flex items-center gap-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
+              <span
+                aria-hidden
+                className="grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-500/12 text-blue-600 dark:text-blue-400"
+              >
+                <SettingsIcon className="size-5" />
+              </span>
+              <span>Settings</span>
             </h1>
             <Text type="body" color="secondary">
               Your profile, privacy and what UniVerse tells you about.

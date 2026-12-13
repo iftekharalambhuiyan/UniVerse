@@ -4,7 +4,7 @@
 import { photoOf } from "@/lib/people";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Plus, Send, Undo2, Users } from "lucide-react";
+import { ArrowLeft, MessageCircle, Plus, Send, Undo2, Users } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
 import { Text } from "@astryxdesign/core/Text";
@@ -406,7 +406,15 @@ export function ChatPage() {
     <AppFrame selected="chat">
       <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">Messages</h1>
+          <h1 className="flex items-center gap-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
+            <span
+              aria-hidden
+              className="grid size-10 shrink-0 place-items-center rounded-2xl bg-blue-500/12 text-blue-600 dark:text-blue-400"
+            >
+              <MessageCircle className="size-5" />
+            </span>
+            <span>Messages</span>
+          </h1>
           {!(!isDemo && signedOut) && (
             <Button
               label="New group"
