@@ -2,6 +2,7 @@
 
 // Student home after sign-in. Frame: Astryx AppShell + SideNav (the dashboard template's charts are left out:
 // a student's home is lists and next steps, not analytics). Every section is anchored, so the nav jumps to it.
+import NextLink from "next/link";
 import { OfficialBadge } from "@/components/dashboard/official-badge";
 import { photoOf } from "@/lib/people";
 import {
@@ -164,7 +165,7 @@ function Stat({
   href: string;
 }) {
   return (
-    <a
+    <NextLink
       href={href}
       className="group @container block h-full rounded-[var(--radius-card,1rem)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
@@ -187,7 +188,7 @@ function Stat({
           </div>
         </div>
       </Card>
-    </a>
+    </NextLink>
   );
 }
 
@@ -319,21 +320,21 @@ export function Dashboard() {
                 {hello}, {firstName}
               </h1>
               <div className="flex items-center gap-2.5">
-                <a
+                <NextLink
                   href="/dishari"
                   title="Ask Dishari AI"
                   className="glass-accent-pill flex items-center gap-1.5 rounded-full bg-accent/15 px-3.5 py-1.5 text-[14px] font-medium text-accent transition-colors hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <Sparkles className="glitter-icon size-4" aria-hidden />
                   Ask Dishari
-                </a>
-                <a
+                </NextLink>
+                <NextLink
                   href="/dishari"
                   aria-label="Open Dishari AI"
                   className="group -my-1 inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <WavingRobot />
-                </a>
+                </NextLink>
               </div>
             </div>
             <HStack gap={2} vAlign="center" wrap="wrap">
@@ -353,7 +354,7 @@ export function Dashboard() {
           <div className="col-start-2 row-start-1 flex items-center gap-2 justify-self-end sm:gap-3">
             {/* One quiet chip until the profile is complete; the whole thing opens Settings */}
             {me && todo.length > 0 && (
-              <a
+              <NextLink
                 href="/settings"
                 title={`Next: ${todo[0]}`}
                 className="glass-pill hidden items-center sm:flex gap-2 rounded-full border border-border px-3 py-1 text-[12px] text-secondary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
@@ -362,10 +363,10 @@ export function Dashboard() {
                 <span aria-hidden className="h-1 w-10 overflow-hidden rounded-full bg-border">
                   <span className="block h-full rounded-full bg-accent-bg" style={{ width: `${Math.round(((steps.length - todo.length) / steps.length) * 100)}%` }} />
                 </span>
-              </a>
+              </NextLink>
             )}
             {/* Messages */}
-            <a
+            <NextLink
               href="/chat"
               aria-label={`Messages${unreadChats ? ` (${unreadChats} unread)` : ""}`}
               className="glass-pill relative grid size-10 place-items-center rounded-full border border-sky-500/35 bg-sky-500/12 text-sky-600 shadow-xs transition-colors hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-sky-400"
@@ -376,7 +377,7 @@ export function Dashboard() {
                   {unreadChats}
                 </span>
               )}
-            </a>
+            </NextLink>
 
             {/* Requests received */}
             <div className="relative">
@@ -402,13 +403,13 @@ export function Dashboard() {
                     <span className="text-[14px] font-semibold text-primary">
                       Requests received
                     </span>
-                    <a
+                    <NextLink
                       href="/peers"
                       onClick={() => setMenu(null)}
                       className="text-[12px] font-medium text-accent hover:underline"
                     >
                       Open Find Peers
-                    </a>
+                    </NextLink>
                   </div>
                   {incomingPeople.length ? (
                     <ul className="flex flex-col divide-y divide-border">
@@ -417,7 +418,7 @@ export function Dashboard() {
                           key={s.id}
                           className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                         >
-                          <a
+                          <NextLink
                             href="/peers"
                             onClick={() => setMenu(null)}
                             className="-m-1 flex min-w-0 items-center gap-2.5 rounded-lg p-1 transition-colors hover:bg-wash"
@@ -431,7 +432,7 @@ export function Dashboard() {
                                 {s.university} · {deptName(s.department)} · {s.year}
                               </div>
                             </div>
-                          </a>
+                          </NextLink>
                           <div className="flex shrink-0 items-center gap-1">
                             <Button
                               label="Decline"
@@ -562,7 +563,7 @@ export function Dashboard() {
                                 )}
                               </div>
                             ) : (
-                              <a
+                              <NextLink
                                 href={n.href}
                                 onClick={() => {
                                   void markRead(n.id);
@@ -578,7 +579,7 @@ export function Dashboard() {
                                 <span className="text-[12px] text-secondary">
                                   {formatRelativeTime(n.createdAt)}
                                 </span>
-                              </a>
+                              </NextLink>
                             )}
                           </li>
                         );

@@ -10,8 +10,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ExternalLink, Pause, Play, Square } from "lucide-react";
+import { CheckCircle2, Download, ExternalLink, Pause, Play, Square, X } from "lucide-react";
 
 export type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 export type CamShape = "circle" | "rounded";
@@ -122,6 +123,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [recorded, setRecorded] = useState<RecordedClip | null>(null);
+  const [finishedBanner, setFinishedBanner] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -369,6 +371,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
 
       setElapsed(0);
       elapsedRef.current = 0;
+      setFinishedBanner(false);
       setStatus("ready");
     } catch (err) {
       cleanupStreams();
@@ -407,6 +410,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
         recorderRef.current = null;
         cleanupStreams();
         setStatus("idle");
+        setFinishedBanner(true);
         setNotice("Presentation recording ready for preview and download.");
       };
 
@@ -414,6 +418,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
       recorder.start(1000);
       setElapsed(0);
       elapsedRef.current = 0;
+      setFinishedBanner(false);
       setRecorded((prev) => {
         if (prev?.url) URL.revokeObjectURL(prev.url);
         return null;
@@ -499,7 +504,84 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
           />
         </Suspense>
       )}
+      {finishedBanner && recorded && status === "idle" && (
+        <Suspense fallback={null}>
+          <RecordingFinishedPopup
+            recorded={recorded}
+            onDownload={downloadRecording}
+            onClose={() => setFinishedBanner(false)}
+          />
+        </Suspense>
+      )}
     </PresentationRecorderContext.Provider>
+  );
+}
+
+function formatSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function RecordingFinishedPopup({
+  recorded,
+  onDownload,
+  onClose,
+}: {
+  recorded: RecordedClip;
+  onDownload: () => void;
+  onClose: () => void;
+}) {
+  const pathname = usePathname();
+  if (pathname === "/tools/presentation-recorder") return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Recording saved"
+      className="glass-popover fixed right-4 bottom-4 z-[95] w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-white/40 bg-surface/95 p-4 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.45)] backdrop-blur-xl dark:border-white/15"
+    >
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-500">
+          <CheckCircle2 className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[14px] font-semibold text-primary">Recording saved!</div>
+              <div className="mt-0.5 text-[12px] text-secondary">
+                {formatDuration(recorded.duration)} · {formatSize(recorded.size)} · .{recorded.ext.toUpperCase()}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Dismiss"
+              className="grid size-7 place-items-center rounded-full text-secondary transition-colors hover:bg-wash hover:text-primary"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <NextLink
+              href="/tools/presentation-recorder"
+              onClick={onClose}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_4px_12px_-4px_rgba(29,78,216,0.45)] transition-all hover:brightness-110"
+            >
+              <ExternalLink className="size-3.5" aria-hidden />
+              Open Recorder
+            </NextLink>
+            <button
+              type="button"
+              onClick={onDownload}
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-white/60 px-3 py-2 text-[12.5px] font-medium text-primary transition-colors hover:bg-wash dark:bg-white/[0.08]"
+            >
+              <Download className="size-3.5" aria-hidden />
+              Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
