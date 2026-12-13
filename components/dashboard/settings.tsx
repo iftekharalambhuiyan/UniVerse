@@ -428,7 +428,6 @@ export function SettingsPage() {
   const profile = useProfile();
   const me = useMe();
   const [prefs, update] = useSettings();
-  const [collapsed, setCollapsed] = useStored("sidenav-collapsed", false);
   const showToast = useToast();
   const [picked, setPicked] = useState<SectionId | null>(null);
   const urlTab = useSyncExternalStore(
@@ -675,9 +674,6 @@ export function SettingsPage() {
                 <SegmentedControlItem value="light" label="Light" />
                 <SegmentedControlItem value="dark" label="Dark" />
               </SegmentedControl>
-            </SettingsCard>
-            <SettingsCard title="Layout" description="How much room the navigation takes.">
-              {toggle("Collapse the sidebar", "Shows icons only; hover or open it to see the names", collapsed, setCollapsed)}
             </SettingsCard>
             <SettingsCard
               title="Dashboard pets"

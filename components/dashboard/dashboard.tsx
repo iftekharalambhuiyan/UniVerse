@@ -33,6 +33,7 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import { DashboardPets } from "@/components/dashboard/dashboard-pets";
+import { MusicBar } from "@/components/dashboard/music-bar";
 import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import { universityName } from "@/components/landing/universities";
@@ -49,7 +50,7 @@ import { resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/
 import { useNotifications } from "@/components/dashboard/use-notifications";
 import { useItemKind } from "@/components/dashboard/use-items";
 import type { DeadlineItem } from "@/lib/data/platform-data";
-import type { SpacePost } from "@/components/dashboard/spaces-store";
+import { readDemoSpaces, type Space, type SpacePost } from "@/components/dashboard/spaces-store";
 import type { CommuteGroup, Product } from "@/components/dashboard/samples";
 import {
   commuteGroups,
@@ -264,6 +265,17 @@ export function Dashboard() {
   const liveUnreadChats = useCachedValue<number>("realtime:unreadChats");
   const unreadChats = isDemo ? chatListUnread : (liveUnreadChats ?? chatListUnread);
 
+  const cachedSpaces = useCachedValue<Space[]>("spaces");
+  const allSpaces = isDemo ? readDemoSpaces() : (cachedSpaces ?? readDemoSpaces());
+  const spaceAvatar = (p: { from: string; spaceId?: string; spaceName?: string }) => {
+    const match = allSpaces.find(
+      (s) =>
+        (p.spaceId && s.id === p.spaceId) ||
+        s.name.toLowerCase() === (p.spaceName || p.from).toLowerCase() ||
+        s.name.toLowerCase() === p.from.toLowerCase(),
+    );
+    return match?.avatar || photoOf(p.from) || undefined;
+  };
   const homeSpaces = isDemo ? spacePosts.slice(0, 3) : (apiSpaces.rows ?? []).slice(0, 3);
   const homeDeadlines = isDemo
     ? deadlines
@@ -357,6 +369,7 @@ export function Dashboard() {
             </div>
           </div>
           <div className="col-start-2 row-start-1 flex items-center gap-2 justify-self-end sm:gap-3">
+            <MusicBar />
             {/* One quiet chip until the profile is complete; the whole thing opens Settings */}
             {me && todo.length > 0 && (
               <NextLink
@@ -647,16 +660,17 @@ export function Dashboard() {
                 <ListItem
                   key={p.title}
                   align="start"
-                  startContent={<Avatar name={p.from} size="md" />}
+                  startContent={<Avatar name={p.from} src={spaceAvatar(p)} size="md" />}
                   label={<Text type="body">{p.title}</Text>}
                   description={
-                    <HStack gap={2} vAlign="center" wrap="wrap">
+                    <HStack gap={1.5} vAlign="center" wrap="wrap">
+                      <span className="inline-flex items-center gap-1 text-[13px] text-secondary">
+                        <span>{p.from}</span>
+                        {p.official && <OfficialBadge />}
+                      </span>
                       <Text type="supporting" color="secondary">
-                        {p.from} · {p.time}
+                        · {p.time}
                       </Text>
-                      {p.official && (
-                        <OfficialBadge />
-                      )}
                       {!p.official && <Badge label={p.kind} />}
                     </HStack>
                   }
