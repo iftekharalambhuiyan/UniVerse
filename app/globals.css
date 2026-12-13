@@ -81,9 +81,12 @@ html[data-resolved-theme="dark"] .campus-map-blend {
 
 /* ---- Motion system (inspired by editorial landing pages): loader, masked lines, scroll reveals ---- */
 
-/* Intro loader: only when JS runs; slides up once html.ready is set */
+/* Intro loader: only when JS runs; GPU-composited slide up once html.ready is set */
 .loader {
   display: none;
+  contain: layout paint style;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 
 .js .loader {
@@ -92,24 +95,28 @@ html[data-resolved-theme="dark"] .campus-map-blend {
 
 @media (prefers-reduced-motion: no-preference) {
   .loader {
-    transition: translate 850ms cubic-bezier(0.65, 0, 0.35, 1);
+    transition: transform 620ms cubic-bezier(0.65, 0, 0.35, 1);
   }
 
   .loader-letter {
-    animation: write 560ms var(--ease-out) both;
-    animation-delay: calc(80ms + var(--i, 0) * 90ms);
+    will-change: transform, opacity;
+    animation: write 420ms var(--ease-out) both;
+    animation-delay: calc(40ms + var(--i, 0) * 55ms);
   }
 }
 
 .ready .loader {
-  translate: 0 -105%;
+  transform: translate3d(0, -105%, 0);
 }
 
 @keyframes write {
   from {
     opacity: 0;
-    translate: 0 0.3em;
-    filter: blur(8px);
+    transform: translate3d(0, 0.28em, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 

@@ -3,9 +3,9 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { lenis } from "@/components/motion/motion-root";
 
-const MIN_VISIBLE_MS = 1400;
-const MAX_VISIBLE_MS = 2600;
-const EXIT_MS = 850;
+const MIN_VISIBLE_MS = 750;
+const MAX_VISIBLE_MS = 1600;
+const EXIT_MS = 640;
 
 // Module-level flag resets on full page load / browser refresh, but persists across client-side route navigations
 let seenIntro = false;

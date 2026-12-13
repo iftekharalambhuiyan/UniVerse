@@ -15,6 +15,7 @@ import {
   RotateCcw,
   RotateCw,
   Square,
+  Trash2,
   Video,
   Volume2,
   VolumeX,
@@ -28,6 +29,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
   RECORD_FORMAT_OPTIONS,
+  extForFormat,
   formatDuration,
   pickSupportedMime,
   usePresentationRecorder,
@@ -56,10 +58,12 @@ function RecordedPreviewCard({
   recorded,
   format,
   onDownloadOriginal,
+  onDiscard,
 }: {
   recorded: RecordedClip;
   format: RecordFormat;
   onDownloadOriginal: () => void;
+  onDiscard: () => void;
 }) {
   const showToast = useToast();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -167,7 +171,7 @@ function RecordedPreviewCard({
       setExportPct(100);
 
       const blob = await done;
-      const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+      const ext = extForFormat(format, blob.type);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -219,6 +223,15 @@ function RecordedPreviewCard({
               isDisabled={exporting}
               icon={<Download className="size-4" aria-hidden />}
               onClick={onDownloadOriginal}
+            />
+            <Button
+              label="Discard"
+              variant="ghost"
+              size="sm"
+              isDisabled={exporting}
+              icon={<Trash2 className="size-4 text-red-500" aria-hidden />}
+              onClick={onDiscard}
+              className="!text-red-600 dark:!text-red-400"
             />
           </HStack>
         </HStack>
@@ -597,6 +610,7 @@ export function PresentationRecorderTool() {
           recorded={rec.recorded}
           format={rec.format}
           onDownloadOriginal={rec.downloadRecording}
+          onDiscard={rec.discardRecording}
         />
       )}
     </VStack>

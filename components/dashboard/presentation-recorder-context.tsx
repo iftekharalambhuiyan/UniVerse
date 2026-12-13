@@ -17,13 +17,15 @@ import { CheckCircle2, Download, ExternalLink, Pause, Play, Square, X } from "lu
 export type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 export type CamShape = "circle" | "rounded";
 export type CamSize = "sm" | "md" | "lg";
-export type RecordFormat = "auto" | "webm-vp9" | "webm-vp8" | "mp4";
+export type RecordFormat = "auto" | "webm-vp9" | "webm-vp8" | "mp4" | "mov" | "mkv";
 
-export const RECORD_FORMAT_OPTIONS: { id: RecordFormat; label: string; mime: string[] }[] = [
-  { id: "auto", label: "Auto (Best)", mime: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] },
-  { id: "webm-vp9", label: "WebM (VP9)", mime: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp9", "video/webm"] },
-  { id: "webm-vp8", label: "WebM (VP8)", mime: ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm"] },
-  { id: "mp4", label: "MP4 (H.264)", mime: ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"] },
+export const RECORD_FORMAT_OPTIONS: { id: RecordFormat; label: string; ext: string; mime: string[] }[] = [
+  { id: "auto", label: "Auto (Best)", ext: "webm", mime: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] },
+  { id: "webm-vp9", label: "WebM (VP9)", ext: "webm", mime: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp9", "video/webm"] },
+  { id: "webm-vp8", label: "WebM (VP8)", ext: "webm", mime: ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm"] },
+  { id: "mp4", label: "MP4 (H.264)", ext: "mp4", mime: ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"] },
+  { id: "mov", label: "MOV (QuickTime)", ext: "mov", mime: ["video/quicktime", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"] },
+  { id: "mkv", label: "MKV (Matroska)", ext: "mkv", mime: ["video/x-matroska;codecs=avc1,opus", "video/x-matroska", "video/webm;codecs=vp9,opus", "video/webm"] },
 ];
 
 export function pickSupportedMime(format: RecordFormat): string {
@@ -34,6 +36,16 @@ export function pickSupportedMime(format: RecordFormat): string {
     RECORD_FORMAT_OPTIONS[0].mime.find((m) => MediaRecorder.isTypeSupported(m)) ??
     ""
   );
+}
+
+export function extForFormat(format: RecordFormat, mime: string): string {
+  if (format !== "auto") {
+    return RECORD_FORMAT_OPTIONS.find((o) => o.id === format)?.ext ?? "webm";
+  }
+  if (mime.includes("quicktime")) return "mov";
+  if (mime.includes("matroska")) return "mkv";
+  if (mime.includes("mp4")) return "mp4";
+  return "webm";
 }
 
 export type RecordedClip = {
@@ -70,6 +82,7 @@ type RecorderCtx = {
   cancelPreview: () => void;
   togglePause: () => void;
   stopRecording: () => void;
+  discardRecording: () => void;
   downloadRecording: () => void;
   attachPreviewCanvas: (el: HTMLCanvasElement | null) => void;
 };
@@ -399,7 +412,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
       };
       recorder.onstop = () => {
         const mime = recorder.mimeType || mimeType || "video/webm";
-        const ext = mime.includes("mp4") ? "mp4" : "webm";
+        const ext = extForFormat(format, mime);
         const blob = new Blob(chunksRef.current, { type: mime });
         const url = URL.createObjectURL(blob);
         const dur = elapsedRef.current;
@@ -453,6 +466,16 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
     if (rec && rec.state !== "inactive") rec.stop();
   }, []);
 
+  const discardRecording = useCallback(() => {
+    setRecorded((prev) => {
+      if (prev?.url) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+    setFinishedBanner(false);
+    setElapsed(0);
+    elapsedRef.current = 0;
+  }, []);
+
   const downloadRecording = useCallback(() => {
     if (!recorded) return;
     const a = document.createElement("a");
@@ -489,6 +512,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
         cancelPreview,
         togglePause,
         stopRecording,
+        discardRecording,
         downloadRecording,
         attachPreviewCanvas,
       }}
