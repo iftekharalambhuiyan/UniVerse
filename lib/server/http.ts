@@ -124,10 +124,12 @@ export async function me(req: NextRequest): Promise<User> {
   return u ?? fail(401, "Sign in first.");
 }
 
-/** Signed-in user who is on the ADMIN_USERNAMES list (comma separated; defaults to the demo admin) */
+/** Signed-in user who is on the ADMIN_USERNAMES list (comma separated; none in production unless set) */
 export async function admin(req: NextRequest): Promise<User> {
   const u = await me(req);
-  const list = (process.env.ADMIN_USERNAMES ?? "tanvir_01").toLowerCase().split(",").map((x) => x.trim());
+  // fail closed: in production nobody is an admin until ADMIN_USERNAMES is set; the demo admin is only a dev default
+  const raw = process.env.ADMIN_USERNAMES ?? (process.env.NODE_ENV === "production" ? "" : "tanvir_01");
+  const list = raw.toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
   return list.includes(u.username.toLowerCase()) ? u : fail(403, "Admins only.");
 }
 
