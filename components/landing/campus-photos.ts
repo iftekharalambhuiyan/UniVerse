@@ -308,4 +308,19 @@ export const campusPhotos: Record<
     license: "© the university's website",
     source: "https://must.ac.bd/",
   },
+  butex: {
+    artist: "Bangladesh University of Textiles",
+    license: "© the university's website",
+    source: "https://www.butex.edu.bd/",
+  },
+  kyau: {
+    artist: "Khwaja Yunus Ali University",
+    license: "© the university's website",
+    source: "https://kyau.edu.bd/",
+  },
+  cenust: {
+    artist: "Central University of Science and Technology",
+    license: "© the university's website",
+    source: "https://cust.edu.bd/",
+  },
 };
