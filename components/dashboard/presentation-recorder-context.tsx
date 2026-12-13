@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -86,9 +87,6 @@ function drawRoundedRect(
 const PresentationRecorderContext = createContext<RecorderCtx | null>(null);
 
 export function PresentationRecorderProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const router = useRouter();
-
   const [corner, setCorner] = useState<Corner>("bottom-right");
   const [shape, setShape] = useState<CamShape>("rounded");
   const [camSize, setCamSize] = useState<CamSize>("md");
@@ -413,8 +411,6 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
     a.click();
   }, [recorded]);
 
-  const onRecorderPage = pathname === "/tools/presentation-recorder";
-
   return (
     <PresentationRecorderContext.Provider
       value={{
@@ -444,52 +440,79 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
       }}
     >
       {children}
-      {status !== "idle" && !onRecorderPage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="glass-popover fixed right-4 bottom-4 z-[90] flex items-center gap-2.5 rounded-full border border-border px-3.5 py-2 shadow-xl backdrop-blur-xl"
-        >
-          <span
-            className={`size-2.5 rounded-full ${
-              status === "paused" ? "bg-amber-400" : "animate-pulse bg-red-500"
-            }`}
-            aria-hidden
+      {status !== "idle" && (
+        <Suspense fallback={null}>
+          <FloatingRecorderBar
+            status={status}
+            elapsed={elapsed}
+            togglePause={togglePause}
+            stopRecording={stopRecording}
           />
-          <span className="font-mono text-[13px] font-semibold text-primary">
-            {status === "paused" ? "PAUSED" : "REC"} · {formatDuration(elapsed)}
-          </span>
-          <button
-            type="button"
-            onClick={togglePause}
-            aria-label={status === "paused" ? "Resume recording" : "Pause recording"}
-            className="grid size-7 place-items-center rounded-full text-primary transition-colors hover:bg-wash"
-          >
-            {status === "paused" ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              stopRecording();
-              router.push("/tools/presentation-recorder");
-            }}
-            aria-label="Stop recording and view preview"
-            className="grid size-7 place-items-center rounded-full bg-red-500 text-white transition-colors hover:bg-red-600"
-          >
-            <Square className="size-3 fill-current" />
-          </button>
-          <button
-            type="button"
-            onClick={() => router.push("/tools/presentation-recorder")}
-            aria-label="Open Presentation Recorder"
-            title="Open Presentation Recorder"
-            className="grid size-7 place-items-center rounded-full text-accent transition-colors hover:bg-accent-bg/12"
-          >
-            <ExternalLink className="size-3.5" />
-          </button>
-        </div>
+        </Suspense>
       )}
     </PresentationRecorderContext.Provider>
+  );
+}
+
+function FloatingRecorderBar({
+  status,
+  elapsed,
+  togglePause,
+  stopRecording,
+}: {
+  status: "recording" | "paused";
+  elapsed: number;
+  togglePause: () => void;
+  stopRecording: () => void;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  if (pathname === "/tools/presentation-recorder") return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="glass-popover fixed right-4 bottom-4 z-[90] flex items-center gap-2.5 rounded-full border border-border px-3.5 py-2 shadow-xl backdrop-blur-xl"
+    >
+      <span
+        className={`size-2.5 rounded-full ${
+          status === "paused" ? "bg-amber-400" : "animate-pulse bg-red-500"
+        }`}
+        aria-hidden
+      />
+      <span className="font-mono text-[13px] font-semibold text-primary">
+        {status === "paused" ? "PAUSED" : "REC"} · {formatDuration(elapsed)}
+      </span>
+      <button
+        type="button"
+        onClick={togglePause}
+        aria-label={status === "paused" ? "Resume recording" : "Pause recording"}
+        className="grid size-7 place-items-center rounded-full text-primary transition-colors hover:bg-wash"
+      >
+        {status === "paused" ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          stopRecording();
+          router.push("/tools/presentation-recorder");
+        }}
+        aria-label="Stop recording and view preview"
+        className="grid size-7 place-items-center rounded-full bg-red-500 text-white transition-colors hover:bg-red-600"
+      >
+        <Square className="size-3 fill-current" />
+      </button>
+      <button
+        type="button"
+        onClick={() => router.push("/tools/presentation-recorder")}
+        aria-label="Open Presentation Recorder"
+        title="Open Presentation Recorder"
+        className="grid size-7 place-items-center rounded-full text-accent transition-colors hover:bg-accent-bg/12"
+      >
+        <ExternalLink className="size-3.5" />
+      </button>
+    </div>
   );
 }
 
