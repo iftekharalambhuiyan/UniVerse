@@ -245,6 +245,7 @@ function NetworkMotif() {
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
   const [step, setStep] = useState<"form" | "code" | "done">("form");
+  const [adminMode, setAdminMode] = useState(false);
   const [pickedUniversity, setPickedUniversity] = useState<Uni | null>(null);
   const prefilledShort = useSyncExternalStore(
     () => () => {},
@@ -328,7 +329,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
           if (res?.me) saveMe(res.me);
           void primeBootstrapCache();
         }
-        router.replace("/dashboard");
+        router.replace(adminMode ? "/admin" : "/dashboard");
       });
     }
     if (step === "form") {
@@ -546,7 +547,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                   {mode === "sign-in" ? (
                     <VStack gap={4}>
                       <TextInput
-                        label="Email or username"
+                        label={adminMode ? "Admin username" : "Email or username"}
                         autoComplete="username"
                         autoCapitalize="none"
                         hasSpellCheck={false}
@@ -729,7 +730,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                       type="submit"
                       label={
                         mode === "sign-in"
-                          ? "Sign in"
+                          ? adminMode ? "Admin sign in" : "Sign in"
                           : step === "form"
                             ? "Create account"
                             : "Verify"
@@ -778,7 +779,20 @@ export function AuthForm({ mode }: { mode: Mode }) {
                         </Text>
                       </VStack>
                     )}
-                    {hasDemoLogin && mode === "sign-in" && (
+                    {mode === "sign-in" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminMode((a) => !a);
+                          setF((p) => ({ ...p, identifier: adminMode ? "" : "universe_admin", password: "" }));
+                          setErrors({});
+                        }}
+                        className="mx-auto text-[13px] font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        {adminMode ? "Back to student sign in" : "Sign in as admin"}
+                      </button>
+                    )}
+                    {hasDemoLogin && mode === "sign-in" && !adminMode && (
                       <>
                         <span className="flex items-center gap-3 text-[12px] text-secondary">
                           <span aria-hidden className="h-px flex-1 bg-border" />

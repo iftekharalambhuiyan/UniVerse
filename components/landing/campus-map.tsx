@@ -13,7 +13,6 @@ import { mapUniversities as universities } from "@/components/landing/universiti
 import { UniMark } from "@/components/landing/uni-mark";
 import { UniversityDialog } from "@/components/landing/university-dialog";
 import { spread } from "@/components/landing/spread";
-import { animateNetwork } from "@/components/landing/network-energy";
 import { useColorMode } from "@/components/theme-mode";
 
 type University = (typeof universities)[number];
@@ -94,7 +93,7 @@ const NEAR = 9; // above this zoom campuses sit at their real spots; below it, s
 
 /**
  * A static map of Bangladesh (MapLibre GL + OpenFreeMap tiles) with every university campus in Campus Blue,
- * joined by faint lines into one network. Crowded campuses (Dhaka) are nudged apart, each with a thin
+ * Crowded campuses (Dhaka) are nudged apart, each with a thin
  * leader line to its real spot. Hover names a campus and click opens its details; search flies to it.
  */
 /** The map draws its style once and updates paint colors in place on light/dark switches without reloading */
@@ -171,7 +170,6 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
   useEffect(() => {
     let cancelled = false;
     let instance: MapLibreMap | undefined;
-    let stopEnergy = () => {};
 
     import("maplibre-gl").then((maplibregl) => {
       if (cancelled || !box.current) return;
@@ -200,8 +198,6 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       map.current = m;
 
       // Screen positions only make sense at the current size, so this reruns on resize
-      // Campus positions as drawn (after spreading), shared with the network animation
-      let nodes: [number, number][] = [];
       const layout = () => {
         const home = universities.map((u) => m.project([u.at[1], u.at[0]]));
         const at = spread(
@@ -209,7 +205,6 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           DOT_GAP,
         );
         const shown = at.map((p) => m.unproject([p.x, p.y]).toArray());
-        nodes = shown;
         const fc = <T,>(features: T[]) => ({
           type: "FeatureCollection" as const,
           features,
@@ -238,18 +233,6 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
                       },
                     },
                   ],
-            ),
-          ),
-        );
-        // Every campus joined to every other: one network
-        (m.getSource("network") as GeoJSONSource).setData(
-          fc(
-            shown.flatMap((a, i) =>
-              shown.slice(i + 1).map((b) => ({
-                type: "Feature" as const,
-                properties: {},
-                geometry: { type: "LineString" as const, coordinates: [a, b] },
-              })),
             ),
           ),
         );
@@ -445,18 +428,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
             layout();
           }
         });
-
-        m.once("idle", () => {
-          setReady(true);
-          if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-            stopEnergy = animateNetwork(
-              m,
-              () => nodes,
-              theme.pulse,
-              theme.spark,
-              "campus-selected",
-            );
-        });
+        m.once("idle", () => setReady(true));
 
         const at = (short: unknown) =>
           universities.find((x) => x.short === short);
@@ -478,7 +450,6 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
 
     return () => {
       cancelled = true;
-      stopEnergy();
       instance?.remove();
       map.current = null;
     };
