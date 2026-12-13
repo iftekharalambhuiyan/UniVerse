@@ -1,4 +1,4 @@
-import { details } from "@/components/landing/universities";
+import { allUniversities } from "@/components/landing/universities";
 import { EMAIL, GENDERS, MIN_PASSWORD, USERNAME } from "@/lib/auth";
 import { q } from "@/lib/server/db";
 import { body, fail, hashPassword, ip, limit, route, str } from "@/lib/server/http";
@@ -19,7 +19,7 @@ export const POST = route(async (req: Request) => {
   if (!USERNAME.test(username)) fail(400, "Use 3 to 20 lowercase letters, numbers, dots or underscores.");
   if (!(GENDERS as readonly string[]).includes(gender)) fail(400, "Choose your gender.");
   if (password.length < MIN_PASSWORD) fail(400, `Use at least ${MIN_PASSWORD} characters.`);
-  const web = details[university]?.web ?? fail(400, "Choose your university.");
+  const web = allUniversities.find((u) => u.short === university)?.web || fail(400, "Choose your university.");
   const domain = email.split("@")[1];
   const matchesAllowed = ALLOWED_EMAIL_DOMAINS.some(
     (d) => domain === d || domain.endsWith(`.${d}`),

@@ -609,3 +609,18 @@ export const details: Record<
       "A private university operating from a permanent green campus in Purbachal American City.",
   },
 };
+
+// Every UGC-recognised university: the ones above (with map position and logo) plus the rest of the commission's list.
+import { extraUniversities } from "./ugc-universities";
+export type UniversityListing = { short: string; name: string; kind: string; web: string; hasProfile: boolean };
+export const allUniversities: UniversityListing[] = [
+  ...universities.map((u) => ({
+    short: u.short,
+    name: u.name,
+    kind: details[u.short]?.kind ?? "Private",
+    web: details[u.short]?.web ?? "",
+    hasProfile: true,
+  })),
+  ...extraUniversities.map((u) => ({ ...u, hasProfile: false })),
+];
+export const universityName = (short: string) => allUniversities.find((u) => u.short === short)?.name ?? short;

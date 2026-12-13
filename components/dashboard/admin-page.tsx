@@ -21,6 +21,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { useToast } from "@astryxdesign/core/Toast";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import {
@@ -106,6 +107,49 @@ const CONTENT_FILTERS = [
   "Lost & Found",
   "Job Board",
 ] as const;
+
+const ADMIN_NAMES: Record<AdminTab, string> = {
+  overview: "Overview",
+  students: "Student Insights",
+  moderation: "Moderation Insights",
+  audit: "Audit Log",
+  verifications: "ID Verifications",
+  content: "Content Queue",
+  spaces: "Spaces Governance",
+  users: "Users & Access",
+};
+
+type DetailRow = { key: string; title: string; sub: string; avatar?: string };
+
+/** Pop-up list behind an Overview box, with search */
+function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow[]; onClose: () => void }) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const shown = needle ? rows.filter((r) => `${r.title} ${r.sub}`.toLowerCase().includes(needle)) : rows;
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={560}>
+      <DialogHeader title={`${title} · ${rows.length}`} onOpenChange={(o) => !o && onClose()} />
+      <div className="flex flex-col gap-3 pt-4">
+        <SearchBox label={`Search ${title.toLowerCase()}`} placeholder="Search…" value={q} onChange={setQ} />
+        <div className="slim-scroll flex max-h-[calc(55vh/var(--ui-zoom,1))] flex-col divide-y divide-border overflow-y-auto overscroll-contain">
+          {shown.length === 0 ? (
+            <Text type="supporting" color="secondary">Nothing matches {`"${q}"`}.</Text>
+          ) : (
+            shown.map((r) => (
+              <div key={r.key} className="flex items-center gap-3 py-2.5">
+                {r.avatar !== undefined && <Avatar name={r.title} src={r.avatar || undefined} size="md" />}
+                <div className="min-w-0">
+                  <div className="truncate text-[14px] font-medium text-primary">{r.title}</div>
+                  <Meta>{r.sub}</Meta>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </Dialog>
+  );
+}
 
 const ADMIN_TITLES: Record<AdminTab, string> = {
   overview: "Platform health at a glance.",
@@ -336,6 +380,10 @@ const tally = (xs: string[], top = 6): [string, number][] => {
 export function AdminPage() {
   const showToast = useToast();
   const [tab, setTab] = useState<AdminTab>("overview");
+  const [detail, setDetail] = useState<string | null>(null);
+  useEffect(() => {
+    document.title = `${ADMIN_NAMES[tab]} · Admin · UniVerse BD`;
+  }, [tab]);
   const [verifications, setVerifications] = useStored<IdVerification[]>(
     "admin-verifications-v1",
     INITIAL_VERIFICATIONS,
@@ -449,6 +497,34 @@ export function AdminPage() {
   const officialSpaces = spaces.filter(isOfficialSpace);
   const regularSpaces = spaces.filter((s) => !isOfficialSpace(s));
   const queueTotal = pendingVerifications.length + flaggedItems.length;
+
+  const countBy = (keyOf: (u: AdminUser) => string) => {
+    const m = new Map<string, number>();
+    for (const u of adminUsers) m.set(keyOf(u), (m.get(keyOf(u)) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  const detailRows = (kind: string): DetailRow[] => {
+    switch (kind) {
+      case "Verified students":
+        return adminUsers.filter((u) => !u.suspended).map((u) => ({ key: u.id, title: u.name, avatar: u.avatar, sub: `${u.university} · ${deptName(canonicalDept(u.department))} · ${u.year}` }));
+      case "Active spaces":
+        return spaces.map((s) => ({ key: s.id, title: s.name, sub: `${isOfficialSpace(s) ? "Official" : "Regular"} · ${s.members} follower${s.members === 1 ? "" : "s"}` }));
+      case "Campus listings":
+        return modItems.map((m) => ({ key: m.id, title: m.title, sub: `${m.module} · ${m.author} · ${m.university}` }));
+      case "Moderation queue":
+        return [
+          ...pendingVerifications.map((v) => ({ key: v.id, title: v.name, sub: `ID verification · ${v.university}` })),
+          ...flaggedItems.map((m) => ({ key: m.id, title: m.title, sub: `Flagged ${m.module} · ${m.reason}` })),
+        ];
+      case "Universities":
+        return countBy((u) => u.university).map(([n, c]) => ({ key: n, title: n, sub: `${c} student${c === 1 ? "" : "s"}` }));
+      case "Departments":
+        return countBy((u) => deptName(canonicalDept(u.department))).map(([n, c]) => ({ key: n, title: n, sub: `${c} student${c === 1 ? "" : "s"}` }));
+      default:
+        return [];
+    }
+  };
+  const openable = new Set(["Verified students", "Active spaces", "Campus listings", "Moderation queue", "Universities", "Departments"]);
 
   const uniStats = useMemo(() => {
     const counts = new Map<string, number>();
@@ -648,7 +724,7 @@ export function AdminPage() {
       <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100svh/var(--ui-zoom,1)-1.7rem)] lg:overflow-hidden lg:px-8 lg:py-6">
         <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
-            <h1 className="text-[26px] font-semibold tracking-tight text-primary">Admin Panel</h1>
+            <h1 className="text-[26px] font-semibold tracking-tight text-primary">{ADMIN_NAMES[tab]}</h1>
             <Text type="body" color="secondary">
               {ADMIN_TITLES[tab]}
             </Text>
@@ -658,6 +734,7 @@ export function AdminPage() {
             variant={queueTotal ? "blue" : "green"}
           />
         </header>
+        {detail && <DetailDialog key={detail} title={detail} rows={detailRows(detail)} onClose={() => setDetail(null)} />}
         {!isDemo && apiUsers === null ? (
           <PageLoader variant="grid" label="Loading admin console…" count={4} />
         ) : (
@@ -678,7 +755,8 @@ export function AdminPage() {
                   ["Moderation queue", queueTotal, `${flaggedItems.length} flagged · ${suspended.length} suspended`, <ShieldAlert key="i" className="size-4 text-amber-500" aria-hidden />],
                 ] as const
               ).map(([label, v, sub, icon]) => (
-                <Card key={label} padding={4} width="100%">
+                <button key={label} type="button" onClick={() => setDetail(label)} className="block w-full rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
+                <Card padding={4} width="100%">
                   <VStack gap={1}>
                     <HStack hAlign="between" vAlign="center">
                       <Text type="supporting" color="secondary">{label}</Text>
@@ -688,6 +766,7 @@ export function AdminPage() {
                     <Meta>{sub}</Meta>
                   </VStack>
                 </Card>
+                </button>
               ))}
             </div>
 
@@ -772,14 +851,23 @@ export function AdminPage() {
                       ] as const)
                     : []),
                 ] as readonly (readonly [string, number])[]
-              ).map(([label, n]) => (
-                <Card key={label} padding={3} width="100%">
-                  <VStack gap={0.5}>
-                    <Meta>{label}</Meta>
-                    <span className="text-[20px] font-semibold leading-none text-primary">{n}</span>
-                  </VStack>
-                </Card>
-              ))}
+              ).map(([label, n]) => {
+                const tile = (
+                  <Card padding={3} width="100%">
+                    <VStack gap={0.5}>
+                      <Meta>{label}</Meta>
+                      <span className="text-[20px] font-semibold leading-none text-primary">{n}</span>
+                    </VStack>
+                  </Card>
+                );
+                return openable.has(label) ? (
+                  <button key={label} type="button" onClick={() => setDetail(label)} className="block w-full rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
+                    {tile}
+                  </button>
+                ) : (
+                  <div key={label}>{tile}</div>
+                );
+              })}
               <Card padding={3} width="100%">
                 <VStack gap={0.5}>
                   <Meta>Approval rate</Meta>

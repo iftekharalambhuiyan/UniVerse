@@ -33,7 +33,7 @@ import { AppFrame } from "@/components/dashboard/app-frame";
 import { DashboardPets } from "@/components/dashboard/dashboard-pets";
 import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
-import { universities } from "@/components/landing/universities";
+import { universityName } from "@/components/landing/universities";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { useStored } from "@/components/dashboard/local-store";
 import { useChats } from "@/components/dashboard/use-chats";
@@ -206,7 +206,6 @@ export function Dashboard() {
   const me = useMe();
   const steps = profileSteps(me?.profile ?? {});
   const todo = steps.filter(([, done]) => !done).map(([t]) => t);
-  const uni = universities.find((u) => u.short === profile.university);
   const [current, setCurrent] = useState("home");
   const [menu, setMenu] = useState<"requests" | "notifications" | null>(null);
   const { items: notifications, unreadCount: unread, markRead } = useNotifications(profile.username);
@@ -343,7 +342,7 @@ export function Dashboard() {
                 icon={<BadgeCheck className="size-3.5" />}
               />
               <Text type="body" color="secondary">
-                {uni?.name ?? profile.university} · {deptName(profile.department)} ·{" "}
+                {universityName(profile.university)} · {deptName(profile.department)} ·{" "}
                 {profile.year}
               </Text>
             </HStack>

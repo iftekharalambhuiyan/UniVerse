@@ -19,7 +19,8 @@ import {
 import { ArrowLeft, Check, MailCheck } from "lucide-react";
 import { Wordmark } from "@/components/landing/wordmark";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { universities } from "@/components/landing/universities";
+import { allUniversities, universities } from "@/components/landing/universities";
+import { UniMark } from "@/components/landing/uni-mark";
 import { departments, YEARS } from "@/components/auth/departments";
 import { clearProfile, saveProfile } from "@/components/dashboard/profile-store";
 import { saveMe, type Me } from "@/components/dashboard/use-me";
@@ -128,7 +129,7 @@ function resolveDemoSignIn(identifier: string): StoredDemoProfile {
 }
 
 const search = createStaticSource<Uni>(
-  universities.map((u) => ({ id: u.short, label: u.name })),
+  allUniversities.filter((u) => u.web).map((u) => ({ id: u.short, label: u.name })),
   { keywords: (item) => [item.id] },
 );
 
@@ -254,7 +255,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
     () => "",
   );
   const prefilledMatch = prefilledShort
-    ? universities.find(
+    ? allUniversities.find(
         (x) => x.short.toLowerCase() === prefilledShort.trim().toLowerCase(),
       )
     : undefined;
@@ -443,7 +444,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
               ))}
             </span>
             <p className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-white/90">
-              49 verified universities across Bangladesh
+              {allUniversities.length} universities across Bangladesh
             </p>
           </div>
         </div>
@@ -636,14 +637,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                               item={item}
                               description={item.id}
                               icon={
-                                // eslint-disable-next-line @next/next/no-img-element -- 160px webp logos, next/image adds nothing here
-                                <img
-                                  src={`/logos/${item.id.toLowerCase()}.webp`}
-                                  alt=""
-                                  width={160}
-                                  height={160}
-                                  className="size-8 rounded-full bg-logo-plate object-contain p-1"
-                                />
+                                <UniMark short={item.id} className="size-8 rounded-full p-1" />
                               }
                             />
                           )}

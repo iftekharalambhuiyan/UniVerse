@@ -1,10 +1,12 @@
 import "dotenv/config";
 import { Pool } from "pg";
 import { seedAllData } from "../lib/server/seed-all";
+import { seedUniversities } from "../lib/server/seed-universities";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
 seedAllData(pool)
+  .then(() => seedUniversities(pool))
   .then(async () => {
     const tables = [
       "users",

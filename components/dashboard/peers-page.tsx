@@ -25,7 +25,8 @@ import {
   SearchBox,
   usePaged,
 } from "@/components/dashboard/feature-ui";
-import { universities } from "@/components/landing/universities";
+import { universityName } from "@/components/landing/universities";
+import { UniMark } from "@/components/landing/uni-mark";
 import { students, type Student } from "@/components/dashboard/samples";
 import { refreshPeers, resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -35,8 +36,7 @@ import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { deptName } from "@/components/auth/departments";
 
-const uniName = (short: string) =>
-  universities.find((u) => u.short === short)?.name ?? short;
+const uniName = universityName;
 const first = (s: Student) => s.name.split(" ")[0];
 
 // The ten skills most students list, for one-tap filtering
@@ -56,16 +56,7 @@ const UNIS = [...new Set(students.map((s) => s.university))].sort();
 const DEPTS = [...new Set(students.map((s) => s.department))].sort();
 
 function UniLogo({ short }: { short: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- 160px webp logos
-    <img
-      src={`/logos/${short.toLowerCase()}.webp`}
-      alt=""
-      width={160}
-      height={160}
-      className="size-5 shrink-0 rounded-full bg-logo-plate object-contain p-0.5"
-    />
-  );
+  return <UniMark short={short} className="size-5 shrink-0 rounded-full p-0.5" />;
 }
 
 type ApiPeer = {
