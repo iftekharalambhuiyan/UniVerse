@@ -1,11 +1,14 @@
 import "dotenv/config";
 import { Pool } from "pg";
+import { q } from "../lib/server/db";
 import { seedAllData } from "../lib/server/seed-all";
 import { seedUniversities } from "../lib/server/seed-universities";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
-seedAllData(pool)
+// a first query makes the app create its tables (SCHEMA in lib/server/db.ts)
+q("select 1")
+  .then(() => seedAllData(pool))
   .then(() => seedUniversities(pool))
   .then(async () => {
     const tables = [
