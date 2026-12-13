@@ -4,23 +4,18 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
-    "db:seed": "jiti prisma/seed.ts",
-    "db:studio": "prisma studio",
-    "postinstall": "prisma generate && node -e \"const fs=require('fs');fs.mkdirSync('public/maplibre',{recursive:true});for(const f of ['maplibre-gl-worker.mjs','maplibre-gl-shared.mjs'])fs.copyFileSync('node_modules/maplibre-gl/dist/'+f,'public/maplibre/'+f)\""
+    "db:seed": "jiti scripts/seed.ts",
+    "postinstall": "node -e \"const fs=require('fs');fs.mkdirSync('public/maplibre',{recursive:true});for(const f of ['maplibre-gl-worker.mjs','maplibre-gl-shared.mjs'])fs.copyFileSync('node_modules/maplibre-gl/dist/'+f,'public/maplibre/'+f)\""
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.18",
     "@astryxdesign/core": "^0.7.18",
     "@astryxdesign/theme-neutral": "^0.7.18",
     "@imgly/background-removal": "^1.7.0",
-    "@prisma/adapter-pg": "^7.10.1",
-    "@prisma/client": "^7.10.1",
     "@stylexjs/stylex": "^0.19.2",
     "clsx": "^2.1.1",
     "fflate": "^0.8.4",
@@ -51,7 +46,7 @@
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
-    "prisma": "^7.10.1",
+    "jiti": "^2.7.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5"
   }
