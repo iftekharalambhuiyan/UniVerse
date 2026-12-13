@@ -109,32 +109,25 @@ export function DiscoverSpaces({
 
   const renderCard = (s: Space) => {
     const official = isOfficialSpace(s);
-    const kindLabel =
-      SPACE_KINDS.find((k) => k.value === s.kind)?.label ??
-      (s.kind === "official" ? "Authority" : s.kind);
-    const typeLabel = `Student · ${kindLabel}`;
 
     return (
       <Link href={`/spaces/${encodeURIComponent(s.id)}`} key={s.id} className="block">
         <Card padding={5} width="100%">
-          <VStack gap={3}>
-            <HStack hAlign="between" vAlign="center" gap={2}>
-              {official ? <Badge label={s.authority ? `Official · ${s.authority}` : "Official Space"} variant="blue" /> : <Badge label={typeLabel} />}
-              <HStack gap={1.5} vAlign="center">
-                <Users className="size-4 text-secondary" aria-hidden />
-                <Meta>
-                  {s.members} follower{s.members === 1 ? "" : "s"}
-                </Meta>
-              </HStack>
-            </HStack>
-            <HStack gap={3} vAlign="center">
+          <HStack hAlign="between" vAlign="center" gap={3}>
+            <HStack gap={3} vAlign="center" className="min-w-0">
               <Avatar name={s.name} src={s.avatar} size="md" />
               <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[16px] font-semibold leading-snug text-primary">
                 <span>{s.name}</span>
                 {official && <OfficialBadge authority={s.authority} />}
               </span>
             </HStack>
-          </VStack>
+            <HStack gap={1.5} vAlign="center" className="shrink-0">
+              <Users className="size-4 text-secondary" aria-hidden />
+              <Meta>
+                {s.members} follower{s.members === 1 ? "" : "s"}
+              </Meta>
+            </HStack>
+          </HStack>
         </Card>
       </Link>
     );

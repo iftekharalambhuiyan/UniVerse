@@ -1,8 +1,16 @@
 "use client";
 
 // Deadlines: academic calendar dates, tuition windows, coursework, and personal campus reminders.
-import { useState } from "react";
-import { CalendarClock, CheckCircle2, Circle, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Calendar,
+  CalendarClock,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Plus,
+} from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -255,6 +263,201 @@ export function DeadlinesPage() {
   );
 }
 
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
+function startOfDay(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function diffDaysFromToday(target: Date) {
+  const today = startOfDay(new Date());
+  const dest = startOfDay(target);
+  return Math.round((dest.getTime() - today.getTime()) / 86_400_000);
+}
+
+function formatDeadlineDate(d: Date) {
+  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+}
+
+function CalendarDatePicker({
+  value,
+  onSelect,
+  error,
+}: {
+  value: Date | null;
+  onSelect: (date: Date) => void;
+  error?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const today = startOfDay(new Date());
+  const [viewYear, setViewYear] = useState(() => (value ?? today).getFullYear());
+  const [viewMonth, setViewMonth] = useState(() => (value ?? today).getMonth());
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: firstDay }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => new Date(viewYear, viewMonth, i + 1)),
+  ];
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  const pickDate = (d: Date) => {
+    onSelect(startOfDay(d));
+    setOpen(false);
+  };
+
+  const isSameDay = (a: Date | null, b: Date) =>
+    !!a &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  return (
+    <div ref={wrapRef} className="relative flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium text-primary">Date</span>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left text-[14px] transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+          error
+            ? "border-red-500/70 bg-surface"
+            : "border-border bg-surface hover:border-blue-500/50"
+        }`}
+      >
+        <span className="flex items-center gap-2 truncate">
+          <Calendar className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+          <span className={value ? "font-medium text-primary" : "text-secondary"}>
+            {value ? `${formatDeadlineDate(value)} ${value.getFullYear()}` : "Select a date"}
+          </span>
+        </span>
+        <ChevronRight
+          className={`size-4 shrink-0 text-secondary transition-transform ${open ? "rotate-90" : ""}`}
+          aria-hidden
+        />
+      </button>
+      {error && <span className="text-[12px] text-red-500">{error}</span>}
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Pick a deadline date"
+          className="glass-popover absolute left-0 top-[calc(100%+0.4rem)] z-50 w-[280px] rounded-2xl border p-3 shadow-xl"
+        >
+          <div className="mb-2.5 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => shiftMonth(-1)}
+              aria-label="Previous month"
+              className="grid size-7 place-items-center rounded-lg text-secondary transition-colors hover:bg-wash hover:text-primary"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            <span className="text-[13px] font-semibold text-primary">
+              {MONTHS_FULL[viewMonth]} {viewYear}
+            </span>
+            <button
+              type="button"
+              onClick={() => shiftMonth(1)}
+              aria-label="Next month"
+              className="grid size-7 place-items-center rounded-lg text-secondary transition-colors hover:bg-wash hover:text-primary"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
+
+          <div className="mb-1 grid grid-cols-7 gap-1 text-center">
+            {WEEKDAYS.map((w) => (
+              <span key={w} className="text-[11px] font-medium text-secondary">
+                {w}
+              </span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1">
+            {cells.map((cell, idx) => {
+              if (!cell) return <span key={`empty-${idx}`} />;
+              const isPastDay = cell.getTime() < today.getTime();
+              const selected = isSameDay(value, cell);
+              const isToday = isSameDay(today, cell);
+              return (
+                <button
+                  key={cell.toISOString()}
+                  type="button"
+                  disabled={isPastDay}
+                  onClick={() => pickDate(cell)}
+                  className={`grid size-8 place-items-center rounded-lg text-[12px] font-medium transition-colors ${
+                    selected
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : isPastDay
+                        ? "cursor-not-allowed text-secondary/40"
+                        : isToday
+                          ? "bg-blue-500/12 text-blue-700 ring-1 ring-blue-500/40 hover:bg-blue-500/20 dark:text-blue-300"
+                          : "text-primary hover:bg-wash"
+                  }`}
+                >
+                  {cell.getDate()}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-2.5 flex items-center gap-1.5 border-t border-border/60 pt-2">
+            {[
+              { label: "Today", days: 0 },
+              { label: "Tomorrow", days: 1 },
+              { label: "+7 days", days: 7 },
+            ].map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => {
+                  const d = new Date(today);
+                  d.setDate(d.getDate() + q.days);
+                  setViewYear(d.getFullYear());
+                  setViewMonth(d.getMonth());
+                  pickDate(d);
+                }}
+                className="flex-1 rounded-lg bg-blue-500/10 px-2 py-1 text-[11px] font-medium text-blue-700 transition-colors hover:bg-blue-500/20 dark:text-blue-300"
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function NewDeadlineDialog({
   open,
   onOpenChange,
@@ -272,19 +475,31 @@ function NewDeadlineDialog({
     source: "",
     notes: "",
   });
+  const [pickedDate, setPickedDate] = useState<Date | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof f) => (v: string) => {
     setF((prev) => ({ ...prev, [k]: v }));
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
+  const handlePickDate = (d: Date) => {
+    const days = Math.max(0, diffDaysFromToday(d));
+    setPickedDate(d);
+    setF((prev) => ({
+      ...prev,
+      date: formatDeadlineDate(d),
+      inDays: String(days),
+    }));
+    setErrors((e) => ({ ...e, date: "", inDays: "" }));
+  };
+
   const submit = (): boolean => {
     const next: Record<string, string> = {};
     if (!f.title.trim()) next.title = "Add a title.";
-    if (!f.date.trim()) next.date = "e.g. 15 Dec";
+    if (!pickedDate || !f.date.trim()) next.date = "Choose a date from the calendar.";
     const days = Number(f.inDays);
     if (!f.inDays.trim() || Number.isNaN(days) || days < 0) {
-      next.inDays = "Enter days remaining (0 or more).";
+      next.inDays = "Select a date to calculate days remaining.";
     }
     setErrors(next);
     if (Object.keys(next).length) return false;
@@ -306,6 +521,7 @@ function NewDeadlineDialog({
       source: "",
       notes: "",
     });
+    setPickedDate(null);
     return true;
   };
 
@@ -340,20 +556,28 @@ function NewDeadlineDialog({
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextInput
-          label="Date"
-          placeholder="e.g. 15 Dec"
-          value={f.date}
-          onChange={set("date")}
-          status={errorOf(errors.date)}
+        <CalendarDatePicker
+          value={pickedDate}
+          onSelect={handlePickDate}
+          error={errors.date}
         />
-        <TextInput
-          label="Days from now"
-          placeholder="e.g. 7"
-          value={f.inDays}
-          onChange={set("inDays")}
-          status={errorOf(errors.inDays)}
-        />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[13px] font-medium text-primary">Days from now</span>
+          <div className="flex h-10 items-center rounded-xl border border-border bg-surface px-3 text-[14px]">
+            {f.inDays === "" ? (
+              <span className="text-secondary">Auto-calculated from date</span>
+            ) : (
+              <span className="font-medium text-blue-700 dark:text-blue-300">
+                {Number(f.inDays) === 0
+                  ? "Due today (0 days)"
+                  : Number(f.inDays) === 1
+                    ? "Tomorrow (1 day)"
+                    : `In ${f.inDays} days`}
+              </span>
+            )}
+          </div>
+          {errors.inDays && <span className="text-[12px] text-red-500">{errors.inDays}</span>}
+        </div>
       </div>
       <TextArea
         label="Notes"
