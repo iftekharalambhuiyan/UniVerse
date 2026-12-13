@@ -3,7 +3,7 @@
 // The profile section of Settings when the API is connected: photo, basics, about, skills, links and CV.
 // Photo and CV upload as soon as they are chosen; everything else saves with "Save profile".
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { CheckCircle2, Circle, ExternalLink, Eye, EyeOff, FileText, Plus, Upload, X, type LucideIcon } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, Eye, EyeOff, FileText, Plus, Upload, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -25,7 +25,7 @@ import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { type Extra, type Me } from "@/components/dashboard/use-me";
 import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "@/lib/profile-options";
-import { interestIcon, skillIcon } from "@/components/dashboard/profile-icons";
+import { interestIcon, skillIcon, type TagIcon } from "@/components/dashboard/profile-icons";
 
 const DEMO_EXTRA_KEY = "universe:demo-profile-extra";
 type DemoExtra = Extra & { demoAvatar?: string };
@@ -70,7 +70,7 @@ function Words({
   onChange: (v: string[]) => void;
   max: number;
   suggestions: string[];
-  iconFor?: (word: string) => LucideIcon;
+  iconFor?: (word: string) => TagIcon;
 }) {
   const [draft, setDraft] = useState("");
   const add = () => {

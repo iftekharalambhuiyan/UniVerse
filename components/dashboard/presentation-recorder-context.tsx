@@ -16,6 +16,24 @@ import { ExternalLink, Pause, Play, Square } from "lucide-react";
 export type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 export type CamShape = "circle" | "rounded";
 export type CamSize = "sm" | "md" | "lg";
+export type RecordFormat = "auto" | "webm-vp9" | "webm-vp8" | "mp4";
+
+export const RECORD_FORMAT_OPTIONS: { id: RecordFormat; label: string; mime: string[] }[] = [
+  { id: "auto", label: "Auto (Best)", mime: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"] },
+  { id: "webm-vp9", label: "WebM (VP9)", mime: ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp9", "video/webm"] },
+  { id: "webm-vp8", label: "WebM (VP8)", mime: ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp8", "video/webm"] },
+  { id: "mp4", label: "MP4 (H.264)", mime: ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"] },
+];
+
+export function pickSupportedMime(format: RecordFormat): string {
+  if (typeof MediaRecorder === "undefined") return "";
+  const entry = RECORD_FORMAT_OPTIONS.find((o) => o.id === format) ?? RECORD_FORMAT_OPTIONS[0];
+  return (
+    entry.mime.find((m) => MediaRecorder.isTypeSupported(m)) ??
+    RECORD_FORMAT_OPTIONS[0].mime.find((m) => MediaRecorder.isTypeSupported(m)) ??
+    ""
+  );
+}
 
 export type RecordedClip = {
   url: string;
@@ -38,13 +56,17 @@ type RecorderCtx = {
   setIncludeCam: (v: boolean) => void;
   includeMic: boolean;
   setIncludeMic: (v: boolean) => void;
-  status: "idle" | "recording" | "paused";
+  format: RecordFormat;
+  setFormat: (f: RecordFormat) => void;
+  status: "idle" | "ready" | "recording" | "paused";
   elapsed: number;
   error: string | null;
   recorded: RecordedClip | null;
   notice: string | null;
   clearNotice: () => void;
-  startRecording: () => Promise<void>;
+  preparePreview: () => Promise<void>;
+  startRecording: () => void;
+  cancelPreview: () => void;
   togglePause: () => void;
   stopRecording: () => void;
   downloadRecording: () => void;
@@ -93,8 +115,9 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
   const [mirrorCam, setMirrorCam] = useState(true);
   const [includeCam, setIncludeCam] = useState(true);
   const [includeMic, setIncludeMic] = useState(true);
+  const [format, setFormat] = useState<RecordFormat>("auto");
 
-  const [status, setStatus] = useState<"idle" | "recording" | "paused">("idle");
+  const [status, setStatus] = useState<"idle" | "ready" | "recording" | "paused">("idle");
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -111,6 +134,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
   const chunksRef = useRef<Blob[]>([]);
   const rafRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioTracksRef = useRef<MediaStreamTrack[]>([]);
   const elapsedRef = useRef(0);
 
   const settingsRef = useRef({ corner, shape, camSize, mirrorCam, includeCam });
@@ -262,7 +286,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
 
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  const startRecording = useCallback(async () => {
+  const preparePreview = useCallback(async () => {
     setError(null);
     setNotice(null);
     if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -300,7 +324,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
           camVideoRef.current.muted = true;
           await camVideoRef.current.play();
         } catch {
-          setNotice("Camera unavailable — recording screen only.");
+          setNotice("Camera unavailable — previewing screen only.");
         }
       }
 
@@ -310,7 +334,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
           micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           micStreamRef.current = micStream;
         } catch {
-          setNotice("Microphone unavailable — recording without mic audio.");
+          setNotice("Microphone unavailable — recording will have no mic audio.");
         }
       }
 
@@ -329,19 +353,39 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
       } else if (hasScreenAudio) {
         audioTracks.push(...screenStream.getAudioTracks());
       }
+      audioTracksRef.current = audioTracks;
 
       rafRef.current = requestAnimationFrame(drawLoop);
 
-      const compositeStream = canvas.captureStream(30);
-      for (const t of audioTracks) compositeStream.addTrack(t);
+      sTrack.onended = () => {
+        const rec = recorderRef.current;
+        if (rec && rec.state !== "inactive") {
+          rec.stop();
+        } else {
+          cleanupStreams();
+          setStatus("idle");
+        }
+      };
 
-      const candidates = [
-        "video/webm;codecs=vp9,opus",
-        "video/webm;codecs=vp8,opus",
-        "video/webm",
-        "video/mp4",
-      ];
-      const mimeType = candidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+      setElapsed(0);
+      elapsedRef.current = 0;
+      setStatus("ready");
+    } catch (err) {
+      cleanupStreams();
+      setStatus("idle");
+      const msg = err instanceof Error ? err.message : "Could not start screen preview.";
+      if (!/cancel|abort|denied/i.test(msg)) setError(msg);
+    }
+  }, [cleanupStreams, drawLoop, includeCam, includeMic]);
+
+  const startRecording = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      const compositeStream = canvas.captureStream(30);
+      for (const t of audioTracksRef.current) compositeStream.addTrack(t);
+
+      const mimeType = pickSupportedMime(format);
       const recorder = new MediaRecorder(
         compositeStream,
         mimeType ? { mimeType, videoBitsPerSecond: 3_500_000 } : undefined,
@@ -360,13 +404,10 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
           if (prev?.url) URL.revokeObjectURL(prev.url);
           return { url, size: blob.size, mime, ext, duration: dur };
         });
+        recorderRef.current = null;
         cleanupStreams();
         setStatus("idle");
         setNotice("Presentation recording ready for preview and download.");
-      };
-
-      sTrack.onended = () => {
-        if (recorder.state !== "inactive") recorder.stop();
       };
 
       recorderRef.current = recorder;
@@ -379,12 +420,16 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
       });
       setStatus("recording");
     } catch (err) {
-      cleanupStreams();
-      setStatus("idle");
-      const msg = err instanceof Error ? err.message : "Could not start presentation recording.";
-      if (!/cancel|abort|denied/i.test(msg)) setError(msg);
+      setError(err instanceof Error ? err.message : "Could not start recording.");
     }
-  }, [cleanupStreams, drawLoop, includeCam, includeMic]);
+  }, [cleanupStreams, format]);
+
+  const cancelPreview = useCallback(() => {
+    cleanupStreams();
+    recorderRef.current = null;
+    audioTracksRef.current = [];
+    setStatus("idle");
+  }, [cleanupStreams, format]);
 
   const togglePause = useCallback(() => {
     const rec = recorderRef.current;
@@ -426,13 +471,17 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
         setIncludeCam,
         includeMic,
         setIncludeMic,
+        format,
+        setFormat,
         status,
         elapsed,
         error,
         recorded,
         notice,
         clearNotice,
+        preparePreview,
         startRecording,
+        cancelPreview,
         togglePause,
         stopRecording,
         downloadRecording,
@@ -440,7 +489,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
       }}
     >
       {children}
-      {status !== "idle" && (
+      {(status === "recording" || status === "paused") && (
         <Suspense fallback={null}>
           <FloatingRecorderBar
             status={status}
