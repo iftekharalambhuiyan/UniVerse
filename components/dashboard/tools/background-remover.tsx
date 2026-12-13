@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Download, Eraser, Loader2, Sparkles } from "lucide-react";
+import { Download, Eraser, Loader2, Sparkles, X } from "lucide-react";
 import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -250,7 +250,23 @@ export function BackgroundRemoverTool() {
           />
 
           {source && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <VStack gap={2}>
+              <HStack hAlign="between" vAlign="center">
+                <span className="text-[13px] font-medium text-secondary">Preview</span>
+                <Button
+                  label="Close preview"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    if (outputUrl) URL.revokeObjectURL(outputUrl);
+                    URL.revokeObjectURL(source.url);
+                    setOutputUrl(null);
+                    setSource(null);
+                  }}
+                />
+              </HStack>
+              <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12px] font-medium text-secondary">Original</span>
                 <div className="flex min-h-[440px] items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-black/5 p-3 dark:bg-white/5">
@@ -291,6 +307,7 @@ export function BackgroundRemoverTool() {
                 </div>
               </div>
             </div>
+            </VStack>
           )}
         </VStack>
       </Card>

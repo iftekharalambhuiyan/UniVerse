@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, Eye, FileArchive, Scissors } from "lucide-react";
+import { Download, Eye, FileArchive, Scissors, X } from "lucide-react";
 import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -392,13 +392,22 @@ export function PdfSplitterTool() {
                   variant="blue"
                 />
               </HStack>
-              <Button
-                label={mode === "all" ? "Download Page 1" : "Download PDF"}
-                variant="primary"
-                size="sm"
-                icon={<Download className="size-4" aria-hidden />}
-                onClick={downloadPreview}
-              />
+              <HStack gap={2} vAlign="center">
+                <Button
+                  label={mode === "all" ? "Download Page 1" : "Download PDF"}
+                  variant="primary"
+                  size="sm"
+                  icon={<Download className="size-4" aria-hidden />}
+                  onClick={downloadPreview}
+                />
+                <Button
+                  label="Close preview"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-4" aria-hidden />}
+                  onClick={() => setPreview(null)}
+                />
+              </HStack>
             </HStack>
             <iframe
               src={preview.url}

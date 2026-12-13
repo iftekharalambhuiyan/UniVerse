@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Scissors } from "lucide-react";
+import { Download, Scissors, X } from "lucide-react";
 import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -90,9 +90,23 @@ export function AudioTrimmerTool() {
 
           {source && (
             <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-4">
-              <Text type="supporting" color="secondary">
-                Original ({source.buffer.duration.toFixed(1)}s)
-              </Text>
+              <HStack hAlign="between" vAlign="center">
+                <Text type="supporting" color="secondary">
+                  Original ({source.buffer.duration.toFixed(1)}s)
+                </Text>
+                <Button
+                  label="Close"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    if (trimmed) URL.revokeObjectURL(trimmed.url);
+                    URL.revokeObjectURL(source.url);
+                    setTrimmed(null);
+                    setSource(null);
+                  }}
+                />
+              </HStack>
               <audio src={source.url} controls className="w-full" />
             </div>
           )}
@@ -100,8 +114,20 @@ export function AudioTrimmerTool() {
           {trimmed && (
             <div className="flex flex-col gap-3 rounded-xl border border-border/80 tool-glass p-4">
               <HStack hAlign="between" vAlign="center">
-                <span className="text-[14px] font-semibold text-primary">Trimmed clip</span>
-                <Badge label={`${(trimmed.size / 1024).toFixed(0)} KB WAV`} variant="green" />
+                <HStack gap={2} vAlign="center">
+                  <span className="text-[14px] font-semibold text-primary">Trimmed clip</span>
+                  <Badge label={`${(trimmed.size / 1024).toFixed(0)} KB WAV`} variant="green" />
+                </HStack>
+                <Button
+                  label="Close"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    URL.revokeObjectURL(trimmed.url);
+                    setTrimmed(null);
+                  }}
+                />
               </HStack>
               <audio src={trimmed.url} controls className="w-full" />
               <Button

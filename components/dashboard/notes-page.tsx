@@ -3,7 +3,7 @@
 // My Notes: you make a workspace first, then folders, typed notes and PDFs inside it, and can share any of them with people
 // you are connected to (they show up under Shared Notes). Everything is stored on the server.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronRight, Download, FilePlus2, FolderPlus, GripVertical, ImagePlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
+import { ChevronRight, Download, ExternalLink, FilePlus2, FolderPlus, GripVertical, ImagePlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -14,7 +14,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PageLoader, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
-import { ItemRow, NoteReader, noteFileUrl, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import { FilePreviewDialog, ItemRow, NoteReader, noteFileUrl, openFileInNewTab, type Item } from "@/components/dashboard/notes-ui";
 import {
   downloadNoteAsMd,
   downloadNoteNode,
@@ -79,7 +79,7 @@ export function NotesPage() {
   const [renaming, setRenaming] = useState<Item | null>(null);
   const [note, setNote] = useState<{ id?: string; name: string; body: string } | null>(null);
   const [viewing, setViewing] = useState<{ id: string; name: string; body: string } | null>(null);
-  const [viewingImage, setViewingImage] = useState<{ name: string; url: string } | null>(null);
+  const [viewingFile, setViewingFile] = useState<{ name: string; kind: "pdf" | "image"; url: string } | null>(null);
   const [sharing, setSharing] = useState<Item | null>(null);
   const [ask, setAsk] = useState<{ text: string; yes: () => void } | null>(null);
   const [dragWsId, setDragWsId] = useState<string | null>(null);
@@ -206,21 +206,21 @@ export function NotesPage() {
     const n = await api<{ body: string }>(`/notes/nodes/${it.id}`);
     return { id: it.id, name: it.name, body: n.body };
   };
+  const fileUrlOf = (it: Item): string | null => {
+    if (it.kind !== "pdf" && it.kind !== "image") return null;
+    if (isDemo) {
+      return readDemoNotes().nodes.find((n) => n.id === it.id)?.fileData ?? null;
+    }
+    return noteFileUrl(it.id);
+  };
   const open = async (it: Item) => {
     if (it.kind === "folder") {
       setItems(null);
       setPath((p) => [...p, { id: it.id, name: it.name }]);
-    } else if (it.kind === "pdf") {
-      if (isDemo) showToast({ body: `${it.name} saved locally in demo mode.` });
-      else openPdf(it.id);
-    } else if (it.kind === "image") {
-      if (isDemo) {
-        const found = readDemoNotes().nodes.find((n) => n.id === it.id);
-        if (found?.fileData) setViewingImage({ name: it.name, url: found.fileData });
-        else showToast({ body: `${it.name} preview unavailable.` });
-      } else {
-        setViewingImage({ name: it.name, url: noteFileUrl(it.id) });
-      }
+    } else if (it.kind === "pdf" || it.kind === "image") {
+      const url = fileUrlOf(it);
+      if (url) setViewingFile({ name: it.name, kind: it.kind, url });
+      else showToast({ body: `${it.name} preview unavailable.` });
     } else {
       loadNote(it).then(setViewing, fail);
     }
@@ -509,6 +509,20 @@ export function NotesPage() {
             const files = items.filter((it) => it.kind !== "folder");
             const renderActions = (it: Item) => (
               <HStack gap={1}>
+                {(it.kind === "pdf" || it.kind === "image") && (() => {
+                  const url = fileUrlOf(it);
+                  return url ? (
+                    <Button
+                      label={`Open ${it.name} in new tab`}
+                      isIconOnly
+                      size="sm"
+                      variant="ghost"
+                      icon={<ExternalLink className="size-4" />}
+                      onClick={() => openFileInNewTab(url)}
+                      className="!text-sky-600 dark:!text-sky-400 hover:!bg-sky-500/10 [&_*]:!text-sky-600 dark:[&_*]:!text-sky-400"
+                    />
+                  ) : null;
+                })()}
                 <Button
                   label={it.kind === "note" ? `Edit ${it.name}` : `Rename ${it.name}`}
                   isIconOnly
@@ -738,23 +752,8 @@ export function NotesPage() {
         />
       )}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} onSaved={reload} />}
-      {viewingImage && (
-        <Dialog isOpen onOpenChange={(o) => !o && setViewingImage(null)} width={720}>
-          <DialogHeader title={viewingImage.name} onOpenChange={() => setViewingImage(null)} />
-          <VStack gap={4}>
-            <div className="flex max-h-[calc(70vh/var(--ui-zoom,1))] items-center justify-center overflow-hidden rounded-2xl border border-border bg-black/5 p-2 dark:bg-white/5">
-              {/* eslint-disable-next-line @next/next/no-img-element -- user uploaded note photo */}
-              <img
-                src={viewingImage.url}
-                alt={viewingImage.name}
-                className="max-h-[calc(66vh/var(--ui-zoom,1))] max-w-full rounded-xl object-contain"
-              />
-            </div>
-            <HStack gap={2} hAlign="end">
-              <Button label="Close" variant="secondary" onClick={() => setViewingImage(null)} />
-            </HStack>
-          </VStack>
-        </Dialog>
+      {viewingFile && (
+        <FilePreviewDialog file={viewingFile} onClose={() => setViewingFile(null)} />
       )}
       {ask && (
         <Dialog isOpen onOpenChange={(o) => !o && setAsk(null)} width={420}>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Mic, Square } from "lucide-react";
+import { Download, Mic, Square, X } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -157,7 +157,21 @@ export function VoiceRecorderTool() {
           </div>
 
           {audioData && (
-            <div className="rounded-xl border border-border/80 tool-glass p-4">
+            <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-4">
+              <HStack hAlign="between" vAlign="center">
+                <span className="text-[13px] font-medium text-secondary">Recorded preview</span>
+                <Button
+                  label="Discard"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    URL.revokeObjectURL(audioData.url);
+                    setAudioData(null);
+                    setElapsed(0);
+                  }}
+                />
+              </HStack>
               <audio src={audioData.url} controls className="w-full" />
             </div>
           )}

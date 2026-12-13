@@ -2,7 +2,7 @@
 
 // Shared Notes, in two tabs: what your connections shared with you (read-only), and what you shared (with who, and change it).
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronRight, Download, Share2 } from "lucide-react";
+import { ChevronRight, Download, ExternalLink, Share2 } from "lucide-react";
 import { HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -10,7 +10,7 @@ import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PageLoader } from "@/components/dashboard/feature-ui";
 import { ShareDialog } from "@/components/dashboard/notes-page";
-import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import { FilePreviewDialog, ItemRow, NoteReader, noteFileUrl, openFileInNewTab, type Item } from "@/components/dashboard/notes-ui";
 import {
   downloadNoteAsMd,
   downloadNoteNode,
@@ -53,6 +53,7 @@ export function SharedNotesPage() {
   const [path, setPath] = useState<Crumb[]>([]); // the folders you opened, outermost first
   const [apiInside, setApiInside] = useState<Item[] | null>(null);
   const [reading, setReading] = useState<{ name: string; body: string } | null>(null);
+  const [viewingFile, setViewingFile] = useState<{ name: string; kind: "pdf" | "image"; url: string } | null>(null);
   const [sharing, setSharing] = useState<Item | null>(null);
   const folder = path.at(-1)?.id ?? null;
   const fail = (e: unknown) => showToast({ body: (e as Error).message });
@@ -121,13 +122,22 @@ export function SharedNotesPage() {
     }
   };
 
+  const fileUrlOf = (it: Item): string | null => {
+    if (it.kind !== "pdf" && it.kind !== "image") return null;
+    if (isDemo) {
+      return readDemoNotes().nodes.find((n) => n.id === it.id)?.fileData ?? null;
+    }
+    return noteFileUrl(it.id);
+  };
+
   const open = (it: Item) => {
     if (it.kind === "folder") {
       setInside(null);
       setPath((p) => [...p, { id: it.id, name: it.name }]);
-    } else if (it.kind === "pdf") {
-      if (isDemo) showToast({ body: `${it.name} opened in demo mode.` });
-      else openPdf(it.id);
+    } else if (it.kind === "pdf" || it.kind === "image") {
+      const url = fileUrlOf(it);
+      if (url) setViewingFile({ name: it.name, kind: it.kind, url });
+      else showToast({ body: `${it.name} preview unavailable.` });
     } else if (isDemo) {
       const fromWithMe = DEMO_SHARED_WITH_ME.find((x) => x.id === it.id);
       const fromMine = readDemoNotes().nodes.find((x) => x.id === it.id);
@@ -203,8 +213,22 @@ export function SharedNotesPage() {
                     }
                     actions={
                       <HStack gap={1}>
+                        {(it.kind === "pdf" || it.kind === "image") && (() => {
+                          const url = fileUrlOf(it);
+                          return url ? (
+                            <Button
+                              label={`Open ${it.name} in new tab`}
+                              isIconOnly
+                              size="sm"
+                              variant="ghost"
+                              icon={<ExternalLink className="size-4" />}
+                              onClick={() => openFileInNewTab(url)}
+                              className="!text-sky-600 dark:!text-sky-400 hover:!bg-sky-500/10 [&_*]:!text-sky-600 dark:[&_*]:!text-sky-400"
+                            />
+                          ) : null;
+                        })()}
                         <Button
-                          label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : "Markdown"}`}
+                          label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : it.kind === "image" ? "photo" : "Markdown"}`}
                           isIconOnly
                           size="sm"
                           variant="ghost"
@@ -238,6 +262,9 @@ export function SharedNotesPage() {
           onClose={() => setReading(null)}
           onDownload={() => downloadNoteAsMd(reading.name, reading.body)}
         />
+      )}
+      {viewingFile && (
+        <FilePreviewDialog file={viewingFile} onClose={() => setViewingFile(null)} />
       )}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} onSaved={() => setTick((t) => t + 1)} />}
     </FeaturePage>

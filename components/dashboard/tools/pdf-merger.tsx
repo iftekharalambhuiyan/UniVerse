@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Download, Eye, Files, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Eye, Files, Trash2, X } from "lucide-react";
 import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -243,13 +243,22 @@ export function PdfMergerTool() {
                   variant="blue"
                 />
               </HStack>
-              <Button
-                label="Download"
-                variant="primary"
-                size="sm"
-                icon={<Download className="size-4" aria-hidden />}
-                onClick={downloadPreview}
-              />
+              <HStack gap={2} vAlign="center">
+                <Button
+                  label="Download"
+                  variant="primary"
+                  size="sm"
+                  icon={<Download className="size-4" aria-hidden />}
+                  onClick={downloadPreview}
+                />
+                <Button
+                  label="Close preview"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-4" aria-hidden />}
+                  onClick={() => setPreview(null)}
+                />
+              </HStack>
             </HStack>
             <iframe
               src={preview.url}

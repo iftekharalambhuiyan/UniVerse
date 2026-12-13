@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -106,6 +106,21 @@ export function ImageCompressorTool() {
           />
           {out && (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border/80 tool-glass p-4">
+              <div className="flex w-full items-center justify-between">
+                <span className="text-[13px] font-medium text-secondary">Compressed preview</span>
+                <Button
+                  label="Close preview"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    URL.revokeObjectURL(out.url);
+                    if (source) URL.revokeObjectURL(source.url);
+                    setOut(null);
+                    setSource(null);
+                  }}
+                />
+              </div>
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
               <img src={out.url} alt="Compressed preview" className="max-h-[480px] max-w-full rounded-lg object-contain" />
               <Text type="supporting" color="secondary">

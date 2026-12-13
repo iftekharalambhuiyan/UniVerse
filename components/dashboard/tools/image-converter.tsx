@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, RefreshCw } from "lucide-react";
+import { Download, RefreshCw, X } from "lucide-react";
 import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -124,6 +124,21 @@ export function ImageConverterTool() {
 
           {converted && source && (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border/80 tool-glass p-4">
+              <div className="flex w-full items-center justify-between">
+                <span className="text-[13px] font-medium text-secondary">Converted preview</span>
+                <Button
+                  label="Close preview"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    URL.revokeObjectURL(converted.url);
+                    URL.revokeObjectURL(source.url);
+                    setConverted(null);
+                    setSource(null);
+                  }}
+                />
+              </div>
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
               <img
                 src={converted.url}

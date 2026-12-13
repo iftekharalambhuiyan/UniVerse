@@ -339,7 +339,7 @@ export function AppFrame({
         </div>
       }
       footer={
-        <div className="pb-1">
+        <div className="pb-6">
         <VStack gap={1}>
           <SideNavItem
             label={isDark ? "Light mode" : "Dark mode"}

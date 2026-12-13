@@ -130,6 +130,22 @@ export function VideoToolShell({
 
           {source && (
             <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-3">
+              <HStack hAlign="between" vAlign="center">
+                <span className="text-[13px] font-medium text-secondary">Source video</span>
+                <Button
+                  label="Close preview"
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={busy}
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    if (output) URL.revokeObjectURL(output.url);
+                    URL.revokeObjectURL(source.url);
+                    setOutput(null);
+                    setSource(null);
+                  }}
+                />
+              </HStack>
               <video src={source.url} controls className="max-h-[500px] w-full rounded-lg bg-black" />
               <Text type="supporting" color="secondary">
                 Source: {source.meta.width} × {source.meta.height} · {formatDuration(source.meta.duration)} ·{" "}
@@ -141,10 +157,22 @@ export function VideoToolShell({
           {output && (
             <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-3">
               <HStack hAlign="between" vAlign="center">
-                <span className="text-[14px] font-semibold text-primary">Processed output</span>
-                <Badge
-                  label={`${formatBytes(source?.size ?? 0)} -> ${formatBytes(output.size)}`}
-                  variant={output.size <= (source?.size ?? 0) ? "green" : "blue"}
+                <HStack gap={2} vAlign="center">
+                  <span className="text-[14px] font-semibold text-primary">Processed output</span>
+                  <Badge
+                    label={`${formatBytes(source?.size ?? 0)} -> ${formatBytes(output.size)}`}
+                    variant={output.size <= (source?.size ?? 0) ? "green" : "blue"}
+                  />
+                </HStack>
+                <Button
+                  label="Close"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    URL.revokeObjectURL(output.url);
+                    setOutput(null);
+                  }}
                 />
               </HStack>
               <video src={output.url} controls className="max-h-[500px] w-full rounded-lg bg-black" />

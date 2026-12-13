@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Image as ImageIcon } from "lucide-react";
+import { Download, Image as ImageIcon, X } from "lucide-react";
 import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -182,6 +182,21 @@ export function ImageResizerTool() {
 
           {output && (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-border/80 tool-glass p-4">
+              <div className="flex w-full items-center justify-between">
+                <span className="text-[13px] font-medium text-secondary">Resized preview</span>
+                <Button
+                  label="Close preview"
+                  variant="ghost"
+                  size="sm"
+                  icon={<X className="size-3.5" aria-hidden />}
+                  onClick={() => {
+                    URL.revokeObjectURL(output.url);
+                    if (sourceFile) URL.revokeObjectURL(sourceFile.url);
+                    setOutput(null);
+                    setSourceFile(null);
+                  }}
+                />
+              </div>
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
               <img
                 src={output.url}

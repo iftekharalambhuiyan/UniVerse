@@ -2,7 +2,7 @@
 
 // Pieces My Notes and Shared Notes have in common: the row for a folder, note, PDF or photo, and reading a note.
 import type { ReactNode } from "react";
-import { Download, FileText, FileType2, Folder, Image as ImageIcon } from "lucide-react";
+import { Download, ExternalLink, FileText, FileType2, Folder, Image as ImageIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
@@ -54,6 +54,51 @@ export const noteFileUrl = (id: string) => `${process.env.NEXT_PUBLIC_API_URL}/n
 
 /** PDFs open in a new tab; the browser's own viewer shows them */
 export const openPdf = (id: string) => window.open(noteFileUrl(id), "_blank", "noopener");
+
+/** Opens any PDF or photo URL in a new browser tab */
+export const openFileInNewTab = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
+
+/** Popup modal preview for uploaded PDFs and photos, with an Open in new tab action */
+export function FilePreviewDialog({
+  file,
+  onClose,
+}: {
+  file: { name: string; kind: "pdf" | "image"; url: string };
+  onClose: () => void;
+}) {
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={file.kind === "pdf" ? 860 : 720}>
+      <DialogHeader title={file.name} onOpenChange={onClose} />
+      <VStack gap={4}>
+        {file.kind === "pdf" ? (
+          <iframe
+            src={file.url}
+            title={`Preview of ${file.name}`}
+            className="h-[calc(70vh/var(--ui-zoom,1))] min-h-[420px] w-full rounded-2xl border border-border bg-white"
+          />
+        ) : (
+          <div className="flex max-h-[calc(70vh/var(--ui-zoom,1))] items-center justify-center overflow-hidden rounded-2xl border border-border bg-black/5 p-2 dark:bg-white/5">
+            {/* eslint-disable-next-line @next/next/no-img-element -- uploaded note photo preview */}
+            <img
+              src={file.url}
+              alt={file.name}
+              className="max-h-[calc(66vh/var(--ui-zoom,1))] max-w-full rounded-xl object-contain"
+            />
+          </div>
+        )}
+        <HStack gap={2} hAlign="end" wrap="wrap">
+          <Button
+            label="Open in new tab"
+            variant="primary"
+            icon={<ExternalLink className="size-4" aria-hidden />}
+            onClick={() => openFileInNewTab(file.url)}
+          />
+          <Button label="Close" variant="secondary" onClick={onClose} />
+        </HStack>
+      </VStack>
+    </Dialog>
+  );
+}
 
 /** One folder, note, PDF or photo as a row with a small left first-page/thumbnail preview and filled type pill below */
 export function ItemRow({
