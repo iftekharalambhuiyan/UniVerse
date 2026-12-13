@@ -27,7 +27,7 @@ export const spacePosts = [
     time: "35 min ago",
   },
   {
-    from: "Class representative",
+    from: "BUET '22 CSE Study & Notes Circle",
     official: false,
     kind: "Class update",
     title:

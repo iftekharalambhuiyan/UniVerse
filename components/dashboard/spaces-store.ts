@@ -208,7 +208,7 @@ export const INITIAL_SPACE_POSTS: SpacePost[] = [
     spaceId: "ds-stu-1",
     scope: "Batch",
     kind: "Class update",
-    from: "Class representative",
+    from: "BUET '22 CSE Study & Notes Circle",
     spaceName: "BUET '22 CSE Study & Notes Circle",
     official: false,
     university: "BUET",

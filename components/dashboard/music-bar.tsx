@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 
 type TrackId =
+  | "midnight-desk"
+  | "campus-rain"
+  | "dawn-exams"
   | "lofi"
   | "rain"
   | "piano"
@@ -32,9 +35,62 @@ type Track = {
   title: string;
   genre: string;
   mood: string;
+  lyrics?: string[];
+  lyricMs?: number;
 };
 
 const TRACKS: Track[] = [
+  {
+    id: "midnight-desk",
+    title: "Midnight Desk",
+    genre: "Lyrics",
+    mood: "Original study song with synced lyrics",
+    lyricMs: 3600,
+    lyrics: [
+      "Desk lamp glowing past midnight blue,",
+      "Turning pages, chasing what we knew.",
+      "City quiet underneath the rain,",
+      "Coffee cooling by the windowpane.",
+      "Step by step we find the brighter line,",
+      "Every late night turning into shine.",
+      "Close the notebook, take a breath and see,",
+      "Morning's waiting where we're meant to be.",
+    ],
+  },
+  {
+    id: "campus-rain",
+    title: "Campus Rain",
+    genre: "Lyrics",
+    mood: "Acoustic melody with synced lyrics",
+    lyricMs: 3800,
+    lyrics: [
+      "Footsteps echo down the covered hall,",
+      "Monsoon silver painting every wall.",
+      "Laughing softly underneath the eaves,",
+      "Watching raindrops dance upon the leaves.",
+      "Shared umbrellas crossing through the square,",
+      "Promises of brighter days are there.",
+      "Hold the moment while the thunder fades,",
+      "Memories live inside these sunlit shades.",
+    ],
+  },
+  {
+    id: "dawn-exams",
+    title: "Dawn After Exams",
+    genre: "Lyrics",
+    mood: "Chill synth melody with synced lyrics",
+    lyricMs: 3400,
+    lyrics: [
+      "Last bell rings and shadows start to clear,",
+      "Golden sky says summer's finally here.",
+      "Heavy backpacks lighter on the walk,",
+      "Rooftop breezes, endless quiet talk.",
+      "Every worry drifting out of sight,",
+      "City waking slowly into light.",
+      "Take it easy, breathe the morning air,",
+      "Nothing left to rush—we're finally there.",
+    ],
+  },
   { id: "lofi", title: "Lo-Fi Study", genre: "Lo-Fi", mood: "Warm electric keys & subtle hiss" },
   { id: "jazz", title: "Jazz Lounge", genre: "Jazz", mood: "Mellow late-night extended chords" },
   { id: "piano", title: "Calm Piano", genre: "Acoustic", mood: "Gentle arpeggiated notes" },
@@ -112,7 +168,50 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
   trackGain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.4);
   trackGain.connect(master);
 
-  if (id === "lofi") {
+  if (id === "midnight-desk" || id === "campus-rain" || id === "dawn-exams") {
+    const prog =
+      id === "midnight-desk"
+        ? [
+            [174.61, 220.0, 261.63, 329.63],
+            [146.83, 220.0, 261.63, 349.23],
+            [196.0, 246.94, 293.66, 392.0],
+            [130.81, 196.0, 246.94, 329.63],
+          ]
+        : id === "campus-rain"
+          ? [
+              [196.0, 246.94, 293.66],
+              [164.81, 196.0, 246.94],
+              [130.81, 164.81, 196.0],
+              [146.83, 220.0, 293.66],
+            ]
+          : [
+              [220.0, 261.63, 329.63, 392.0],
+              [174.61, 220.0, 261.63, 349.23],
+              [130.81, 196.0, 261.63, 329.63],
+              [196.0, 246.94, 293.66, 349.23],
+            ];
+    const melody =
+      id === "midnight-desk"
+        ? [329.63, 392.0, 349.23, 329.63, 293.66, 329.63, 261.63, 293.66]
+        : id === "campus-rain"
+          ? [392.0, 440.0, 392.0, 329.63, 293.66, 329.63, 392.0, 293.66]
+          : [440.0, 392.0, 329.63, 392.0, 440.0, 523.25, 392.0, 329.63];
+    let cStep = 0;
+    let mStep = 0;
+    const playChord = () => {
+      playSoftChord(ctx, trackGain, prog[cStep % prog.length], 3.7, 0.22, "sine", 950);
+      cStep++;
+    };
+    const playLead = () => {
+      const f = melody[mStep % melody.length];
+      playSoftChord(ctx, trackGain, [f], 1.15, 0.12, "triangle", 1500);
+      mStep++;
+    };
+    playChord();
+    playLead();
+    intervals.push(window.setInterval(playChord, 3500));
+    intervals.push(window.setInterval(playLead, 875));
+  } else if (id === "lofi") {
     const chords = [
       [174.61, 220.0, 261.63, 329.63],
       [146.83, 220.0, 261.63, 349.23],
@@ -414,9 +513,19 @@ export function MusicBar() {
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.55);
   const [muted, setMuted] = useState(false);
+  const [lyricLine, setLyricLine] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const track = TRACKS[trackIndex];
+
+  useEffect(() => {
+    if (!playing || !track.lyrics?.length) return;
+    const stepMs = track.lyricMs ?? 3600;
+    const id = window.setInterval(() => {
+      setLyricLine((prev) => (prev + 1) % track.lyrics!.length);
+    }, stepMs);
+    return () => window.clearInterval(id);
+  }, [playing, track]);
 
   useEffect(() => {
     if (sharedMaster && sharedCtx) {
@@ -449,6 +558,7 @@ export function MusicBar() {
   const startTrackAt = (index: number) => {
     const next = (index + TRACKS.length) % TRACKS.length;
     setTrackIndex(next);
+    setLyricLine(0);
     stopCurrent();
     const { ctx, master } = ensureAudio(volume, muted);
     sharedStop = startTrack(ctx, master, TRACKS[next].id);
@@ -478,7 +588,7 @@ export function MusicBar() {
         aria-label="Focus music player"
         className={`glass-pill absolute right-0 top-0 z-40 flex h-9 items-center justify-end overflow-hidden rounded-full border transition-[width,padding,border-color,box-shadow] duration-300 ease-out ${
           expanded
-            ? "w-[310px] max-w-[calc(100vw-2rem)] gap-1.5 px-2 sm:w-[360px]"
+            ? "w-[244px] max-w-[calc(100vw-2rem)] gap-1 px-1.5 sm:w-[264px]"
             : "w-9 gap-0 px-0"
         } ${
           playing
@@ -541,9 +651,6 @@ export function MusicBar() {
               <span className="min-w-0 flex-1 truncate text-[12px] font-medium leading-none text-primary">
                 {track.title}
               </span>
-              <span className="hidden rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 sm:inline dark:text-blue-300">
-                {track.genre}
-              </span>
               <ChevronDown
                 className={`size-3 shrink-0 text-secondary transition-transform ${menuOpen ? "rotate-180" : ""}`}
                 aria-hidden
@@ -585,18 +692,32 @@ export function MusicBar() {
       {expanded && menuOpen && (
         <div
           role="menu"
-          aria-label="Copyright-free music genres"
-          className="glass-popover absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[310px] overflow-hidden rounded-2xl border p-2 sm:w-[360px]"
+          aria-label="Copyright-free music tracks"
+          className="glass-popover absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[280px] overflow-hidden rounded-2xl border p-2 sm:w-[316px]"
         >
           <div className="flex items-center justify-between px-2.5 py-1.5">
             <div>
               <p className="text-[13px] font-semibold text-primary">Focus Music</p>
-              <p className="text-[11px] text-secondary">12 copyright-free ambient genres</p>
+              <p className="text-[11px] text-secondary">{TRACKS.length} copyright-free tracks &amp; lyrics</p>
             </div>
             <span className="rounded-full bg-blue-500/12 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
               {playing ? "Playing" : "Paused"}
             </span>
           </div>
+
+          {track.lyrics && (
+            <div className="mx-1 mb-1.5 rounded-xl border border-blue-500/20 bg-blue-500/[0.08] px-3 py-2 text-center">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+                Lyrics · {track.title}
+              </p>
+              <p className="mt-0.5 text-[12px] font-medium leading-snug text-primary">
+                {track.lyrics[lyricLine % track.lyrics.length]}
+              </p>
+              <p className="mt-0.5 text-[11px] leading-snug text-secondary">
+                {track.lyrics[(lyricLine + 1) % track.lyrics.length]}
+              </p>
+            </div>
+          )}
 
           <div className="my-1 border-t border-border/60" />
 

@@ -276,6 +276,12 @@ export function Dashboard() {
     );
     return match?.avatar || photoOf(p.from) || undefined;
   };
+  const spaceLabel = (p: { from: string; spaceName?: string }) =>
+    /^class representative$/i.test(p.from.trim()) && p.spaceName
+      ? p.spaceName
+      : p.spaceName && p.spaceName.trim()
+        ? p.spaceName
+        : p.from;
   const homeSpaces = isDemo ? spacePosts.slice(0, 3) : (apiSpaces.rows ?? []).slice(0, 3);
   const homeDeadlines = isDemo
     ? deadlines
@@ -660,12 +666,12 @@ export function Dashboard() {
                 <ListItem
                   key={p.title}
                   align="start"
-                  startContent={<Avatar name={p.from} src={spaceAvatar(p)} size="md" />}
+                  startContent={<Avatar name={spaceLabel(p)} src={spaceAvatar(p)} size="md" />}
                   label={<Text type="body">{p.title}</Text>}
                   description={
                     <HStack gap={1.5} vAlign="center" wrap="wrap">
                       <span className="inline-flex items-center gap-1 text-[13px] text-secondary">
-                        <span>{p.from}</span>
+                        <span>{spaceLabel(p)}</span>
                         {p.official && <OfficialBadge />}
                       </span>
                       <Text type="supporting" color="secondary">
