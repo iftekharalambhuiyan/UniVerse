@@ -299,7 +299,7 @@ export function Dashboard() {
     <AppFrame selected={current} onSelect={setCurrent} onDashboard>
       <div
         id="home"
-        className="flex min-h-full w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 pt-5 pb-1 sm:px-6 lg:px-8 lg:pt-6 lg:pb-1"
+        className="flex min-h-full w-full flex-1 flex-col gap-4 px-4 pt-5 pb-1 sm:px-6 lg:px-5 lg:pt-7 lg:pb-1"
       >
         {/* Greeting */}
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
@@ -627,7 +627,7 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid flex-1 grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel
             id="space"
             eyebrow="Campus & clubs"
