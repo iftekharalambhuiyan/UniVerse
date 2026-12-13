@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
-import { body, fail, me, route, str } from "@/lib/server/http";
+import { admin, body, fail, route, str } from "@/lib/server/http";
 import { INITIAL_AUDIT } from "@/lib/data/platform-data";
 
 async function addAudit(actor: string, action: string, target: string) {
@@ -13,7 +13,7 @@ async function addAudit(actor: string, action: string, target: string) {
 
 /** Platform-wide Admin metrics, queues, spaces, users, and audit logs from PostgreSQL */
 export const GET = route(async (req: NextRequest) => {
-  await me(req);
+  await admin(req);
   const [verifications, moderation, audit, spaces, users, itemCounts, [counts]] = await Promise.all([
     q(
       `SELECT id, name, username, university, department, year,
@@ -62,7 +62,7 @@ export const GET = route(async (req: NextRequest) => {
 
 /** Admin governance & moderation actions persisted in PostgreSQL */
 export const POST = route(async (req: NextRequest) => {
-  await me(req);
+  await admin(req);
   const b = await body(req);
   const action = str(b.action, "action", 40);
 

@@ -124,6 +124,13 @@ export async function me(req: NextRequest): Promise<User> {
   return u ?? fail(401, "Sign in first.");
 }
 
+/** Signed-in user who is on the ADMIN_USERNAMES list (comma separated; defaults to the demo admin) */
+export async function admin(req: NextRequest): Promise<User> {
+  const u = await me(req);
+  const list = (process.env.ADMIN_USERNAMES ?? "tanvir_01").toLowerCase().split(",").map((x) => x.trim());
+  return list.includes(u.username.toLowerCase()) ? u : fail(403, "Admins only.");
+}
+
 // shortcut: counters live in this server process, so each instance counts alone and a restart clears them;
 // move them to the database or Redis before running more than one instance.
 const hits = new Map<string, { n: number; until: number }>();
