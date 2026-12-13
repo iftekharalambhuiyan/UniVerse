@@ -692,6 +692,14 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
     zoom: 1.05;
   }
   /* The shell is 100vh tall, which at 110% would overflow the window */
+  /* The sidebar needs ~870px; on shorter windows it shrinks in steps so every tab fits without scrolling */
+  @media (max-height: 940px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.95; } }
+  @media (max-height: 880px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.9; } }
+  @media (max-height: 830px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.85; } }
+  @media (max-height: 780px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.8; } }
+  @media (max-height: 740px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.75; } }
+  @media (max-height: 700px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.7; } }
+
   /* The sticky sidebar column is 100vh tall too, which pushed Settings and Sign out below the window */
   html.app-zoom .astryx-app-shell :has(> .astryx-layout-panel),
   html.app-zoom .astryx-app-shell {

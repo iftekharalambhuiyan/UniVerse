@@ -45,6 +45,7 @@ import { VStack } from "@astryxdesign/core/Layout";
 import { Badge } from "@astryxdesign/core/Badge";
 import { ToastViewport } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
+import { RecordingDock } from "@/components/dashboard/recording-dock";
 import { LogoMark, Wordmark } from "@/components/landing/wordmark";
 import { clearProfile, hasDemoSession } from "@/components/dashboard/profile-store";
 import { primeBootstrapCache } from "@/lib/api-cache";
@@ -426,6 +427,7 @@ export function AppFrame({
   return (
     <AppShell sideNav={sideNav} variant="wash" height="auto" className="universe-glass-shell">
       <ToastViewport />
+      <RecordingDock />
       <RealtimeBridge enabled={isDemo ? Boolean(clientSession) : Boolean(clientSession || apiAuthed)} />
       {/* centred, so the space beside the content is the same on the side-panel side and on the far right */}
       <div className="relative z-10 flex w-full flex-1 justify-center">{children}</div>
