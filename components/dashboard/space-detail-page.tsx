@@ -538,7 +538,7 @@ function ManageDialog({ space, onClose }: { space: Space; onClose: () => void })
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={560}>
       <DialogHeader title={space.name} subtitle="Requests and members" onOpenChange={onClose} />
-      <div className="max-h-[70vh] overflow-y-auto overscroll-contain pr-2 pt-4">
+      <div className="max-h-[calc(70vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-2 pt-4">
         <VStack gap={4}>
           <VStack gap={2}>
             <Text type="body">Waiting for approval ({pending.length})</Text>

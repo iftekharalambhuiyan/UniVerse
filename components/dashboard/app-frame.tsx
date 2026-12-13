@@ -235,6 +235,12 @@ export function AppFrame({
   const { isDark, toggle } = useColorMode();
   const [peers] = usePeers();
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
+
+  // Desktop zoom for the signed-in app only (see .app-zoom in globals.css); landing and sign-in stay at 100%
+  useEffect(() => {
+    document.documentElement.classList.add("app-zoom");
+    return () => document.documentElement.classList.remove("app-zoom");
+  }, []);
   const clientSession = useSyncExternalStore(
     (cb) => {
       addEventListener("storage", cb);

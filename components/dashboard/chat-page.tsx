@@ -420,7 +420,7 @@ export function ChatPage() {
         {!isDemo && signedOut ? (
           <Empty title="Sign in to see your messages" body="Your chats are saved to your account." />
         ) : (
-          <div className="glass-card flex h-[70vh] min-h-[28rem] overflow-hidden rounded-[1.5rem] border border-border">
+          <div className="glass-card flex h-[calc(70vh/var(--ui-zoom,1))] min-h-[28rem] overflow-hidden rounded-[1.5rem] border border-border">
             <aside className={`${hasSelection ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-80 md:border-r`}>
               <div className="overflow-y-auto">
                 {invites.length > 0 && (

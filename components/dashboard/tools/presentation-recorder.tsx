@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Camera,
   CameraOff,
@@ -20,10 +20,25 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Banner } from "@astryxdesign/core/Banner";
 import { useToast } from "@astryxdesign/core/Toast";
+import { encodeWav } from "@/components/dashboard/tools/audio-wav";
 
 type Corner = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 type CamShape = "circle" | "rounded";
 type CamSize = "sm" | "md" | "lg";
+
+// Containers the browser's own recorder can write; only the ones this browser supports are offered
+const FORMATS = [
+  { id: "webm-vp9", label: "WebM · VP9", mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+  { id: "webm-vp8", label: "WebM · VP8", mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+  { id: "mp4", label: "MP4 · H.264", mime: "video/mp4;codecs=avc1,mp4a.40.2", ext: "mp4" },
+  { id: "mkv", label: "MKV · H.264", mime: "video/x-matroska;codecs=avc1", ext: "mkv" },
+] as const;
+type FormatId = (typeof FORMATS)[number]["id"];
+
+// MediaRecorder only exists in the browser; a joined string is a stable snapshot ("" on the server)
+const supportedIds = () =>
+  typeof MediaRecorder === "undefined" ? "" : FORMATS.filter((f) => MediaRecorder.isTypeSupported(f.mime)).map((f) => f.id).join(",");
+const noSubscribe = () => () => {};
 
 const SIZE_RATIO: Record<CamSize, number> = {
   sm: 0.16,
@@ -72,10 +87,15 @@ export function PresentationRecorderTool() {
   const [includeCam, setIncludeCam] = useState(true);
   const [includeMic, setIncludeMic] = useState(true);
 
-  const [status, setStatus] = useState<"idle" | "recording" | "paused">("idle");
+  const [status, setStatus] = useState<"idle" | "ready" | "recording" | "paused">("idle");
+  const supported = useSyncExternalStore(noSubscribe, supportedIds, () => "");
+  const formats = FORMATS.filter((f) => supported.split(",").includes(f.id));
+  const [picked, setPicked] = useState<FormatId | null>(null);
+  const formatId = (picked && formats.some((f) => f.id === picked) ? picked : formats[0]?.id) ?? "webm-vp9";
+  const setFormatId = setPicked;
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [recorded, setRecorded] = useState<{ url: string; size: number; mime: string; ext: string } | null>(null);
+  const [recorded, setRecorded] = useState<{ url: string; blob: Blob; size: number; mime: string; ext: string } | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const screenVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -87,6 +107,8 @@ export function PresentationRecorderTool() {
   const chunksRef = useRef<Blob[]>([]);
   const rafRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioTracksRef = useRef<MediaStreamTrack[]>([]);
+  const previewRef = useRef<HTMLVideoElement | null>(null);
 
   const settingsRef = useRef({ corner, shape, camSize, mirrorCam, includeCam });
   useEffect(() => {
@@ -220,7 +242,8 @@ export function PresentationRecorderTool() {
     rafRef.current = requestAnimationFrame(drawLoop);
   };
 
-  const startRecording = async () => {
+  // Step 1: ask for screen, camera and mic and show the stage. Nothing is recorded yet.
+  const prepare = async () => {
     setError(null);
     if (!navigator.mediaDevices?.getDisplayMedia) {
       setError("Screen recording is not supported in this browser. Try Chrome, Edge, or Firefox.");
@@ -237,10 +260,8 @@ export function PresentationRecorderTool() {
       const settings = sTrack.getSettings();
       const canvas = canvasRef.current;
       if (canvas) {
-        const tw = Math.min(1920, settings.width || 1280);
-        const th = Math.min(1080, settings.height || 720);
-        canvas.width = tw;
-        canvas.height = th;
+        canvas.width = Math.min(1920, settings.width || 1280);
+        canvas.height = Math.min(1080, settings.height || 720);
       }
 
       if (!screenVideoRef.current) screenVideoRef.current = document.createElement("video");
@@ -290,20 +311,40 @@ export function PresentationRecorderTool() {
       } else if (hasScreenAudio) {
         audioTracks.push(...screenStream.getAudioTracks());
       }
+      audioTracksRef.current = audioTracks;
 
+      // The browser's own "Stop sharing" button ends the recording, or cancels setup if it hasn't started
+      sTrack.onended = () => {
+        const rec = recorderRef.current;
+        if (rec && rec.state !== "inactive") rec.stop();
+        else {
+          cleanupStreams();
+          setStatus("idle");
+        }
+      };
+
+      recorderRef.current = null;
       rafRef.current = requestAnimationFrame(drawLoop);
+      setElapsed(0);
+      setStatus("ready");
+    } catch (err) {
+      cleanupStreams();
+      setStatus("idle");
+      const msg = err instanceof Error ? err.message : "Could not start presentation recording.";
+      if (!/cancel|abort|denied/i.test(msg)) setError(msg);
+    }
+  };
 
-      if (!canvas) throw new Error("Canvas unavailable.");
+  // Step 2: only when the user presses Start does the recorder begin
+  const beginRecording = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !screenStreamRef.current) return;
+    try {
       const compositeStream = canvas.captureStream(30);
-      for (const t of audioTracks) compositeStream.addTrack(t);
+      for (const t of audioTracksRef.current) compositeStream.addTrack(t);
 
-      const candidates = [
-        "video/webm;codecs=vp9,opus",
-        "video/webm;codecs=vp8,opus",
-        "video/webm",
-        "video/mp4",
-      ];
-      const mimeType = candidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+      const fmt = formats.find((x) => x.id === formatId);
+      const mimeType = fmt?.mime ?? "";
       const recorder = new MediaRecorder(
         compositeStream,
         mimeType ? { mimeType, videoBitsPerSecond: 3_500_000 } : undefined,
@@ -314,23 +355,17 @@ export function PresentationRecorderTool() {
       };
       recorder.onstop = () => {
         const mime = recorder.mimeType || mimeType || "video/webm";
-        const ext = mime.includes("mp4") ? "mp4" : "webm";
+        const ext = mime.includes("matroska") ? "mkv" : mime.includes("mp4") ? "mp4" : "webm";
         const blob = new Blob(chunksRef.current, { type: mime });
         const url = URL.createObjectURL(blob);
         setRecorded((prev) => {
           if (prev?.url) URL.revokeObjectURL(prev.url);
-          return { url, size: blob.size, mime, ext };
+          return { url, blob, size: blob.size, mime, ext };
         });
         cleanupStreams();
         setStatus("idle");
         showToast({ body: "Presentation recording ready for preview and download." });
       };
-
-      // If user clicks browser's native "Stop sharing" button
-      sTrack.onended = () => {
-        if (recorder.state !== "inactive") recorder.stop();
-      };
-
       recorderRef.current = recorder;
       recorder.start(1000);
       setElapsed(0);
@@ -342,9 +377,13 @@ export function PresentationRecorderTool() {
     } catch (err) {
       cleanupStreams();
       setStatus("idle");
-      const msg = err instanceof Error ? err.message : "Could not start presentation recording.";
-      if (!/cancel|abort|denied/i.test(msg)) setError(msg);
+      setError(err instanceof Error ? err.message : "Could not start presentation recording.");
     }
+  };
+
+  const cancelSetup = () => {
+    cleanupStreams();
+    setStatus("idle");
   };
 
   const togglePause = () => {
@@ -364,12 +403,50 @@ export function PresentationRecorderTool() {
     if (rec && rec.state !== "inactive") rec.stop();
   };
 
-  const downloadRecording = () => {
-    if (!recorded) return;
+  const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  const save = (url: string, name: string) => {
     const a = document.createElement("a");
-    a.href = recorded.url;
-    a.download = `presentation-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${recorded.ext}`;
+    a.href = url;
+    a.download = `presentation-${stamp()}.${name}`;
     a.click();
+  };
+
+  const downloadRecording = () => recorded && save(recorded.url, recorded.ext);
+
+  // shortcut: decodes the whole recording in memory, fine for talks, slow for hour-long files
+  const downloadAudio = async () => {
+    if (!recorded) return;
+    const ctx = new AudioContext();
+    try {
+      const buf = await ctx.decodeAudioData(await recorded.blob.arrayBuffer());
+      const url = URL.createObjectURL(encodeWav(buf));
+      save(url, "wav");
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      showToast({ body: "This recording has no audio to export." });
+    } finally {
+      void ctx.close().catch(() => {});
+    }
+  };
+
+  // The frame the preview player is paused on
+  const downloadFrame = (type: "image/png" | "image/jpeg") => {
+    const v = previewRef.current;
+    if (!v || !v.videoWidth) return;
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext("2d")?.drawImage(v, 0, 0);
+    c.toBlob(
+      (b) => {
+        if (!b) return;
+        const url = URL.createObjectURL(b);
+        save(url, type === "image/png" ? "png" : "jpg");
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      },
+      type,
+      0.92,
+    );
   };
 
   const corners: { id: Corner; label: string }[] = [
@@ -386,12 +463,12 @@ export function PresentationRecorderTool() {
           <VStack gap={4}>
             <HStack hAlign="between" vAlign="center">
               <h2 className="text-[17px] font-semibold text-primary">
-                {status === "idle" ? "Stage preview" : "Live recording"}
+                {status === "idle" ? "Stage preview" : status === "ready" ? "Ready to record" : "Live recording"}
               </h2>
               {status !== "idle" && (
                 <Badge
-                  label={`${status === "paused" ? "PAUSED" : "REC"} · ${formatDuration(elapsed)}`}
-                  variant={status === "paused" ? "blue" : "red"}
+                  label={status === "ready" ? "READY" : `${status === "paused" ? "PAUSED" : "REC"} · ${formatDuration(elapsed)}`}
+                  variant={status === "recording" ? "red" : "blue"}
                 />
               )}
             </HStack>
@@ -413,7 +490,7 @@ export function PresentationRecorderTool() {
                       Screen + Camera in one video
                     </div>
                     <p className="mt-1 text-[13px] text-white/70">
-                      Click <strong>Start Presentation</strong> to share a tab, window, or full screen with your webcam placed neatly in the corner.
+                      Click <strong>Share screen</strong> to pick a tab, window, or full screen. You get a preview first, and recording only begins when you press <strong>Start recording</strong>.
                     </p>
                   </div>
                 </div>
@@ -425,11 +502,21 @@ export function PresentationRecorderTool() {
             <HStack gap={2} wrap="wrap">
               {status === "idle" ? (
                 <Button
-                  label="Start Presentation"
+                  label="Share screen"
                   variant="primary"
-                  icon={<Video className="size-4" aria-hidden />}
-                  onClick={() => void startRecording()}
+                  icon={<MonitorUp className="size-4" aria-hidden />}
+                  onClick={() => void prepare()}
                 />
+              ) : status === "ready" ? (
+                <>
+                  <Button
+                    label="Start recording"
+                    variant="primary"
+                    icon={<Video className="size-4" aria-hidden />}
+                    onClick={beginRecording}
+                  />
+                  <Button label="Cancel" variant="ghost" onClick={cancelSetup} />
+                </>
               ) : (
                 <>
                   <Button
@@ -524,6 +611,31 @@ export function PresentationRecorderTool() {
               </div>
             </VStack>
 
+            {formats.length > 0 && (
+              <VStack gap={2}>
+                <Text type="supporting" color="secondary">
+                  Recording format
+                </Text>
+                <div className="grid grid-cols-2 gap-2">
+                  {formats.map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      disabled={status === "recording" || status === "paused"}
+                      onClick={() => setFormatId(x.id)}
+                      className={`rounded-xl border px-3 py-2 text-[13px] font-medium transition-colors disabled:opacity-60 ${
+                        formatId === x.id
+                          ? "border-accent-bg bg-accent-bg/12 text-accent"
+                          : "border-border/80 tool-glass text-primary hover:border-accent/50"
+                      }`}
+                    >
+                      {x.label}
+                    </button>
+                  ))}
+                </div>
+              </VStack>
+            )}
+
             <div className="flex flex-col gap-2.5 rounded-xl border border-border/80 p-3.5">
               <label className="flex cursor-pointer items-center justify-between gap-2 text-[13px] text-primary">
                 <span className="flex items-center gap-2">
@@ -575,15 +687,24 @@ export function PresentationRecorderTool() {
                   variant="blue"
                 />
               </HStack>
+            </HStack>
+            <HStack gap={2} wrap="wrap">
               <Button
-                label={`Download .${recorded.ext.toUpperCase()}`}
+                label={`Video .${recorded.ext.toUpperCase()}`}
                 variant="primary"
                 size="sm"
                 icon={<Download className="size-4" aria-hidden />}
                 onClick={downloadRecording}
               />
+              <Button label="Audio .WAV" variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden />} onClick={() => void downloadAudio()} />
+              <Button label="Frame .PNG" variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden />} onClick={() => downloadFrame("image/png")} />
+              <Button label="Frame .JPG" variant="secondary" size="sm" icon={<Download className="size-4" aria-hidden />} onClick={() => downloadFrame("image/jpeg")} />
             </HStack>
+            <Text type="supporting" color="secondary">
+              Frame saves the picture the player is paused on. Pause the preview where you want it first.
+            </Text>
             <video
+              ref={previewRef}
               src={recorded.url}
               controls
               className="max-h-[620px] w-full rounded-xl border border-border bg-black"

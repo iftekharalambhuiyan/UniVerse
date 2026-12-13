@@ -536,7 +536,7 @@ function JobDetailsDialog({
       {job && (
         <>
           <DialogHeader title={job.title} subtitle={`${job.company} · posted ${job.posted}`} onOpenChange={onClose} />
-          <div className="slim-scroll max-h-[70vh] overflow-y-auto overscroll-contain pr-3">
+          <div className="slim-scroll max-h-[calc(70vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-3">
           <VStack gap={5}>
             <HStack gap={3} vAlign="center" wrap="wrap">
               <Avatar name={job.company} size="lg" />

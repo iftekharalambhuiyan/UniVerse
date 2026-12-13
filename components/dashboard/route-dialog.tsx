@@ -91,7 +91,7 @@ export function RouteDialog({ info, onClose, onPerson }: { info: RouteInfo; onCl
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={640}>
       <DialogHeader title={`${info.from} → ${info.to}`} subtitle="Ride details" onOpenChange={onClose} />
-      <div className="slim-scroll max-h-[75vh] overflow-y-auto overscroll-contain pr-1 pt-2">
+      <div className="slim-scroll max-h-[calc(75vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-1 pt-2">
         <VStack gap={4}>
           <div ref={box} role="img" aria-label={`Map of the route from ${info.from} to ${info.to}`} className="h-64 w-full shrink-0 overflow-hidden rounded-xl bg-wash sm:h-72" />
           <Text type="supporting" color="secondary" role="status">{status}</Text>

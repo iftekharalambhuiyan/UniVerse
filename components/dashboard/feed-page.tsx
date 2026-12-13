@@ -715,7 +715,7 @@ function Pictures({ images, name }: { images: Pic[]; name: string }) {
           <DialogHeader title={n > 1 ? `Picture ${at + 1} of ${n}` : `Picture by ${name}`} onOpenChange={() => setAt(null)} />
           <div className="relative flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src(images[at].id)} alt={`Picture ${at + 1} by ${name}`} className="max-h-[75vh] w-auto max-w-full rounded-lg object-contain" />
+            <img src={src(images[at].id)} alt={`Picture ${at + 1} by ${name}`} className="max-h-[calc(75vh/var(--ui-zoom,1))] w-auto max-w-full rounded-lg object-contain" />
             {n > 1 && (
               <>
                 <button type="button" aria-label="Previous picture" onClick={() => setAt((at + n - 1) % n)} className="absolute left-2 grid size-10 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-accent">

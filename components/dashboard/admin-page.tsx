@@ -645,7 +645,7 @@ export function AdminPage() {
         content: flaggedItems.length,
       }}
     >
-      <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100svh-1.7rem)] lg:overflow-hidden lg:px-8 lg:py-6">
+      <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100svh/var(--ui-zoom,1)-1.7rem)] lg:overflow-hidden lg:px-8 lg:py-6">
         <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
             <h1 className="text-[26px] font-semibold tracking-tight text-primary">Admin Panel</h1>

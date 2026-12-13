@@ -53,7 +53,7 @@ export function NoteReader({
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={600}>
       <DialogHeader title={title} onOpenChange={onClose} />
       <VStack gap={4}>
-        <div className="slim-scroll max-h-[60vh] overflow-y-auto overscroll-contain whitespace-pre-wrap text-[14px] leading-relaxed text-primary">{body || "This note is empty."}</div>
+        <div className="slim-scroll max-h-[calc(60vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain whitespace-pre-wrap text-[14px] leading-relaxed text-primary">{body || "This note is empty."}</div>
         <HStack gap={2} hAlign="end">
           {onDownload && (
             <Button

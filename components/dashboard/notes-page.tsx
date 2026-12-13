@@ -803,7 +803,7 @@ export function ShareDialog({ item, onClose, onSaved }: { item: Item; onClose: (
         ) : people.length === 0 ? (
           <Text type="body" color="secondary">You have no connections yet. Connect with students in Find Peers first.</Text>
         ) : (
-          <div className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto overscroll-contain">
+          <div className="flex max-h-[calc(50vh/var(--ui-zoom,1))] flex-col gap-3 overflow-y-auto overscroll-contain">
             {people.map((p) => (
               <HStack key={p.username} gap={3} vAlign="center">
                 <Avatar
