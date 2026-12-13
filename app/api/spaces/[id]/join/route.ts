@@ -11,8 +11,8 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   const u = await me(req);
   const s = await space((await params).id, u.id);
   if (s.scope === "university" && s.university !== u.university) fail(404, "Not found.");
-  if (isOwnOfficialSpace(s, u)) fail(400, "This is your own university's official space, so there is nothing to request.");
   limit(`space-join:${u.id}`, 30, 60 * 60_000);
+  if (isOwnOfficialSpace(s, u)) fail(400, "This is your own university's official space, so there is nothing to request.");
   if (s.status) fail(409, s.status === "active" ? "You are already in this space." : "You already asked to join.");
   await q("INSERT INTO space_members (space_id, user_id, role, status) VALUES ($1,$2,'member','pending') ON CONFLICT DO NOTHING", [s.id, u.id]);
   return { status: "pending" };

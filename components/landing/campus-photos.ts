@@ -144,10 +144,9 @@ export const campusPhotos: Record<
     source: "https://commons.wikimedia.org/wiki/File:NSU_Campus_1.jpg",
   },
   bracu: {
-    artist: "Lahsim Niasoh",
-    license: "CC BY-SA 4.0",
-    source:
-      "https://commons.wikimedia.org/wiki/File:Brac_University_Badda_Campus,_Rooftop_Playground.jpg",
+    artist: "BRAC University",
+    license: "© BRAC University",
+    source: "https://www.bracu.ac.bd/student-life/brac-university-campus",
   },
   iub: {
     artist: "A S M Jobaer",
@@ -203,5 +202,110 @@ export const campusPhotos: Record<
     license: "CC BY-SA 4.0",
     source:
       "https://commons.wikimedia.org/wiki/File:IIUC_Hazrat_Uthman_(R)_Hall(2).jpg",
+  },
+  bu: {
+    artist: "Rihan Raihan",
+    license: "CC BY 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Barishal_University_Campus_Panoroma.jpg",
+  },
+  just: {
+    artist: "Jashore University of Science and Technology",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Jashore_University_of_Science_and_Technology_Monogram.png",
+  },
+  cvasu: {
+    artist: "Tanweer Morshed",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Second_Campus_of_Chittagong_Veterinary_and_Animal_Sciences_University.jpg",
+  },
+  bsmrau: {
+    artist: "Bangabandhu Sheikh Mujibur Rahman Agricultural University",
+    license: "© the university's website",
+    source: "https://gau.edu.bd/",
+  },
+  mu: {
+    artist: "Bangladesh Medical University",
+    license: "© the university's website",
+    source: "https://www.bmu.ac.bd/",
+  },
+  gau: {
+    artist: "Gazipur Agricultural University",
+    license: "© the university's website",
+    source: "https://gau.edu.bd/",
+  },
+  cmu: {
+    artist: "Chittagong Medical University",
+    license: "© the university's website",
+    source: "https://cmu.edu.bd/",
+  },
+  rabu: {
+    artist: "Rabindra University, Bangladesh",
+    license: "© the university's website",
+    source: "https://rub.ac.bd/",
+  },
+  bstu: {
+    artist: "Bogra Science and Technology University",
+    license: "© the university's website",
+    source: "https://bstu.ac.bd/",
+  },
+  dhaiu: {
+    artist: "Dhaka International University",
+    license: "© the university's website",
+    source: "https://diu.ac/",
+  },
+  bang: {
+    artist: "Bangladesh University",
+    license: "© the university's website",
+    source: "https://bu.edu.bd/",
+  },
+  lu: {
+    artist: "Leading University",
+    license: "© the university's website",
+    source: "https://lus.ac.bd/",
+  },
+  citu: {
+    artist: "City University",
+    license: "© the university's website",
+    source: "https://cityuniversity.ac.bd/",
+  },
+  eu: {
+    artist: "Eastern University",
+    license: "© the university's website",
+    source: "https://easternuni.edu.bd/",
+  },
+  rud: {
+    artist: "Royal University of Dhaka",
+    license: "© the university's website",
+    source: "https://www.royal.edu.bd/",
+  },
+  zsust: {
+    artist: "Z.H Sikder University of Science & Technology",
+    license: "© the university's website",
+    source: "https://zhsust.ac.bd/",
+  },
+  pciu: {
+    artist: "Port City International University",
+    license: "© the university's website",
+    source: "https://portcity.edu.bd/",
+  },
+  ndu: {
+    artist: "Notre Dame University Bangladesh",
+    license: "© the university's website",
+    source: "https://ndub.edu.bd/",
+  },
+  timu: {
+    artist: "Times University, Bangladesh",
+    license: "© the university's website",
+    source: "https://timesuniversitybd.com/",
+  },
+  ratu: {
+    artist: "R.T.M Al-Kabir Technical University",
+    license: "© the university's website",
+    source: "https://www.rtm-aktu.ac.bd/",
+  },
+  drmbust: {
+    artist: "Dr. Momtaz Begum University of Science and Technology",
+    license: "© the university's website",
+    source: "https://must.ac.bd/",
   },
 };

@@ -392,7 +392,8 @@ export function isOwnOfficialSpace(
   const full = me.department.replace(/\s*\([^)]*\)\s*$/, "").toLowerCase();
   const abbr = me.department.match(/\(([^)]+)\)\s*$/)?.[1]?.toLowerCase();
   const name = s.name.toLowerCase();
-  return name.includes(full) || (abbr ? new RegExp(`\\b${abbr}\\b`).test(name) : false);
+  // plain string comparison: the department is free text from the profile, so it never goes into a regular expression
+  return (full.length > 0 && name.includes(full)) || (abbr ? name.split(/[^a-z0-9]+/).includes(abbr) : false);
 }
 
 export const isOfficialSpace = (s: Pick<Space, "official" | "kind">) =>
