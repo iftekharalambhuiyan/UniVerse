@@ -498,7 +498,38 @@ function ensureAudio(volume: number, muted: boolean) {
   return { ctx: sharedCtx, master: sharedMaster! };
 }
 
+function stopSpeech() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {}
+  }
+}
+
+function speakLine(text: string, volume: number, muted: boolean) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  stopSpeech();
+  if (muted || volume <= 0.01) return;
+  try {
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices();
+    const preferred =
+      voices.find(
+        (v) =>
+          /en/i.test(v.lang) &&
+          /natural|samantha|aria|jenny|google uk english female|google us english/i.test(v.name),
+      ) || voices.find((v) => /^en(-|_)/i.test(v.lang));
+    if (preferred) utter.voice = preferred;
+    utter.lang = preferred?.lang || "en-US";
+    utter.rate = 0.86;
+    utter.pitch = 1.02;
+    utter.volume = Math.min(1, Math.max(0, volume));
+    window.speechSynthesis.speak(utter);
+  } catch {}
+}
+
 function stopCurrent() {
+  stopSpeech();
   if (sharedStop) {
     sharedStop();
     sharedStop = null;
@@ -519,17 +550,32 @@ export function MusicBar() {
   const track = TRACKS[trackIndex];
 
   useEffect(() => {
-    if (!playing || !track.lyrics?.length) return;
-    const stepMs = track.lyricMs ?? 3600;
+    if (!playing || !track.lyrics?.length) {
+      stopSpeech();
+      return;
+    }
+    const lines = track.lyrics;
+    const stepMs = track.lyricMs ?? 3800;
+    let idx = 0;
     const id = window.setInterval(() => {
-      setLyricLine((prev) => (prev + 1) % track.lyrics!.length);
+      idx = (idx + 1) % lines.length;
+      setLyricLine(idx);
+      speakLine(lines[idx], volume, muted);
     }, stepMs);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearInterval(id);
+      stopSpeech();
+    };
+  // Re-start only when track or playing toggles; volume/mute updates are handled below
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, track]);
 
   useEffect(() => {
     if (sharedMaster && sharedCtx) {
       sharedMaster.gain.setTargetAtTime(muted ? 0 : volume, sharedCtx.currentTime, 0.06);
+    }
+    if (muted || volume <= 0.01) {
+      stopSpeech();
     }
   }, [volume, muted]);
 
@@ -562,6 +608,9 @@ export function MusicBar() {
     stopCurrent();
     const { ctx, master } = ensureAudio(volume, muted);
     sharedStop = startTrack(ctx, master, TRACKS[next].id);
+    if (TRACKS[next].lyrics?.length) {
+      speakLine(TRACKS[next].lyrics![0], volume, muted);
+    }
     setPlaying(true);
   };
 
