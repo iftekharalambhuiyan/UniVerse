@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { useMe } from "@/components/dashboard/use-me";
+import { resetRecorder } from "@/components/dashboard/tools/presentation-store";
 import {
   sampleProfile,
   type DemoProfile,
@@ -18,6 +19,7 @@ export function saveProfile(profile: DemoProfile) {
 }
 
 export function clearProfile() {
+  resetRecorder(); // every sign-out and session-expiry path clears the profile, so this ends any capture too
   try {
     localStorage.removeItem(KEY);
     sessionStorage.removeItem(KEY);

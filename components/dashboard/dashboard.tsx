@@ -299,7 +299,7 @@ export function Dashboard() {
     <AppFrame selected={current} onSelect={setCurrent} onDashboard>
       <div
         id="home"
-        className="flex min-h-full w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 pt-5 pb-1 sm:px-6 lg:px-8 lg:pt-10 xl:pt-14 lg:pb-1"
+        className="flex min-h-full w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 pt-5 pb-1 sm:px-6 lg:px-8 lg:pt-6 lg:pb-1"
       >
         {/* Greeting */}
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">

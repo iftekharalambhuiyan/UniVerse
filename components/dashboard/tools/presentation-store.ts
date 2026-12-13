@@ -319,3 +319,17 @@ export function togglePause() {
 export function stopRecording() {
   if (recorder && recorder.state !== "inactive") recorder.stop();
 }
+
+/** Sign-out / session end: stop any capture and drop the finished recording so nothing outlives the session */
+export function resetRecorder() {
+  if (recorder && recorder.state !== "inactive") {
+    recorder.onstop = null; // skip the "ready" toast and result; the recording is being discarded
+    recorder.stop();
+  }
+  recorder = null;
+  chunks = [];
+  audioTracks = [];
+  cleanupStreams();
+  if (state.recorded) URL.revokeObjectURL(state.recorded.url);
+  set({ status: "idle", elapsed: 0, error: null, recorded: null });
+}

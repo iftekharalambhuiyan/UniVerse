@@ -8,6 +8,7 @@ import { Plus, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Selector } from "@astryxdesign/core/Selector";
@@ -194,6 +195,7 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
     fetchCached<Friend[]>("routine", () => api<Friend[]>("/routine"), 20_000).catch(() => {});
   }, []);
   const friends = isDemo ? demoFriends : apiFriends;
+  const [openList, setOpenList] = useState<string | null>(null);
   if (!now) return null;
   if (!friends) return <InlineLoader label="Checking friends' classes…" />;
 
@@ -211,24 +213,33 @@ function FriendsNow({ now, today }: { now: Date | null; today: string }) {
     f.avatarV
       ? `${process.env.NEXT_PUBLIC_API_URL}/files/${encodeURIComponent(f.username)}/avatar?v=${f.avatarV}`
       : photoOf(f.name);
+  const PREVIEW = 4; // the card shows the first few; See all opens everyone
+  const person = ({ f, line }: { f: Friend; line: string }) => (
+    <HStack key={f.username} gap={3} vAlign="center">
+      <Avatar name={f.name} src={photo(f)} size="md" />
+      <VStack gap={0}>
+        <span className="text-[14px] font-medium text-primary">{f.name}</span>
+        <Text type="supporting" color="secondary">{line}</Text>
+      </VStack>
+    </HStack>
+  );
   const column = (title: string, empty: string, rows: { f: Friend; line: string }[]) => (
     <section className="flex flex-col gap-3 rounded-[var(--radius-card,1rem)] border border-border p-4">
-      <span className="text-[16px] font-semibold text-primary">
-        {title} <span className="text-secondary">· {rows.length}</span>
-      </span>
+      <HStack hAlign="between" vAlign="center">
+        <span className="text-[16px] font-semibold text-primary">
+          {title} <span className="text-secondary">· {rows.length}</span>
+        </span>
+        <Button label="See all" size="sm" variant="secondary" onClick={() => setOpenList(title)} />
+      </HStack>
       {rows.length === 0 ? (
         <Text type="supporting" color="secondary">{empty}</Text>
       ) : (
-        rows.map(({ f, line }) => (
-          <HStack key={f.username} gap={3} vAlign="center">
-            <Avatar name={f.name} src={photo(f)} size="md" />
-            <VStack gap={0}>
-              <span className="text-[14px] font-medium text-primary">{f.name}</span>
-              <Text type="supporting" color="secondary">{line}</Text>
-            </VStack>
-          </HStack>
-        ))
+        rows.slice(0, PREVIEW).map(person)
       )}
+      <Dialog isOpen={openList === title} onOpenChange={(o) => setOpenList(o ? title : null)} width={480}>
+        <DialogHeader title={`${title} · ${rows.length}`} subtitle="Friends from your connections" onOpenChange={(o) => setOpenList(o ? title : null)} />
+        <div className="slim-scroll flex max-h-[calc(60vh/var(--ui-zoom,1))] flex-col gap-4 overflow-y-auto overscroll-contain pt-5">{rows.length === 0 ? <Text type="supporting" color="secondary">{empty}</Text> : rows.map(person)}</div>
+      </Dialog>
     </section>
   );
   return (
