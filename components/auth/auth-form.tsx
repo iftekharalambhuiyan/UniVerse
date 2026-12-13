@@ -1,7 +1,7 @@
 "use client";
 
 // Split screen: a Campus Blue brand panel with the steps on the left, the form on the right (form only on small screens).
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import NextLink from "next/link";
 import { VStack } from "@astryxdesign/core/Layout";
@@ -244,6 +244,12 @@ function NetworkMotif() {
 /** Sign-up: profile and password, then a 6-digit code to the university email. Sign-in: email or username and password. */
 export function AuthForm({ mode }: { mode: Mode }) {
   const router = useRouter();
+  useEffect(() => {
+    document.body.style.pointerEvents = "";
+    document.body.style.overflow = "";
+    document.body.removeAttribute("data-scroll-locked");
+    document.documentElement.classList.add("ready");
+  }, []);
   const [step, setStep] = useState<"form" | "code" | "done">("form");
   const [adminMode, setAdminMode] = useState(false);
   const [pickedUniversity, setPickedUniversity] = useState<Uni | null>(null);

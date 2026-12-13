@@ -248,13 +248,12 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
     <FeaturePage
       id="space"
       title={space.name}
+      titleBadge={official ? <OfficialBadge authority={space.authority} /> : undefined}
       description={space.description || "Announcements and updates for this space."}
       meta={
         <HStack gap={2} vAlign="center" wrap="wrap">
           <HStack gap={1.5} wrap="wrap">
-                    {official ? (
-                      <OfficialBadge authority={space.authority} />
-                    ) : (
+                    {!official && (
                       <Badge label={`Student · ${kindLabel}`} />
                     )}
                     <Badge

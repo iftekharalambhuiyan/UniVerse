@@ -89,6 +89,7 @@ const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
 export function FeaturePage({
   id,
   title,
+  titleBadge,
   description,
   action,
   meta,
@@ -96,6 +97,7 @@ export function FeaturePage({
 }: {
   id: string;
   title: string;
+  titleBadge?: ReactNode;
   description: string;
   action?: ReactNode;
   meta?: ReactNode; // badges and counts shown between the title and description
@@ -108,7 +110,7 @@ export function FeaturePage({
       <div className="flex w-full max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <VStack gap={1}>
-            <h1 className="flex items-center gap-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
+            <h1 className="flex flex-wrap items-center gap-3 text-[28px] font-semibold leading-tight tracking-[-0.02em] text-primary sm:text-[32px]">
               {PageIcon && (
                 <span
                   aria-hidden
@@ -118,6 +120,7 @@ export function FeaturePage({
                 </span>
               )}
               <span>{title}</span>
+              {titleBadge}
             </h1>
             {meta}
             <Text type="body" color="secondary">

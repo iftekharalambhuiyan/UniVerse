@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { universityInfo } from "@/components/landing/universities";
@@ -18,6 +18,7 @@ export function UniversityDialog({
   onClose: () => void;
   onStep?: (delta: -1 | 1) => void;
 }) {
+  const router = useRouter();
   const info = universityInfo(u.short);
   if (!info) return null;
   return (
@@ -118,12 +119,20 @@ export function UniversityDialog({
                 )}
               </dl>
               {info.web ? (
-                <Link
-                  href={`/auth/sign-up?university=${encodeURIComponent(u.short)}`}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const href = `/auth/sign-up?university=${encodeURIComponent(u.short)}`;
+                    onClose();
+                    document.body.style.pointerEvents = "";
+                    document.body.style.overflow = "";
+                    document.body.removeAttribute("data-scroll-locked");
+                    requestAnimationFrame(() => router.push(href));
+                  }}
                   className="inline-flex h-11 items-center justify-center rounded-full bg-accent-bg px-5 text-[15px] font-semibold text-on-accent transition-colors hover:bg-accent-bg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   Join with your {u.short} email
-                </Link>
+                </button>
               ) : (
                 <p className="text-[14px] text-secondary">
                   This university has no website on the UGC list yet, so email sign-up is not available for it.

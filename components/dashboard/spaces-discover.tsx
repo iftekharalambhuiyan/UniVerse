@@ -119,7 +119,7 @@ export function DiscoverSpaces({
         <Card padding={5} width="100%">
           <VStack gap={3}>
             <HStack hAlign="between" vAlign="center" gap={2}>
-              {official ? <OfficialBadge authority={s.authority} /> : <Badge label={typeLabel} />}
+              {official ? <Badge label={s.authority ? `Official · ${s.authority}` : "Official Space"} variant="blue" /> : <Badge label={typeLabel} />}
               <HStack gap={1.5} vAlign="center">
                 <Users className="size-4 text-secondary" aria-hidden />
                 <Meta>
@@ -129,8 +129,9 @@ export function DiscoverSpaces({
             </HStack>
             <HStack gap={3} vAlign="center">
               <Avatar name={s.name} src={s.avatar} size="md" />
-              <span className="text-[16px] font-semibold leading-snug text-primary">
-                {s.name}
+              <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-[16px] font-semibold leading-snug text-primary">
+                <span>{s.name}</span>
+                {official && <OfficialBadge authority={s.authority} />}
               </span>
             </HStack>
           </VStack>
