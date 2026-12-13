@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
-/** The mark: a Campus Blue disc, a U for university, and a small body in orbit for the verse */
+/** The mark: a Campus Blue disc with a U for university */
 export function LogoMark({
   className,
   inverse = false,
@@ -10,9 +10,7 @@ export function LogoMark({
   inverse?: boolean;
 }) {
   // Full class names: Tailwind only generates classes it can read in the source
-  const [stroke, fill] = inverse
-    ? ["stroke-accent-bg", "fill-accent-bg"]
-    : ["stroke-on-accent", "fill-on-accent"];
+  const stroke = inverse ? "stroke-accent-bg" : "stroke-on-accent";
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={cn("shrink-0", className)}>
       <circle
@@ -28,7 +26,6 @@ export function LogoMark({
         strokeLinecap="round"
         className={stroke}
       />
-      <circle cx="25" cy="7" r="2.1" className={fill} />
     </svg>
   );
 }

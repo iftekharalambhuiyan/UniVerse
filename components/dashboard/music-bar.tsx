@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
+  Mic,
   Music2,
   Pause,
   Play,
@@ -14,9 +15,9 @@ import {
 } from "lucide-react";
 
 type TrackId =
-  | "midnight-desk"
-  | "campus-rain"
-  | "dawn-exams"
+  | "love-frequency"
+  | "how-right"
+  | "where-do-you-go"
   | "lofi"
   | "rain"
   | "piano"
@@ -35,79 +36,55 @@ type Track = {
   title: string;
   genre: string;
   mood: string;
-  lyrics?: string[];
-  lyricMs?: number;
+  /** Direct Creative Commons audio stream URL for real vocal songs (Internet Archive) */
+  audioUrl?: string;
+  artist?: string;
 };
 
 const TRACKS: Track[] = [
   {
-    id: "midnight-desk",
-    title: "Midnight Desk",
-    genre: "Lyrics",
-    mood: "Original study song with synced lyrics",
-    lyricMs: 3600,
-    lyrics: [
-      "Desk lamp glowing past midnight blue,",
-      "Turning pages, chasing what we knew.",
-      "City quiet underneath the rain,",
-      "Coffee cooling by the windowpane.",
-      "Step by step we find the brighter line,",
-      "Every late night turning into shine.",
-      "Close the notebook, take a breath and see,",
-      "Morning's waiting where we're meant to be.",
-    ],
+    id: "love-frequency",
+    title: "Love Frequency",
+    genre: "Vocals",
+    artist: "Yigit Atilla",
+    mood: "Yigit Atilla · CC BY-NC-ND",
+    audioUrl:
+      "https://archive.org/download/jamendo-522810/01-2035689-Yigit%20Atilla-Love%20Frequency.mp3",
   },
   {
-    id: "campus-rain",
-    title: "Campus Rain",
-    genre: "Lyrics",
-    mood: "Acoustic melody with synced lyrics",
-    lyricMs: 3800,
-    lyrics: [
-      "Footsteps echo down the covered hall,",
-      "Monsoon silver painting every wall.",
-      "Laughing softly underneath the eaves,",
-      "Watching raindrops dance upon the leaves.",
-      "Shared umbrellas crossing through the square,",
-      "Promises of brighter days are there.",
-      "Hold the moment while the thunder fades,",
-      "Memories live inside these sunlit shades.",
-    ],
+    id: "how-right",
+    title: "How Right She Was",
+    genre: "Vocals",
+    artist: "B.J.B. Orchestra",
+    mood: "B.J.B. Orchestra · CC BY-NC-ND",
+    audioUrl:
+      "https://archive.org/download/jamendo-637890/01-2325229-B.J.B.%20Orchestra-How%20Right%20She%20Was.mp3",
   },
   {
-    id: "dawn-exams",
-    title: "Dawn After Exams",
-    genre: "Lyrics",
-    mood: "Chill synth melody with synced lyrics",
-    lyricMs: 3400,
-    lyrics: [
-      "Last bell rings and shadows start to clear,",
-      "Golden sky says summer's finally here.",
-      "Heavy backpacks lighter on the walk,",
-      "Rooftop breezes, endless quiet talk.",
-      "Every worry drifting out of sight,",
-      "City waking slowly into light.",
-      "Take it easy, breathe the morning air,",
-      "Nothing left to rush—we're finally there.",
-    ],
+    id: "where-do-you-go",
+    title: "Where Do You Go",
+    genre: "Vocals",
+    artist: "Robert Kunin",
+    mood: "Robert Kunin · CC BY-NC-ND",
+    audioUrl:
+      "https://archive.org/download/WhereDoYouGo-RobertKunin/WhereDoYouGo-RobertKunin.mp3",
   },
-  { id: "lofi", title: "Lo-Fi Study", genre: "Lo-Fi", mood: "Warm electric keys & subtle hiss" },
-  { id: "jazz", title: "Jazz Lounge", genre: "Jazz", mood: "Mellow late-night extended chords" },
+  { id: "lofi", title: "Lo-Fi Study", genre: "Lo-Fi", mood: "Warm electric keys & hiss" },
+  { id: "jazz", title: "Jazz Lounge", genre: "Jazz", mood: "Mellow extended chords" },
   { id: "piano", title: "Calm Piano", genre: "Acoustic", mood: "Gentle arpeggiated notes" },
-  { id: "strings", title: "Classical Strings", genre: "Classical", mood: "Slow swelling warm ensemble" },
-  { id: "synthwave", title: "Synthwave Chill", genre: "Electronic", mood: "Dreamy analog pulse & arp" },
+  { id: "strings", title: "Classical Strings", genre: "Classical", mood: "Slow warm ensemble" },
+  { id: "synthwave", title: "Synthwave Chill", genre: "Electronic", mood: "Dreamy analog pulse" },
   { id: "space", title: "Ambient Space", genre: "Ambient", mood: "Drifting cosmic shimmer" },
-  { id: "focus", title: "Deep Focus", genre: "Drone", mood: "Soothing harmonic study pad" },
+  { id: "focus", title: "Deep Focus", genre: "Drone", mood: "Soothing study pad" },
   { id: "rain", title: "Midnight Rain", genre: "Nature", mood: "Soft rainfall ambience" },
   { id: "ocean", title: "Ocean Breeze", genre: "Nature", mood: "Rolling wave swells" },
-  { id: "forest", title: "Forest Dawn", genre: "Nature", mood: "Soft breeze & airy chimes" },
-  { id: "fireplace", title: "Fireplace", genre: "Cozy", mood: "Warm crackling hearth embers" },
-  { id: "coffeehouse", title: "Coffeehouse", genre: "Cozy", mood: "Warm room hum & soft chords" },
+  { id: "forest", title: "Forest Dawn", genre: "Nature", mood: "Breeze & airy chimes" },
+  { id: "fireplace", title: "Fireplace", genre: "Cozy", mood: "Warm crackling embers" },
+  { id: "coffeehouse", title: "Coffeehouse", genre: "Cozy", mood: "Room hum & soft chords" },
 ];
 
 type CleanupFn = () => void;
 
-/** Creates a looping noise AudioBuffer (white or brown-ish) for ambient textures. */
 function makeNoiseBuffer(ctx: AudioContext, seconds: number, brown: boolean) {
   const sampleRate = ctx.sampleRate;
   const len = Math.floor(sampleRate * seconds);
@@ -159,7 +136,7 @@ function playSoftChord(
   });
 }
 
-function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn {
+function startSynthTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn {
   const stops: CleanupFn[] = [];
   const intervals: number[] = [];
 
@@ -168,50 +145,7 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
   trackGain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.4);
   trackGain.connect(master);
 
-  if (id === "midnight-desk" || id === "campus-rain" || id === "dawn-exams") {
-    const prog =
-      id === "midnight-desk"
-        ? [
-            [174.61, 220.0, 261.63, 329.63],
-            [146.83, 220.0, 261.63, 349.23],
-            [196.0, 246.94, 293.66, 392.0],
-            [130.81, 196.0, 246.94, 329.63],
-          ]
-        : id === "campus-rain"
-          ? [
-              [196.0, 246.94, 293.66],
-              [164.81, 196.0, 246.94],
-              [130.81, 164.81, 196.0],
-              [146.83, 220.0, 293.66],
-            ]
-          : [
-              [220.0, 261.63, 329.63, 392.0],
-              [174.61, 220.0, 261.63, 349.23],
-              [130.81, 196.0, 261.63, 329.63],
-              [196.0, 246.94, 293.66, 349.23],
-            ];
-    const melody =
-      id === "midnight-desk"
-        ? [329.63, 392.0, 349.23, 329.63, 293.66, 329.63, 261.63, 293.66]
-        : id === "campus-rain"
-          ? [392.0, 440.0, 392.0, 329.63, 293.66, 329.63, 392.0, 293.66]
-          : [440.0, 392.0, 329.63, 392.0, 440.0, 523.25, 392.0, 329.63];
-    let cStep = 0;
-    let mStep = 0;
-    const playChord = () => {
-      playSoftChord(ctx, trackGain, prog[cStep % prog.length], 3.7, 0.22, "sine", 950);
-      cStep++;
-    };
-    const playLead = () => {
-      const f = melody[mStep % melody.length];
-      playSoftChord(ctx, trackGain, [f], 1.15, 0.12, "triangle", 1500);
-      mStep++;
-    };
-    playChord();
-    playLead();
-    intervals.push(window.setInterval(playChord, 3500));
-    intervals.push(window.setInterval(playLead, 875));
-  } else if (id === "lofi") {
+  if (id === "lofi") {
     const chords = [
       [174.61, 220.0, 261.63, 329.63],
       [146.83, 220.0, 261.63, 349.23],
@@ -239,7 +173,6 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
     noise.start();
     stops.push(() => { try { noise.stop(); } catch {} });
   } else if (id === "jazz") {
-    // Smooth ii-V-I-vi extended jazz chords (Dm9 -> G13 -> Cmaj9 -> A7alt)
     const chords = [
       [146.83, 174.61, 220.0, 261.63, 329.63],
       [196.0, 246.94, 329.63, 349.23],
@@ -419,7 +352,6 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
     rumble.start();
     stops.push(() => { try { rumble.stop(); } catch {} });
 
-    // Soft occasional ember crackles
     intervals.push(
       window.setInterval(() => {
         if (Math.random() > 0.4) {
@@ -481,6 +413,7 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
 let sharedCtx: AudioContext | null = null;
 let sharedMaster: GainNode | null = null;
 let sharedStop: CleanupFn | null = null;
+let sharedAudioEl: HTMLAudioElement | null = null;
 
 function ensureAudio(volume: number, muted: boolean) {
   if (!sharedCtx) {
@@ -498,84 +431,39 @@ function ensureAudio(volume: number, muted: boolean) {
   return { ctx: sharedCtx, master: sharedMaster! };
 }
 
-function stopSpeech() {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {}
-  }
-}
-
-function speakLine(text: string, volume: number, muted: boolean) {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  stopSpeech();
-  if (muted || volume <= 0.01) return;
-  try {
-    const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const preferred =
-      voices.find(
-        (v) =>
-          /en/i.test(v.lang) &&
-          /natural|samantha|aria|jenny|google uk english female|google us english/i.test(v.name),
-      ) || voices.find((v) => /^en(-|_)/i.test(v.lang));
-    if (preferred) utter.voice = preferred;
-    utter.lang = preferred?.lang || "en-US";
-    utter.rate = 0.86;
-    utter.pitch = 1.02;
-    utter.volume = Math.min(1, Math.max(0, volume));
-    window.speechSynthesis.speak(utter);
-  } catch {}
-}
-
 function stopCurrent() {
-  stopSpeech();
   if (sharedStop) {
     sharedStop();
     sharedStop = null;
   }
+  if (sharedAudioEl) {
+    try {
+      sharedAudioEl.pause();
+    } catch {}
+  }
 }
 
-/** Small circular music button that expands smoothly to the LEFT as a sleek pill without shifting header items. */
+/** Small circular music button that expands smoothly to the LEFT as a compact pill without shifting header items. */
 export function MusicBar() {
   const [expanded, setExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
   const [volume, setVolume] = useState(0.55);
   const [muted, setMuted] = useState(false);
-  const [lyricLine, setLyricLine] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const track = TRACKS[trackIndex];
 
   useEffect(() => {
-    if (!playing || !track.lyrics?.length) {
-      stopSpeech();
-      return;
-    }
-    const lines = track.lyrics;
-    const stepMs = track.lyricMs ?? 3800;
-    let idx = 0;
-    const id = window.setInterval(() => {
-      idx = (idx + 1) % lines.length;
-      setLyricLine(idx);
-      speakLine(lines[idx], volume, muted);
-    }, stepMs);
-    return () => {
-      window.clearInterval(id);
-      stopSpeech();
-    };
-  // Re-start only when track or playing toggles; volume/mute updates are handled below
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, track]);
-
-  useEffect(() => {
     if (sharedMaster && sharedCtx) {
       sharedMaster.gain.setTargetAtTime(muted ? 0 : volume, sharedCtx.currentTime, 0.06);
     }
-    if (muted || volume <= 0.01) {
-      stopSpeech();
+    if (sharedAudioEl) {
+      sharedAudioEl.muted = muted;
+      sharedAudioEl.volume = Math.min(1, Math.max(0, volume));
     }
   }, [volume, muted]);
 
@@ -603,14 +491,36 @@ export function MusicBar() {
 
   const startTrackAt = (index: number) => {
     const next = (index + TRACKS.length) % TRACKS.length;
+    const t = TRACKS[next];
     setTrackIndex(next);
-    setLyricLine(0);
+    setStreamError(null);
     stopCurrent();
-    const { ctx, master } = ensureAudio(volume, muted);
-    sharedStop = startTrack(ctx, master, TRACKS[next].id);
-    if (TRACKS[next].lyrics?.length) {
-      speakLine(TRACKS[next].lyrics![0], volume, muted);
+
+    if (t.audioUrl) {
+      if (!sharedAudioEl) {
+        sharedAudioEl = new Audio();
+        sharedAudioEl.loop = true;
+        sharedAudioEl.preload = "none";
+      }
+      sharedAudioEl.src = t.audioUrl;
+      sharedAudioEl.muted = muted;
+      sharedAudioEl.volume = Math.min(1, Math.max(0, volume));
+      setLoading(true);
+      setPlaying(true);
+      sharedAudioEl.play().then(
+        () => setLoading(false),
+        () => {
+          setLoading(false);
+          setPlaying(false);
+          setStreamError("Couldn't stream this track right now.");
+        },
+      );
+      return;
     }
+
+    setLoading(false);
+    const { ctx, master } = ensureAudio(volume, muted);
+    sharedStop = startSynthTrack(ctx, master, t.id);
     setPlaying(true);
   };
 
@@ -618,6 +528,7 @@ export function MusicBar() {
     if (playing) {
       stopCurrent();
       setPlaying(false);
+      setLoading(false);
     } else {
       startTrackAt(trackIndex);
     }
@@ -626,12 +537,14 @@ export function MusicBar() {
   const skip = (dir: -1 | 1) => {
     const next = (trackIndex + dir + TRACKS.length) % TRACKS.length;
     if (playing) startTrackAt(next);
-    else setTrackIndex(next);
+    else {
+      setTrackIndex(next);
+      setStreamError(null);
+    }
   };
 
   return (
     <div ref={wrapRef} className="relative h-9 w-9 shrink-0">
-      {/* Anchored at right:0 so expanding to the left NEVER shifts surrounding header items */}
       <div
         role="group"
         aria-label="Focus music player"
@@ -708,7 +621,6 @@ export function MusicBar() {
           </div>
         )}
 
-        {/* Fixed circular toggle button on the right */}
         <button
           type="button"
           onClick={() => {
@@ -744,33 +656,32 @@ export function MusicBar() {
           aria-label="Copyright-free music tracks"
           className="glass-popover absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[280px] overflow-hidden rounded-2xl border p-2 sm:w-[316px]"
         >
-          <div className="flex items-center justify-between px-2.5 py-1.5">
-            <div>
-              <p className="text-[13px] font-semibold text-primary">Focus Music</p>
-              <p className="text-[11px] text-secondary">{TRACKS.length} copyright-free tracks &amp; lyrics</p>
+          <div className="flex items-center justify-between gap-2 px-2 py-1">
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-semibold text-primary">
+                {track.title}
+                {track.artist && (
+                  <span className="font-normal text-secondary"> · {track.artist}</span>
+                )}
+              </p>
+              <p className="truncate text-[10px] text-secondary">
+                {streamError
+                  ? streamError
+                  : loading
+                    ? "Loading audio stream…"
+                    : track.audioUrl
+                      ? "Vocal track · Creative Commons"
+                      : "Copyright-free ambient audio"}
+              </p>
             </div>
-            <span className="rounded-full bg-blue-500/12 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
-              {playing ? "Playing" : "Paused"}
+            <span className="shrink-0 rounded-full bg-blue-500/12 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
+              {playing ? (loading ? "Loading" : "Playing") : "Paused"}
             </span>
           </div>
 
-          {track.lyrics && (
-            <div className="mx-1 mb-1.5 rounded-xl border border-blue-500/20 bg-blue-500/[0.08] px-3 py-2 text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
-                Lyrics · {track.title}
-              </p>
-              <p className="mt-0.5 text-[12px] font-medium leading-snug text-primary">
-                {track.lyrics[lyricLine % track.lyrics.length]}
-              </p>
-              <p className="mt-0.5 text-[11px] leading-snug text-secondary">
-                {track.lyrics[(lyricLine + 1) % track.lyrics.length]}
-              </p>
-            </div>
-          )}
-
           <div className="my-1 border-t border-border/60" />
 
-          <div className="slim-scroll grid max-h-64 grid-cols-1 gap-0.5 overflow-y-auto pr-1 sm:grid-cols-2">
+          <div className="slim-scroll grid max-h-60 grid-cols-1 gap-0.5 overflow-y-auto pr-1 sm:grid-cols-2">
             {TRACKS.map((t, i) => {
               const active = i === trackIndex;
               return (
@@ -780,7 +691,7 @@ export function MusicBar() {
                   role="menuitemradio"
                   aria-checked={active}
                   onClick={() => startTrackAt(i)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors ${
                     active
                       ? "bg-blue-500/14 text-blue-700 dark:text-blue-300"
                       : "text-primary hover:bg-wash"
@@ -800,6 +711,11 @@ export function MusicBar() {
                       <span className="h-2.5 w-[1.5px] animate-pulse rounded-full bg-blue-500 [animation-delay:150ms] dark:bg-blue-300" />
                       <span className="h-1 w-[1.5px] animate-pulse rounded-full bg-blue-600 [animation-delay:300ms] dark:bg-blue-400" />
                     </span>
+                  ) : t.audioUrl ? (
+                    <Mic
+                      className={`size-3 shrink-0 ${active ? "text-blue-600 dark:text-blue-400" : "text-secondary/60"}`}
+                      aria-hidden
+                    />
                   ) : (
                     <Music2
                       className={`size-3 shrink-0 ${active ? "text-blue-600 dark:text-blue-400" : "text-secondary/50"}`}
@@ -813,7 +729,7 @@ export function MusicBar() {
 
           <div className="my-1 border-t border-border/60" />
 
-          <div className="flex items-center gap-2 px-2.5 py-1.5">
+          <div className="flex items-center gap-2 px-2 py-1">
             <button
               type="button"
               onClick={() => setMuted((m) => !m)}
