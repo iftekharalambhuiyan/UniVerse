@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import { Download, Eye, FileText, Printer, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download, Eye, FileText, Printer } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -85,8 +86,8 @@ export function WordToPdfTool() {
     };
   }, [preview?.url]);
 
-  const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFile = async (selected: File[]) => {
+    const file = selected[0];
     if (!file) return;
     setBusy(true);
     setUnicodeWarning(false);
@@ -121,7 +122,6 @@ export function WordToPdfTool() {
       });
     } finally {
       setBusy(false);
-      e.target.value = "";
     }
   };
 
@@ -267,21 +267,13 @@ export function WordToPdfTool() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-5 text-center transition-colors hover:border-accent">
-            <Upload className="size-5 text-accent" aria-hidden />
-            <span className="text-[14px] font-medium text-primary">
-              {sourceName ? `Loaded: ${sourceName} (click to replace)` : "Upload .docx, .txt, or .md file"}
-            </span>
-            <span className="text-[12px] text-secondary">
-              Parsed locally in your browser — nothing leaves your device.
-            </span>
-            <input
-              type="file"
-              accept=".docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
-              onChange={handleFile}
-              className="sr-only"
-            />
-          </label>
+          <ToolDropzone
+            compact
+            accept=".docx,.txt,.md,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
+            title={sourceName ? `Loaded: ${sourceName}` : "Drag & drop .docx, .txt, or .md file"}
+            subtitle="Parsed locally in your browser — nothing leaves your device."
+            onFiles={(selected) => void handleFile(selected)}
+          />
 
           <TextInput
             label="Document title"

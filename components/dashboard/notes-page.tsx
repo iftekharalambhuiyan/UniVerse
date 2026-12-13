@@ -3,7 +3,7 @@
 // My Notes: you make a workspace first, then folders, typed notes and PDFs inside it, and can share any of them with people
 // you are connected to (they show up under Shared Notes). Everything is stored on the server.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ChevronRight, Download, FilePlus2, FolderPlus, GripVertical, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
+import { ChevronRight, Download, FilePlus2, FolderPlus, GripVertical, ImagePlus, Pencil, Plus, Share2, Trash2, Upload } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
@@ -14,7 +14,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { Empty, FeaturePage, PageLoader, PostDialog, errorOf } from "@/components/dashboard/feature-ui";
-import { ItemRow, NoteReader, openPdf, type Item } from "@/components/dashboard/notes-ui";
+import { ItemRow, NoteReader, noteFileUrl, openPdf, type Item } from "@/components/dashboard/notes-ui";
 import {
   downloadNoteAsMd,
   downloadNoteNode,
@@ -79,6 +79,7 @@ export function NotesPage() {
   const [renaming, setRenaming] = useState<Item | null>(null);
   const [note, setNote] = useState<{ id?: string; name: string; body: string } | null>(null);
   const [viewing, setViewing] = useState<{ id: string; name: string; body: string } | null>(null);
+  const [viewingImage, setViewingImage] = useState<{ name: string; url: string } | null>(null);
   const [sharing, setSharing] = useState<Item | null>(null);
   const [ask, setAsk] = useState<{ text: string; yes: () => void } | null>(null);
   const [dragWsId, setDragWsId] = useState<string | null>(null);
@@ -86,6 +87,7 @@ export function NotesPage() {
   const [dragItemId, setDragItemId] = useState<string | null>(null);
   const [dropFolderId, setDropFolderId] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const photoFile = useRef<HTMLInputElement>(null);
   const folder = path.at(-1)?.id ?? null;
   const fail = (e: unknown) => showToast({ body: (e as Error).message });
   const reload = () => setTick((t) => t + 1);
@@ -211,6 +213,14 @@ export function NotesPage() {
     } else if (it.kind === "pdf") {
       if (isDemo) showToast({ body: `${it.name} saved locally in demo mode.` });
       else openPdf(it.id);
+    } else if (it.kind === "image") {
+      if (isDemo) {
+        const found = readDemoNotes().nodes.find((n) => n.id === it.id);
+        if (found?.fileData) setViewingImage({ name: it.name, url: found.fileData });
+        else showToast({ body: `${it.name} preview unavailable.` });
+      } else {
+        setViewingImage({ name: it.name, url: noteFileUrl(it.id) });
+      }
     } else {
       loadNote(it).then(setViewing, fail);
     }
@@ -226,9 +236,12 @@ export function NotesPage() {
       fail(e);
     }
   };
-  const upload = (f?: File) => {
+  const upload = (f?: File, kind: "pdf" | "image" = "pdf") => {
     if (!f) return;
-    if (f.size > 10 * 1048576) return showToast({ body: "That PDF is too big (max 10 MB)." });
+    const isImg = kind === "image";
+    if (f.size > 10 * 1048576) {
+      return showToast({ body: `That ${isImg ? "photo" : "PDF"} is too big (max 10 MB).` });
+    }
     if (isDemo && wsId) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -237,7 +250,7 @@ export function NotesPage() {
           id: `dn-${Date.now()}`,
           wsId,
           parent: folder,
-          kind: "pdf",
+          kind,
           name: f.name,
           size: f.size,
           updated: new Date().toISOString(),
@@ -246,18 +259,23 @@ export function NotesPage() {
           sharedWith: [],
         };
         writeDemoNotes({ ...store, nodes: [node, ...store.nodes] });
-        showToast({ body: "PDF added." });
+        showToast({ body: isImg ? "Photo added." : "PDF added." });
         reload();
       };
       reader.readAsDataURL(f);
       if (file.current) file.current.value = "";
+      if (photoFile.current) photoFile.current.value = "";
       return;
     }
     const form = new FormData();
     form.append("file", f);
     if (folder) form.append("parent", folder);
-    apiUpload(`/notes/${wsId}`, form).then(() => (showToast({ body: "PDF uploaded." }), reload()), fail);
+    apiUpload(`/notes/${wsId}`, form).then(
+      () => (showToast({ body: isImg ? "Photo uploaded." : "PDF uploaded." }), reload()),
+      fail,
+    );
     if (file.current) file.current.value = "";
+    if (photoFile.current) photoFile.current.value = "";
   };
 
   // No workspace yet: make one first
@@ -473,17 +491,19 @@ export function NotesPage() {
                 </span>
               ))}
             </nav>
-            <HStack gap={2}>
+            <HStack gap={2} wrap="wrap">
               <Button label="New folder" size="sm" variant="secondary" icon={<FolderPlus className="size-4" />} onClick={() => setNaming("folder")} />
               <Button label="New note" size="sm" variant="secondary" icon={<FilePlus2 className="size-4" />} onClick={() => setNote({ name: "", body: "" })} />
+              <Button label="Add photo" size="sm" variant="secondary" icon={<ImagePlus className="size-4" />} onClick={() => photoFile.current?.click()} />
               <Button label="Upload PDF" size="sm" variant="primary" icon={<Upload className="size-4" />} onClick={() => file.current?.click()} />
-              <input ref={file} type="file" accept="application/pdf" className="hidden" aria-label="Upload a PDF" onChange={(e) => upload(e.target.files?.[0])} />
+              <input ref={photoFile} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" aria-label="Upload a photo" onChange={(e) => upload(e.target.files?.[0], "image")} />
+              <input ref={file} type="file" accept="application/pdf" className="hidden" aria-label="Upload a PDF" onChange={(e) => upload(e.target.files?.[0], "pdf")} />
             </HStack>
           </HStack>
           {items === null ? (
             <PageLoader variant="rows" label="Loading folder…" count={4} />
           ) : items.length === 0 ? (
-            <Empty title="Nothing here yet" body="Create a folder, write a note or upload a PDF." />
+            <Empty title="Nothing here yet" body="Create a folder, write a note, add a photo, or upload a PDF." />
           ) : (() => {
             const folders = items.filter((it) => it.kind === "folder");
             const files = items.filter((it) => it.kind !== "folder");
@@ -499,7 +519,7 @@ export function NotesPage() {
                   className="!text-blue-600 dark:!text-blue-400 hover:!bg-blue-500/10 [&_*]:!text-blue-600 dark:[&_*]:!text-blue-400"
                 />
                 <Button
-                  label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : "Markdown"}`}
+                  label={`Download ${it.name} as ${it.kind === "folder" ? "ZIP" : it.kind === "pdf" ? "PDF" : it.kind === "image" ? "photo" : "Markdown"}`}
                   isIconOnly
                   size="sm"
                   variant="ghost"
@@ -621,8 +641,8 @@ export function NotesPage() {
       {renaming && (
         <NameDialog
           key={renaming.id}
-          title={renaming.kind === "folder" ? "Rename folder" : "Rename PDF"}
-          placeholder={renaming.kind === "folder" ? "Folder name" : "PDF name"}
+          title={renaming.kind === "folder" ? "Rename folder" : renaming.kind === "image" ? "Rename photo" : "Rename PDF"}
+          placeholder={renaming.kind === "folder" ? "Folder name" : renaming.kind === "image" ? "Photo name" : "PDF name"}
           initialValue={renaming.name}
           submitLabel="Save"
           onClose={() => setRenaming(null)}
@@ -708,6 +728,24 @@ export function NotesPage() {
         />
       )}
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} onSaved={reload} />}
+      {viewingImage && (
+        <Dialog isOpen onOpenChange={(o) => !o && setViewingImage(null)} width={720}>
+          <DialogHeader title={viewingImage.name} onOpenChange={() => setViewingImage(null)} />
+          <VStack gap={4}>
+            <div className="flex max-h-[calc(70vh/var(--ui-zoom,1))] items-center justify-center overflow-hidden rounded-2xl border border-border bg-black/5 p-2 dark:bg-white/5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- user uploaded note photo */}
+              <img
+                src={viewingImage.url}
+                alt={viewingImage.name}
+                className="max-h-[calc(66vh/var(--ui-zoom,1))] max-w-full rounded-xl object-contain"
+              />
+            </div>
+            <HStack gap={2} hAlign="end">
+              <Button label="Close" variant="secondary" onClick={() => setViewingImage(null)} />
+            </HStack>
+          </VStack>
+        </Dialog>
+      )}
       {ask && (
         <Dialog isOpen onOpenChange={(o) => !o && setAsk(null)} width={420}>
           <DialogHeader title="Are you sure?" onOpenChange={() => setAsk(null)} />

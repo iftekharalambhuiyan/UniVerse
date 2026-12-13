@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import { Download, Image as ImageIcon, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download, Image as ImageIcon } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -102,8 +103,8 @@ export function ImageResizerTool() {
     };
   }, [sourceFile, width, height, format, quality]);
 
-  const handleUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleUpload = (selected: File[]) => {
+    const file = selected[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     const img = new window.Image();
@@ -124,7 +125,6 @@ export function ImageResizerTool() {
       showToast({ body: "Could not decode that image file." });
     };
     img.src = url;
-    e.target.value = "";
   };
 
   const applyWidth = (v: string) => {
@@ -173,21 +173,12 @@ export function ImageResizerTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
-            <Upload className="size-6 text-accent" aria-hidden />
-            <span className="text-[15px] font-medium text-primary">
-              {sourceFile ? `Loaded: ${sourceFile.name} (click to change)` : "Upload PNG, JPEG, or WEBP image"}
-            </span>
-            <span className="text-[13px] text-secondary">
-              Resized locally on HTML canvas with instant preview.
-            </span>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/avif"
-              onChange={handleUpload}
-              className="sr-only"
-            />
-          </label>
+          <ToolDropzone
+            accept="image/png,image/jpeg,image/webp,image/avif"
+            title={sourceFile ? `Loaded: ${sourceFile.name}` : "Drag & drop PNG, JPEG, or WEBP image"}
+            subtitle="Resized locally on HTML canvas with instant preview."
+            onFiles={handleUpload}
+          />
 
           {output && (
             <div className="flex flex-col items-center gap-3 rounded-xl border border-border/80 tool-glass p-4">

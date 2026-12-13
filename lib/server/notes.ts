@@ -6,7 +6,7 @@ export const connected = (a: string, b: string) =>
   `EXISTS (SELECT 1 FROM connections c WHERE c.status='accepted' AND ((c.requester_id=${a} AND c.addressee_id=${b}) OR (c.addressee_id=${a} AND c.requester_id=${b})))`;
 
 export type Node = {
-  id: string; kind: "folder" | "note" | "pdf"; name: string; body: string; mime: string | null;
+  id: string; kind: "folder" | "note" | "pdf" | "image"; name: string; body: string; mime: string | null;
   workspace_id: string; owner_id: string; mine: boolean;
 };
 

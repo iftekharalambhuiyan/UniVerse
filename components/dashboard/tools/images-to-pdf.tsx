@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ArrowDown, ArrowUp, Download, Images, Trash2, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Download, Images, Trash2 } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -68,8 +69,7 @@ export function ImagesToPdfTool() {
     };
   }, []);
 
-  const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files ?? []);
+  const handleUpload = async (selected: File[]) => {
     if (!selected.length) return;
     setBusy(true);
     try {
@@ -97,8 +97,7 @@ export function ImagesToPdfTool() {
       showToast({ body: err instanceof Error ? err.message : "Could not load selected images." });
     } finally {
       setBusy(false);
-      e.target.value = "";
-    }
+      }
   };
 
   const move = (idx: number, dir: -1 | 1) => {
@@ -157,23 +156,15 @@ export function ImagesToPdfTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
-            <Upload className="size-6 text-accent" aria-hidden />
-            <span className="text-[15px] font-medium text-primary">
-              {busy ? "Processing images…" : "Select PNG, JPEG, or WEBP images"}
-            </span>
-            <span className="text-[13px] text-secondary">
-              Combine handwritten assignment photos or IDs into one clean PDF.
-            </span>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/avif"
-              multiple
-              onChange={handleUpload}
-              disabled={busy}
-              className="sr-only"
-            />
-          </label>
+          <ToolDropzone
+            accept="image/png,image/jpeg,image/webp,image/avif"
+            multiple
+            disabled={busy}
+            busyLabel={busy ? "Processing images…" : undefined}
+            title="Drag & drop PNG, JPEG, or WEBP images"
+            subtitle="Combine handwritten assignment photos or IDs into one clean PDF."
+            onFiles={(selected) => void handleUpload(selected)}
+          />
 
           {items.length > 0 && (
             <VStack gap={2}>

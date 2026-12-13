@@ -336,16 +336,16 @@ export async function seedAllData(pool: Pool) {
       : [];
 
     const TEXTS = [
-      "Just finished my Data Structures lab. Linked lists finally make sense!",
-      "Anyone up for a Linear Algebra study group this weekend? Library, 4 pm Saturday.",
-      "The canteen khichuri today was unreal. 10/10.",
-      "Reminder: course registration closes soon. Don't leave it to the last day!",
-      "Looking for a teammate for next month's hackathon. Frontend or backend, both welcome.",
-      "Rain again, and the rickshaw fare just doubled. Dhaka never changes.",
-      "Shared my Physics notes with the batch group. Hope they help!",
-      "The BRAC alumni talk on Friday was really useful. Taking notes on interview tips.",
-      "Who has a spare scientific calculator for tomorrow's test?",
-      "Cricket match on the field after class. Everyone's invited.",
+      "Golden hour at the central field never gets old. Best place on campus to clear your head after classes.",
+      "Exam week mood: 4 cups of cha deep, 12 slides left to revise, and somehow still hopeful about tomorrow.",
+      "The khichuri and beef tehari stall near Bakshibazar after an evening lab is genuinely 10/10.",
+      "Found the quietest corner on the 3rd floor of the library today. Might actually survive finals here.",
+      "Hot take: TSC malai cha and fuska right outside the gate beats every expensive cafe in town.",
+      "Leaving the exam hall feeling relieved even before checking any answers — that post-exam breeze hits different.",
+      "Sunset from the rooftop courtyard today looked straight out of a painting. Love this campus.",
+      "Anyone else emotionally attached to the canteen samosa + singara combo during morning classes?",
+      "Midterms are testing my memory, my patience, and my sleep schedule all in the same week.",
+      "Evening walk past Curzon Hall and the banyan tree area is always the best part of the day.",
     ];
     const AUTHORS = ["rafi_h", "sadia.islam", "nafisa.r", "mahin_c", "arif.h", "maliha.c"];
     for (let i = 0; i < 36; i++) {
@@ -383,9 +383,9 @@ export async function seedAllData(pool: Pool) {
     const df3 = seedUuid("feed:df3");
     await pool.query(
       `INSERT INTO posts (id, author_id, body, created_at) VALUES
-       ($1, $4, 'Finished cleaning the household survey dataset in Stata. Looking for a teammate comfortable with Python or R for the visualization sprint.', now() - interval '22 hours'),
-       ($2, $5, 'Anyone heading from Mirpur 10 towards campus around 8:10 tomorrow? We have 2 seats left in our commute group.', now() - interval '3 hours'),
-       ($3, $6, 'Uploaded our CSE 205 AVL tree & heapify notes to Shared Notes. Good luck to everyone prepping for Thursday''s class test!', now() - interval '35 minutes')
+       ($1, $4, 'Unpopular opinion or pure truth? The evening khichuri & beef tehari near Bakshibazar and TSC malai cha after a long lab day easily beats every fancy cafe in Dhaka. Drop your go-to campus food spot below!', now() - interval '18 hours'),
+       ($2, $5, 'Midterm week has me staring at the syllabus at 2 am wondering how 6 chapters got compressed into 3 days. Deep breath — we survived the last semester and we''ll survive this one too. Good luck everyone!', now() - interval '3 hours'),
+       ($3, $6, 'Golden hour hits completely differently at the BUET central field and auditorium walkway. Took a quick break here between classes and honestly felt my whole week reset.', now() - interval '35 minutes')
        ON CONFLICT DO NOTHING`,
       [df3, df2, df1, ownerOf("Sadia Islam"), ownerOf("Rafi Hasan"), ownerOf("Nafisa Rahman")],
     );
@@ -398,9 +398,10 @@ export async function seedAllData(pool: Pool) {
       );
     }
     const comments: [string, string, string, number][] = [
-      [df1, "rafi_h", "These rotation diagrams saved me, thanks Nafisa!", 20],
-      [df1, "sadia.islam", "Shared with our study group too.", 10],
-      [df2, "mahin_c", "I'm in if there's still a spot!", 120],
+      [df1, "rafi_h", "That breeze near the central field at 5 pm is undefeated!", 20],
+      [df1, "sadia.islam", "Best campus spot to unwind after a 3-hour lab.", 10],
+      [df2, "mahin_c", "Felt this in my soul. One chapter at a time, we got this!", 120],
+      [df3, "nafisa.r", "Bakshibazar bhuna khichuri + TSC cha is literally peak student comfort food.", 720],
     ];
     for (const [postId, u, body, mins] of comments) {
       const uid = userByUsername.get(u);

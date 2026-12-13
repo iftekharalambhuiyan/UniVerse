@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Download, Film, Upload, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Download, Film, X } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -62,8 +63,8 @@ export function VideoToolShell({
     return () => abortRef.current?.abort();
   }, []);
 
-  const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleUpload = async (selected: File[]) => {
+    const file = selected[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     try {
@@ -77,7 +78,6 @@ export function VideoToolShell({
       URL.revokeObjectURL(url);
       showToast({ body: err instanceof Error ? err.message : "Could not read video file." });
     }
-    e.target.value = "";
   };
 
   const run = async () => {
@@ -120,22 +120,13 @@ export function VideoToolShell({
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
-            <Upload className="size-6 text-accent" aria-hidden />
-            <span className="text-[15px] font-medium text-primary">
-              {source ? `Loaded: ${source.name} (click to replace)` : "Upload MP4, WebM, or MOV video"}
-            </span>
-            <span className="text-[13px] text-secondary">
-              Re-encoded in real time locally in your browser — nothing is uploaded.
-            </span>
-            <input
-              type="file"
-              accept="video/*"
-              onChange={handleUpload}
-              disabled={busy}
-              className="sr-only"
-            />
-          </label>
+          <ToolDropzone
+            accept="video/*"
+            disabled={busy}
+            title={source ? `Loaded: ${source.name}` : "Drag & drop MP4, WebM, or MOV video"}
+            subtitle="Re-encoded in real time locally in your browser — nothing is uploaded."
+            onFiles={(selected) => void handleUpload(selected)}
+          />
 
           {source && (
             <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-3">

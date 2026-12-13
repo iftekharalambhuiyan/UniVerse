@@ -5,7 +5,8 @@ import { body, fail, limit, me, route, str } from "@/lib/server/http";
 import { childrenOf, node } from "@/lib/server/notes";
 
 type Ctx = { params: Promise<{ id: string }> };
-const PDF_MAX = 10 * 1024 * 1024;
+const FILE_MAX = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 async function mine(req: NextRequest, id: string) {
   const u = await me(req);
@@ -37,19 +38,29 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   limit(`notes:${u.id}`, 300, 60 * 60_000);
   const isForm = (req.headers.get("content-type") ?? "").startsWith("multipart/");
   let kind = "pdf";
+  let mime: string | null = null;
   let name = "";
   let text = "";
   let parent: unknown = null;
   let file: Buffer | null = null;
   if (isForm) {
     limit(`notes-upload:${u.id}`, 30, 60 * 60_000);
-    if (Number(req.headers.get("content-length") ?? 0) > PDF_MAX + 8192) fail(413, "That PDF is too big (max 10 MB).");
+    if (Number(req.headers.get("content-length") ?? 0) > FILE_MAX + 8192) fail(413, "That file is too big (max 10 MB).");
     const form = await req.formData().catch(() => fail(400, "Send the file as a form upload."));
     const f = form.get("file");
-    if (!(f instanceof File) || f.size === 0) fail(400, "Choose a PDF to upload.");
-    if ((f as File).size > PDF_MAX) fail(413, "That PDF is too big (max 10 MB).");
+    if (!(f instanceof File) || f.size === 0) fail(400, "Choose a PDF or photo to upload.");
+    if ((f as File).size > FILE_MAX) fail(413, "That file is too big (max 10 MB).");
     file = Buffer.from(await (f as File).arrayBuffer());
-    if (sniff(file) !== "application/pdf") fail(415, "Upload a PDF file.");
+    const detected = sniff(file);
+    if (detected === "application/pdf") {
+      kind = "pdf";
+      mime = "application/pdf";
+    } else if (detected && ALLOWED_IMAGE_MIMES.has(detected)) {
+      kind = "image";
+      mime = detected;
+    } else {
+      fail(415, "Upload a PDF or PNG, JPEG, or WebP photo.");
+    }
     name = baseName((f as File).name);
     parent = form.get("parent") || null;
   } else {
@@ -66,7 +77,7 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   const [row] = await q(
     `INSERT INTO note_nodes (workspace_id, parent_id, kind, name, body, mime, data, size) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
      RETURNING id, kind, name, size, updated_at AS updated, 0 AS shares`,
-    [id, parent, kind, name, text, file ? "application/pdf" : null, file, file?.length ?? null],
+    [id, parent, kind, name, text, mime, file, file?.length ?? null],
   );
   return row;
 });

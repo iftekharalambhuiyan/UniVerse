@@ -3,7 +3,7 @@
 // Settings, following the Astryx settings template: one scrolling page, each section a title and
 // explanation beside its controls. Profile saves on demand; preferences apply as soon as they change.
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
-import { BadgeCheck, MessageCircle, Star, UserMinus } from "lucide-react";
+import { BadgeCheck, Laptop, MessageCircle, Smartphone, Star, UserMinus } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -442,6 +442,54 @@ export function SettingsPage() {
     pullSettings();
   }, []);
 
+  const [sessionInfo, setSessionInfo] = useState<{
+    device: string;
+    ip: string;
+    mobile?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (active !== "security") return;
+    if (isDemo) {
+      const ua = navigator.userAgent || "";
+      const browser = /Edg\//i.test(ua)
+        ? "Edge"
+        : /Chrome\//i.test(ua)
+          ? "Chrome"
+          : /Firefox\//i.test(ua)
+            ? "Firefox"
+            : /Safari\//i.test(ua)
+              ? "Safari"
+              : "Browser";
+      const os = /Windows NT/i.test(ua)
+        ? "Windows"
+        : /Mac OS X/i.test(ua) && !/iPhone|iPad/i.test(ua)
+          ? "macOS"
+          : /iPhone|iPad/i.test(ua)
+            ? "iOS"
+            : /Android/i.test(ua)
+              ? "Android"
+              : /Linux/i.test(ua)
+                ? "Linux"
+                : "Desktop";
+      const t = window.setTimeout(() => {
+        setSessionInfo({
+          device: `${browser} on ${os}`,
+          ip: "127.0.0.1 (demo)",
+          mobile: /Mobi|Android|iPhone|iPad/i.test(ua),
+        });
+      }, 0);
+      return () => window.clearTimeout(t);
+    }
+    let live = true;
+    api<{ device: string; ip: string; mobile?: boolean }>("/me/session")
+      .then((s) => live && setSessionInfo(s))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [active]);
+
   const toggle = (label: string, description: string, value: boolean, onChange: (v: boolean) => void) => (
     <Switch label={label} description={description} value={value} onChange={onChange} labelPosition="start" labelSpacing="spread" />
   );
@@ -487,6 +535,25 @@ export function SettingsPage() {
                 </SettingRow>
                 <SettingRow label="Verification" description="Verified when you entered the code we emailed you.">
                   <Badge variant="success" label="Verified student" icon={<BadgeCheck className="size-3.5" />} />
+                </SettingRow>
+                <SettingRow
+                  label="Current session"
+                  description="The device and IP address you are currently signed in from."
+                >
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary">
+                      {sessionInfo?.mobile ? (
+                        <Smartphone className="size-4 text-accent" aria-hidden />
+                      ) : (
+                        <Laptop className="size-4 text-accent" aria-hidden />
+                      )}
+                      {sessionInfo?.device ?? "Detecting device…"}
+                    </span>
+                    <Badge
+                      label={`IP: ${sessionInfo?.ip ?? "—"}`}
+                      variant="blue"
+                    />
+                  </div>
                 </SettingRow>
                 <SettingRow label="Sign out everywhere" description="Ends every session, including this one. Changing your password does this to other devices too.">
                   <Button

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from "react";
-import { Download, Eraser, Loader2, Sparkles, Upload } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Download, Eraser, Loader2, Sparkles } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Button } from "@astryxdesign/core/Button";
@@ -74,8 +75,8 @@ export function BackgroundRemoverTool() {
     }
   };
 
-  const handleUpload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleUpload = (selected: File[]) => {
+    const file = selected[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     const img = new window.Image();
@@ -105,7 +106,6 @@ export function BackgroundRemoverTool() {
       showToast({ body: "Could not read that image." });
     };
     img.src = url;
-    e.target.value = "";
   };
 
   // Solid-color mode updates preview live
@@ -238,23 +238,16 @@ export function BackgroundRemoverTool() {
             <SegmentedControlItem value="color" label="Solid Color" />
           </SegmentedControl>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border p-6 text-center transition-colors hover:border-accent">
-            <Upload className="size-6 text-accent" aria-hidden />
-            <span className="text-[15px] font-medium text-primary">
-              {source ? `Loaded: ${source.name} (click to change)` : "Upload PNG, JPEG, or WEBP image"}
-            </span>
-            <span className="text-[13px] text-secondary">
-              {mode === "ai"
+          <ToolDropzone
+            accept="image/png,image/jpeg,image/webp"
+            title={source ? `Loaded: ${source.name}` : "Drag & drop PNG, JPEG, or WEBP image"}
+            subtitle={
+              mode === "ai"
                 ? "Runs privately in your browser and keeps only the main subject on a transparent background."
-                : "Click anywhere on the preview below to pick the solid background color to remove."}
-            </span>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              onChange={handleUpload}
-              className="sr-only"
-            />
-          </label>
+                : "Click anywhere on the preview below to pick the solid background color to remove."
+            }
+            onFiles={handleUpload}
+          />
 
           {source && (
             <div className="grid gap-3 sm:grid-cols-2">

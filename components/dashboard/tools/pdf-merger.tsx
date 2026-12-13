@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import { ArrowDown, ArrowUp, Download, Eye, Files, Trash2, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, Download, Eye, Files, Trash2 } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -42,8 +43,7 @@ export function PdfMergerTool() {
     };
   }, [preview?.url]);
 
-  const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const selected = Array.from(e.target.files ?? []);
+  const handleUpload = async (selected: File[]) => {
     if (!selected.length) return;
     setBusy(true);
     try {
@@ -68,7 +68,6 @@ export function PdfMergerTool() {
       });
     } finally {
       setBusy(false);
-      e.target.value = "";
     }
   };
 
@@ -134,23 +133,15 @@ export function PdfMergerTool() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
-            <Upload className="size-6 text-accent" aria-hidden />
-            <span className="text-[15px] font-medium text-primary">
-              {busy ? "Loading PDFs…" : "Select two or more PDF files"}
-            </span>
-            <span className="text-[13px] text-secondary">
-              Reorder files below before merging — everything runs locally.
-            </span>
-            <input
-              type="file"
-              accept=".pdf,application/pdf"
-              multiple
-              onChange={handleUpload}
-              disabled={busy}
-              className="sr-only"
-            />
-          </label>
+          <ToolDropzone
+            accept=".pdf,application/pdf"
+            multiple
+            disabled={busy}
+            busyLabel={busy ? "Loading PDFs…" : undefined}
+            title="Drag & drop two or more PDF files"
+            subtitle="Reorder files below before merging — everything runs locally."
+            onFiles={(selected) => void handleUpload(selected)}
+          />
 
           {files.length > 0 && (
             <VStack gap={2}>

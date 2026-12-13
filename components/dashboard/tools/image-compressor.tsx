@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import { Download, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -69,8 +70,8 @@ export function ImageCompressorTool() {
     return () => { cancelled = true; };
   }, [source, targetKb]);
 
-  const upload = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const upload = (selected: File[]) => {
+    const file = selected[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     const img = new window.Image();
@@ -83,7 +84,6 @@ export function ImageCompressorTool() {
       showToast({ body: "Could not decode that image file." });
     };
     img.src = url;
-    e.target.value = "";
   };
 
   const download = () => {
@@ -98,16 +98,12 @@ export function ImageCompressorTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
-            <Upload className="size-6 text-accent" aria-hidden />
-            <span className="text-[15px] font-medium text-primary">
-              {source ? `Loaded: ${source.name} (click to replace)` : "Upload a PNG, JPEG, WEBP, or AVIF image"}
-            </span>
-            <span className="text-[13px] text-secondary">
-              Shrinks the photo to your size limit in the browser. Nothing is uploaded.
-            </span>
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" onChange={upload} className="sr-only" />
-          </label>
+          <ToolDropzone
+            accept="image/png,image/jpeg,image/webp,image/avif"
+            title={source ? `Loaded: ${source.name}` : "Drag & drop a PNG, JPEG, WEBP, or AVIF image"}
+            subtitle="Shrinks the photo to your size limit in the browser. Nothing is uploaded."
+            onFiles={upload}
+          />
           {out && (
             <div className="flex flex-col items-center gap-2 rounded-xl border border-border/80 tool-glass p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}

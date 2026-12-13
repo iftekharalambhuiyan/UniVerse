@@ -2,19 +2,21 @@
 
 // Pieces My Notes and Shared Notes have in common: the row for a folder, note or PDF, and reading a note.
 import type { ReactNode } from "react";
-import { Download, File, FileText, Folder } from "lucide-react";
+import { Download, File, FileText, Folder, Image as ImageIcon } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 
-export type Item = { id: string; kind: "folder" | "note" | "pdf"; name: string; size: number | null; updated: string; shares: number };
+export type Item = { id: string; kind: "folder" | "note" | "pdf" | "image"; name: string; size: number | null; updated: string; shares: number };
 
-const ICON = { folder: Folder, note: FileText, pdf: File };
+const ICON = { folder: Folder, note: FileText, pdf: File, image: ImageIcon };
 const size = (n: number) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 const day = (d: string) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
+export const noteFileUrl = (id: string) => `${process.env.NEXT_PUBLIC_API_URL}/notes/nodes/${id}/file`;
+
 /** PDFs open in a new tab; the browser's own viewer shows them */
-export const openPdf = (id: string) => window.open(`${process.env.NEXT_PUBLIC_API_URL}/notes/nodes/${id}/file`, "_blank", "noopener");
+export const openPdf = (id: string) => window.open(noteFileUrl(id), "_blank", "noopener");
 
 /** One folder, note or PDF as a row: click the name to open it; `actions` go on the right */
 export function ItemRow({ item, onOpen, note, actions }: { item: Item; onOpen: () => void; note?: ReactNode; actions?: ReactNode }) {
@@ -25,7 +27,7 @@ export function ItemRow({ item, onOpen, note, actions }: { item: Item; onOpen: (
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-accent">
         <span className="truncate text-[15px] font-medium text-primary">{item.name}</span>
         <span className="truncate text-[12px] text-secondary">
-          {item.kind === "folder" ? "Folder" : item.kind === "pdf" ? `PDF · ${size(item.size ?? 0)}` : "Note"} · {day(item.updated)}
+          {item.kind === "folder" ? "Folder" : item.kind === "pdf" ? `PDF · ${size(item.size ?? 0)}` : item.kind === "image" ? `Photo · ${size(item.size ?? 0)}` : "Note"} · {day(item.updated)}
           {item.shares > 0 ? ` · Shared with ${item.shares}` : ""}
         </span>
       </button>

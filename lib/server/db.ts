@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS note_nodes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id uuid NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
   parent_id uuid REFERENCES note_nodes(id) ON DELETE CASCADE,
-  kind text NOT NULL CHECK (kind IN ('folder','note','pdf')),
+  kind text NOT NULL CHECK (kind IN ('folder','note','pdf','image')),
   name text NOT NULL CHECK (length(name) BETWEEN 1 AND 120),
   body text NOT NULL DEFAULT '' CHECK (length(body) <= 50000),
   mime text,
@@ -297,7 +297,23 @@ async function ensureReady(db: DbRunner) {
            AND to_regclass('public.chat_group_messages') IS NOT NULL) AS "hasAllTables"`,
     );
     hasBaseData = Boolean(rows[0]?.hasBase);
-    if (rows[0]?.hasBase && rows[0]?.hasAllTables) return;
+    if (rows[0]?.hasBase && rows[0]?.hasAllTables) {
+      // Idempotently widen note_nodes.kind constraint on existing DBs to allow photos
+      await db.query(
+        `DO $$ BEGIN
+           IF EXISTS (
+             SELECT 1 FROM pg_constraint
+             WHERE conname = 'note_nodes_kind_check'
+               AND pg_get_constraintdef(oid) NOT LIKE '%image%'
+           ) THEN
+             ALTER TABLE note_nodes DROP CONSTRAINT note_nodes_kind_check;
+             ALTER TABLE note_nodes ADD CONSTRAINT note_nodes_kind_check
+               CHECK (kind IN ('folder','note','pdf','image'));
+           END IF;
+         END $$;`,
+      );
+      return;
+    }
   } catch {
     // Tables missing on a blank database — initialize schema below.
   }

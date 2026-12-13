@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
-import { Download, Scissors, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Download, Scissors } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -35,8 +36,8 @@ export function AudioTrimmerTool() {
     };
   }, [trimmed]);
 
-  const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleUpload = async (selected: File[]) => {
+    const file = selected[0];
     if (!file) return;
     setBusy(true);
     try {
@@ -53,8 +54,7 @@ export function AudioTrimmerTool() {
       showToast({ body: "Could not decode that audio file." });
     } finally {
       setBusy(false);
-      e.target.value = "";
-    }
+      }
   };
 
   const trimAudio = () => {
@@ -79,22 +79,14 @@ export function AudioTrimmerTool() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
       <Card padding={5} width="100%">
         <VStack gap={4}>
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-6 text-center transition-colors hover:border-accent">
-            <Upload className="size-6 text-accent" aria-hidden />
-            <span className="text-[15px] font-medium text-primary">
-              {busy ? "Decoding audio…" : source ? `Loaded: ${source.name} (click to replace)` : "Upload MP3, WAV, M4A, or WebM audio"}
-            </span>
-            <span className="text-[13px] text-secondary">
-              Trim lectures, voice notes, or clips locally as lossless WAV.
-            </span>
-            <input
-              type="file"
-              accept="audio/*"
-              onChange={handleUpload}
-              disabled={busy}
-              className="sr-only"
-            />
-          </label>
+          <ToolDropzone
+            accept="audio/*"
+            disabled={busy}
+            busyLabel={busy ? "Decoding audio…" : undefined}
+            title={source ? `Loaded: ${source.name}` : "Drag & drop MP3, WAV, M4A, or WebM audio"}
+            subtitle="Trim lectures, voice notes, or clips locally as lossless WAV."
+            onFiles={(selected) => void handleUpload(selected)}
+          />
 
           {source && (
             <div className="flex flex-col gap-2 rounded-xl border border-border/80 tool-glass p-4">

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { Download, Eye, FileArchive, Scissors, Upload } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Download, Eye, FileArchive, Scissors } from "lucide-react";
+import { ToolDropzone } from "@/components/dashboard/tools/tool-dropzone";
 import { Card } from "@astryxdesign/core/Card";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -71,8 +72,8 @@ export function PdfSplitterTool() {
     };
   }, [preview?.url]);
 
-  const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleUpload = async (selected: File[]) => {
+    const file = selected[0];
     if (!file) return;
     setBusy(true);
     try {
@@ -97,7 +98,6 @@ export function PdfSplitterTool() {
       });
     } finally {
       setBusy(false);
-      e.target.value = "";
     }
   };
 
@@ -241,24 +241,18 @@ export function PdfSplitterTool() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] lg:items-start">
         <Card padding={5} width="100%">
           <VStack gap={4}>
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border tool-glass p-7 text-center transition-colors hover:border-accent">
-              <Upload className="size-6 text-accent" aria-hidden />
-              <span className="text-[15px] font-medium text-primary">
-                {busy ? "Loading PDF…" : pdf ? `Loaded: ${pdf.fileName} (click to replace)` : "Choose a PDF file to split"}
-              </span>
-              <span className="text-[13px] text-secondary">
-                {pdf
-                  ? `${pdf.pageCount} ${pdf.pageCount === 1 ? "page" : "pages"} · ${formatBytes(pdf.size)}`
-                  : "Runs completely locally in your browser — nothing leaves your device."}
-              </span>
-              <input
-                type="file"
-                accept=".pdf,application/pdf"
-                onChange={handleUpload}
-                disabled={busy}
-                className="sr-only"
-              />
-            </label>
+            <ToolDropzone
+              accept=".pdf,application/pdf"
+              disabled={busy}
+              busyLabel={busy ? "Loading PDF…" : undefined}
+              title={pdf ? `Loaded: ${pdf.fileName}` : "Drag & drop a PDF file to split"}
+              subtitle={
+                pdf
+                  ? `${pdf.pageCount} ${pdf.pageCount === 1 ? "page" : "pages"} · ${formatBytes(pdf.size)} — drop or browse to replace.`
+                  : "Runs completely locally in your browser — nothing leaves your device."
+              }
+              onFiles={(selected) => void handleUpload(selected)}
+            />
 
             {pdf && (
               <VStack gap={3}>

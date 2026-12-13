@@ -3,7 +3,7 @@
 // The profile section of Settings when the API is connected: photo, basics, about, skills, links and CV.
 // Photo and CV upload as soon as they are chosen; everything else saves with "Save profile".
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { ExternalLink, Eye, EyeOff, FileText, Upload, X } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, FileText, Plus, Upload, X, type LucideIcon } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -25,6 +25,7 @@ import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { profileSteps, type Extra, type Me } from "@/components/dashboard/use-me";
 import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "@/lib/profile-options";
+import { interestIcon, skillIcon } from "@/components/dashboard/profile-icons";
 
 const DEMO_EXTRA_KEY = "universe:demo-profile-extra";
 type DemoExtra = Extra & { demoAvatar?: string };
@@ -54,7 +55,23 @@ function Group({ title, description, children }: { title: string; description?: 
 }
 
 /** Type a word, press Enter or Add; click a word to take it off */
-function Words({ label, hint, value, onChange, max, suggestions }: { label: string; hint: string; value: string[]; onChange: (v: string[]) => void; max: number; suggestions: string[] }) {
+function Words({
+  label,
+  hint,
+  value,
+  onChange,
+  max,
+  suggestions,
+  iconFor,
+}: {
+  label: string;
+  hint: string;
+  value: string[];
+  onChange: (v: string[]) => void;
+  max: number;
+  suggestions: string[];
+  iconFor?: (word: string) => LucideIcon;
+}) {
   const [draft, setDraft] = useState("");
   const add = () => {
     const w = suggestions.find((o) => o.toLowerCase() === draft.trim().toLowerCase()) ?? draft.trim();
@@ -79,35 +96,44 @@ function Words({ label, hint, value, onChange, max, suggestions }: { label: stri
             {typed ? "Matching suggestions" : "Suggestions"}
           </Text>
           <ul className="flex flex-wrap gap-2">
-            {picks.map((o) => (
-              <li key={o}>
-                <button
-                  type="button"
-                  onClick={() => onChange([...value, o])}
-                  className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-[13px] text-secondary transition-colors hover:border-accent-bg hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <span aria-hidden>+</span> {o}
-                </button>
-              </li>
-            ))}
+            {picks.map((o) => {
+              const Icon = iconFor?.(o);
+              return (
+                <li key={o}>
+                  <button
+                    type="button"
+                    onClick={() => onChange([...value, o])}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-[13px] text-secondary transition-colors hover:border-accent-bg hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    {Icon && <Icon className="size-3.5 text-accent" aria-hidden />}
+                    <span>{o}</span>
+                    <Plus className="size-3 opacity-60" aria-hidden />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {value.map((w) => (
-            <li key={w}>
-              <button
-                type="button"
-                onClick={() => onChange(value.filter((x) => x !== w))}
-                aria-label={`Remove ${w}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-wash px-3 py-1 text-[13px] text-primary transition-colors hover:bg-border focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                {w}
-                <X className="size-3.5 text-secondary" aria-hidden />
-              </button>
-            </li>
-          ))}
+          {value.map((w) => {
+            const Icon = iconFor?.(w);
+            return (
+              <li key={w}>
+                <button
+                  type="button"
+                  onClick={() => onChange(value.filter((x) => x !== w))}
+                  aria-label={`Remove ${w}`}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] px-3 py-1 text-[13px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_4px_12px_-4px_rgba(29,78,216,0.45)] transition-all hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {Icon && <Icon className="size-3.5 text-white/95" aria-hidden />}
+                  <span>{w}</span>
+                  <X className="size-3.5 text-white/80" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </VStack>
@@ -397,8 +423,8 @@ export function ApiProfileForm() {
       </Group>
 
       <Group title="Skills and interests" description="Teams in Find Peers search by these. Press Enter to add a word.">
-        <Words label="Skills" hint="Up to 20, for example Python, Figma, PCB design." value={p.skills ?? []} onChange={(skills) => setP({ skills })} max={20} suggestions={SKILL_OPTIONS} />
-        <Words label="Interests" hint="Up to 10." value={p.interests ?? []} onChange={(interests) => setP({ interests })} max={10} suggestions={INTEREST_OPTIONS} />
+        <Words label="Skills" hint="Up to 20, for example Python, Figma, PCB design." value={p.skills ?? []} onChange={(skills) => setP({ skills })} max={20} suggestions={SKILL_OPTIONS} iconFor={skillIcon} />
+        <Words label="Interests" hint="Up to 10." value={p.interests ?? []} onChange={(interests) => setP({ interests })} max={10} suggestions={INTEREST_OPTIONS} iconFor={interestIcon} />
         <Words label="Languages" hint="Up to 8, for example Bangla, English." value={p.languages ?? []} onChange={(languages) => setP({ languages })} max={8} suggestions={LANGUAGE_OPTIONS} />
       </Group>
 
