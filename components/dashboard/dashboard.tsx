@@ -315,8 +315,8 @@ export function Dashboard() {
         className="flex min-h-full w-full flex-1 flex-col gap-4 px-4 pt-5 pb-1 sm:px-6 lg:px-5 lg:pt-7 lg:pb-1"
       >
         {/* Greeting */}
-        <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-wrap sm:justify-between sm:gap-4">
-          <div className="contents sm:flex sm:items-center sm:gap-4">
+        <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-nowrap sm:justify-between sm:gap-3">
+          <div className="contents sm:flex sm:min-w-0 sm:items-center sm:gap-4">
             <span className="col-start-1 row-start-1 sm:contents">
               <NextLink
                 href="/settings#profile"
@@ -368,7 +368,7 @@ export function Dashboard() {
           </VStack>
             </div>
           </div>
-          <div className="col-start-2 row-start-1 flex items-center gap-2 justify-self-end sm:gap-3">
+          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2 justify-self-end sm:gap-2.5">
             <MusicBar />
             {/* One quiet chip until the profile is complete; the whole thing opens Settings */}
             {me && todo.length > 0 && (

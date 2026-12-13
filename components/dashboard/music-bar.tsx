@@ -360,11 +360,11 @@ export function MusicBar() {
   };
 
   return (
-    <div ref={wrapRef} className="relative">
+    <div ref={wrapRef} className="relative shrink-0">
       <div
         role="group"
         aria-label="Study music player"
-        className={`glass-pill flex h-9 items-center gap-1 rounded-full border px-1.5 text-[12px] transition-colors sm:h-10 sm:gap-1.5 sm:px-2 ${
+        className={`glass-pill flex h-7 items-center gap-1 rounded-full border px-1 text-[11px] transition-colors ${
           playing
             ? "border-blue-500/40 text-blue-700 dark:text-blue-300"
             : "border-border text-secondary"
@@ -375,13 +375,13 @@ export function MusicBar() {
           onClick={togglePlay}
           aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
           title={playing ? "Pause music" : "Play music"}
-          className={`grid size-6 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:size-7 ${
+          className={`grid size-5 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
             playing
               ? "bg-blue-600 text-white hover:bg-blue-700"
               : "bg-blue-500/12 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400"
           }`}
         >
-          {playing ? <Pause className="size-3.5 fill-current" /> : <Play className="size-3.5 translate-x-[0.5px] fill-current" />}
+          {playing ? <Pause className="size-2.5 fill-current" /> : <Play className="size-2.5 translate-x-[0.5px] fill-current" />}
         </button>
 
         <button
@@ -389,34 +389,24 @@ export function MusicBar() {
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-haspopup="menu"
-          className="hidden items-center gap-1.5 rounded-full px-1.5 py-1 text-left transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent sm:flex"
+          className="hidden items-center gap-1 rounded-full px-1 py-0.5 text-left transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent sm:flex"
         >
           {playing ? (
-            <span aria-hidden className="inline-flex h-3 items-end gap-[2px]">
-              <span className="h-2 w-[2px] animate-pulse rounded-full bg-blue-600 dark:bg-blue-400" />
-              <span className="h-3 w-[2px] animate-pulse rounded-full bg-blue-500 [animation-delay:150ms] dark:bg-blue-300" />
-              <span className="h-1.5 w-[2px] animate-pulse rounded-full bg-blue-600 [animation-delay:300ms] dark:bg-blue-400" />
+            <span aria-hidden className="inline-flex h-2.5 items-end gap-[1.5px]">
+              <span className="h-1.5 w-[1.5px] animate-pulse rounded-full bg-blue-600 dark:bg-blue-400" />
+              <span className="h-2.5 w-[1.5px] animate-pulse rounded-full bg-blue-500 [animation-delay:150ms] dark:bg-blue-300" />
+              <span className="h-1 w-[1.5px] animate-pulse rounded-full bg-blue-600 [animation-delay:300ms] dark:bg-blue-400" />
             </span>
           ) : (
-            <Music2 className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+            <Music2 className="size-3 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
           )}
-          <span className="max-w-[96px] truncate font-medium text-primary">
+          <span className="max-w-[66px] truncate font-medium leading-none text-primary">
             {track.title}
           </span>
           <ChevronDown
-            className={`size-3.5 shrink-0 text-secondary transition-transform ${open ? "rotate-180" : ""}`}
+            className={`size-3 shrink-0 text-secondary transition-transform ${open ? "rotate-180" : ""}`}
             aria-hidden
           />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => skip(1)}
-          aria-label="Next track"
-          title="Next track"
-          className="hidden size-6 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-wash hover:text-primary focus-visible:outline-2 focus-visible:outline-accent md:grid"
-        >
-          <SkipForward className="size-3.5" />
         </button>
 
         <button
@@ -424,10 +414,10 @@ export function MusicBar() {
           onClick={() => setOpen((o) => !o)}
           aria-label="Choose music track"
           aria-expanded={open}
-          className="grid size-6 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-wash hover:text-primary focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
+          className="grid size-5 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-wash hover:text-primary focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
         >
           <ChevronDown
-            className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`size-3 transition-transform ${open ? "rotate-180" : ""}`}
             aria-hidden
           />
         </button>

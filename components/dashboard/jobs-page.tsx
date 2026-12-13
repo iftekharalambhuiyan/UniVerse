@@ -50,6 +50,8 @@ const TYPE_BADGE: Record<JobType, "blue" | "purple" | "green"> = {
   Remote: "green",
 };
 
+const cleanCompany = (name: string) => name.replace(/\s*\(sample\)\s*/gi, " ").trim();
+
 export function JobsPage() {
   const profile = useProfile();
   const showToast = useToast();
@@ -167,14 +169,14 @@ export function JobsPage() {
                     <VStack gap={3}>
                       <HStack hAlign="between" vAlign="start" gap={3}>
                         <HStack gap={3} vAlign="center">
-                          <CompanyLogo name={job.company} size="md" />
+                          <CompanyLogo name={cleanCompany(job.company)} size="md" />
                           <VStack gap={0}>
                             <span className="text-[17px] font-semibold leading-snug text-primary">
                               {job.title}
                             </span>
                             <span className="flex items-center gap-1 text-[13px] text-secondary">
                               <Building2 className="size-3.5" aria-hidden />
-                              {job.company} · {job.posted}
+                              {cleanCompany(job.company)} · {job.posted}
                             </span>
                           </VStack>
                         </HStack>
@@ -306,7 +308,7 @@ export function JobsPage() {
           setApplied((prev) => ({ ...prev, [jobId]: app }));
           if (!isDemo) void apiJobs.respond(jobId, "apply", app);
           showToast({
-            body: `Application sent to ${applyingTo?.company ?? "employer"}.`,
+            body: `Application sent to ${cleanCompany(applyingTo?.company ?? "employer")}.`,
           });
           setApplyingTo(null);
         }}
@@ -483,7 +485,7 @@ function ApplyJobDialog({
       }}
       title={job ? `Apply to ${job.title}` : "Apply"}
       subtitle={
-        job ? `${job.company} · ${job.type} · Applying as ${applicant}` : ""
+        job ? `${cleanCompany(job.company)} · ${job.type} · Applying as ${applicant}` : ""
       }
       submitLabel="Submit application"
       onSubmit={submit}
@@ -535,11 +537,11 @@ function JobDetailsDialog({
     <Dialog isOpen={!!job} onOpenChange={(o) => !o && onClose()} width={600}>
       {job && (
         <>
-          <DialogHeader title={job.title} subtitle={`${job.company} · posted ${job.posted}`} onOpenChange={onClose} />
+          <DialogHeader title={job.title} subtitle={`${cleanCompany(job.company)} · posted ${job.posted}`} onOpenChange={onClose} />
           <div className="slim-scroll max-h-[calc(70vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-3">
           <VStack gap={5}>
             <HStack gap={3} vAlign="center" wrap="wrap">
-              <CompanyLogo name={job.company} size="lg" />
+              <CompanyLogo name={cleanCompany(job.company)} size="lg" />
               <Badge label={job.type} variant={TYPE_BADGE[job.type]} />
               <span className="flex items-center gap-1 text-[13px] text-secondary">
                 <MapPin className="size-3.5" aria-hidden />

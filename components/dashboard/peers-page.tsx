@@ -382,10 +382,10 @@ export function PeersPage() {
 
         {tab === "discover" && (
           <>
-            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px_220px]">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(160px,1.1fr)_repeat(4,minmax(130px,1fr))]">
               <SearchBox
                 label="Search students"
-                placeholder="Search by skill, university, department or name, e.g. React"
+                placeholder="Search skill, uni, dept or name…"
                 value={q}
                 onChange={setQ}
               />
@@ -413,8 +413,6 @@ export function PeersPage() {
                 value={dept}
                 onChange={(v) => setDept(v ?? "all")}
               />
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
               <Selector
                 label="Skill"
                 isLabelHidden
