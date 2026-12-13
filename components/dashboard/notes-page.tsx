@@ -626,6 +626,11 @@ export function NotesPage() {
                             item={it}
                             onOpen={() => open(it)}
                             actions={renderActions(it)}
+                            previewUrl={
+                              isDemo && it.kind === "image"
+                                ? readDemoNotes().nodes.find((n) => n.id === it.id)?.fileData
+                                : undefined
+                            }
                           />
                         </div>
                       ))}
