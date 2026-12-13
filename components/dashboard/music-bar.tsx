@@ -10,6 +10,7 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 
 type TrackId =
@@ -18,21 +19,34 @@ type TrackId =
   | "piano"
   | "focus"
   | "ocean"
-  | "coffeehouse";
+  | "coffeehouse"
+  | "synthwave"
+  | "forest"
+  | "jazz"
+  | "space"
+  | "fireplace"
+  | "strings";
 
 type Track = {
   id: TrackId;
   title: string;
+  genre: string;
   mood: string;
 };
 
 const TRACKS: Track[] = [
-  { id: "lofi", title: "Lo-Fi Study", mood: "Warm electric keys & subtle hiss" },
-  { id: "rain", title: "Midnight Rain", mood: "Soft rainfall ambience" },
-  { id: "piano", title: "Calm Piano", mood: "Gentle arpeggiated notes" },
-  { id: "focus", title: "Deep Focus", mood: "Soothing harmonic pad" },
-  { id: "ocean", title: "Ocean Breeze", mood: "Rolling wave swells" },
-  { id: "coffeehouse", title: "Coffeehouse", mood: "Cozy room hum & warm chords" },
+  { id: "lofi", title: "Lo-Fi Study", genre: "Lo-Fi", mood: "Warm electric keys & subtle hiss" },
+  { id: "jazz", title: "Jazz Lounge", genre: "Jazz", mood: "Mellow late-night extended chords" },
+  { id: "piano", title: "Calm Piano", genre: "Acoustic", mood: "Gentle arpeggiated notes" },
+  { id: "strings", title: "Classical Strings", genre: "Classical", mood: "Slow swelling warm ensemble" },
+  { id: "synthwave", title: "Synthwave Chill", genre: "Electronic", mood: "Dreamy analog pulse & arp" },
+  { id: "space", title: "Ambient Space", genre: "Ambient", mood: "Drifting cosmic shimmer" },
+  { id: "focus", title: "Deep Focus", genre: "Drone", mood: "Soothing harmonic study pad" },
+  { id: "rain", title: "Midnight Rain", genre: "Nature", mood: "Soft rainfall ambience" },
+  { id: "ocean", title: "Ocean Breeze", genre: "Nature", mood: "Rolling wave swells" },
+  { id: "forest", title: "Forest Dawn", genre: "Nature", mood: "Soft breeze & airy chimes" },
+  { id: "fireplace", title: "Fireplace", genre: "Cozy", mood: "Warm crackling hearth embers" },
+  { id: "coffeehouse", title: "Coffeehouse", genre: "Cozy", mood: "Warm room hum & soft chords" },
 ];
 
 type CleanupFn = () => void;
@@ -63,11 +77,12 @@ function playSoftChord(
   duration: number,
   gainPeak: number,
   type: OscillatorType = "triangle",
+  cutoff = 1100,
 ) {
   const now = ctx.currentTime;
   const filter = ctx.createBiquadFilter();
   filter.type = "lowpass";
-  filter.frequency.setValueAtTime(1100, now);
+  filter.frequency.setValueAtTime(cutoff, now);
   filter.connect(dest);
 
   freqs.forEach((f, idx) => {
@@ -94,11 +109,10 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
 
   const trackGain = ctx.createGain();
   trackGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  trackGain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.45);
+  trackGain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 0.4);
   trackGain.connect(master);
 
   if (id === "lofi") {
-    // Mellow Fmaj7 -> Dm7 -> Bbmaj7 -> C7 chord loop + light vinyl warmth
     const chords = [
       [174.61, 220.0, 261.63, 329.63],
       [146.83, 220.0, 261.63, 349.23],
@@ -124,8 +138,102 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
     ng.gain.value = 0.035;
     noise.connect(nf).connect(ng).connect(trackGain);
     noise.start();
+    stops.push(() => { try { noise.stop(); } catch {} });
+  } else if (id === "jazz") {
+    // Smooth ii-V-I-vi extended jazz chords (Dm9 -> G13 -> Cmaj9 -> A7alt)
+    const chords = [
+      [146.83, 174.61, 220.0, 261.63, 329.63],
+      [196.0, 246.94, 329.63, 349.23],
+      [130.81, 164.81, 196.0, 246.94, 293.66],
+      [110.0, 164.81, 196.0, 261.63],
+    ];
+    let step = 0;
+    const hit = () => {
+      playSoftChord(ctx, trackGain, chords[step % chords.length], 3.4, 0.22, "triangle", 820);
+      step++;
+    };
+    hit();
+    intervals.push(window.setInterval(hit, 3000));
+  } else if (id === "piano") {
+    const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 392.0, 329.63];
+    let step = 0;
+    const hit = () => {
+      const f = notes[step % notes.length];
+      playSoftChord(ctx, trackGain, [f, f * 0.5], 2.9, 0.19, "triangle");
+      if (step % 4 === 0) {
+        playSoftChord(ctx, trackGain, [130.81, 196.0], 4.2, 0.11, "sine");
+      }
+      step++;
+    };
+    hit();
+    intervals.push(window.setInterval(hit, 920));
+  } else if (id === "strings") {
+    const chords = [
+      [130.81, 196.0, 261.63, 329.63],
+      [110.0, 164.81, 220.0, 261.63],
+      [146.83, 220.0, 293.66, 349.23],
+      [123.47, 196.0, 246.94, 329.63],
+    ];
+    let step = 0;
+    const hit = () => {
+      playSoftChord(ctx, trackGain, chords[step % chords.length], 5.6, 0.18, "sawtooth", 440);
+      step++;
+    };
+    hit();
+    intervals.push(window.setInterval(hit, 4800));
+  } else if (id === "synthwave") {
+    const arp = [220.0, 261.63, 329.63, 392.0, 329.63, 261.63];
+    const basses = [55.0, 65.41, 73.42, 49.0];
+    let step = 0;
+    const hit = () => {
+      playSoftChord(ctx, trackGain, [arp[step % arp.length]], 0.55, 0.12, "sawtooth", 900);
+      if (step % 8 === 0) {
+        playSoftChord(ctx, trackGain, [basses[Math.floor(step / 8) % basses.length]], 2.6, 0.18, "triangle", 320);
+      }
+      step++;
+    };
+    hit();
+    intervals.push(window.setInterval(hit, 320));
+  } else if (id === "space") {
+    const shimmer = [220.0, 329.63, 392.0, 440.0, 523.25, 659.25];
+    let step = 0;
+    const hit = () => {
+      const a = shimmer[step % shimmer.length];
+      const b = shimmer[(step + 2) % shimmer.length];
+      playSoftChord(ctx, trackGain, [a, b, a * 0.5], 6.4, 0.16, "sine", 700);
+      step++;
+    };
+    hit();
+    intervals.push(window.setInterval(hit, 4200));
+  } else if (id === "focus") {
+    const freqs = [110.0, 164.81, 220.0, 277.18];
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 460;
+    filter.connect(trackGain);
+
+    const oscs = freqs.map((f, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i % 2 === 0 ? "sine" : "triangle";
+      osc.frequency.value = f;
+      osc.detune.value = (i - 1.5) * 4;
+      g.gain.value = 0.08 / freqs.length;
+      osc.connect(g).connect(filter);
+      osc.start();
+      return osc;
+    });
+
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.12;
+    lfoGain.gain.value = 140;
+    lfo.connect(lfoGain).connect(filter.frequency);
+    lfo.start();
+
     stops.push(() => {
-      try { noise.stop(); } catch {}
+      oscs.forEach((o) => { try { o.stop(); } catch {} });
+      try { lfo.stop(); } catch {}
     });
   } else if (id === "rain") {
     const noise = ctx.createBufferSource();
@@ -154,71 +262,20 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
       try { noise.stop(); } catch {}
       try { sub.stop(); } catch {}
     });
-  } else if (id === "piano") {
-    // Gentle pentatonic ambient arpeggio
-    const notes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 392.0, 329.63];
-    let step = 0;
-    const hit = () => {
-      const f = notes[step % notes.length];
-      playSoftChord(ctx, trackGain, [f, f * 0.5], 2.9, 0.19, "triangle");
-      if (step % 4 === 0) {
-        playSoftChord(ctx, trackGain, [130.81, 196.0], 4.2, 0.11, "sine");
-      }
-      step++;
-    };
-    hit();
-    intervals.push(window.setInterval(hit, 920));
-  } else if (id === "focus") {
-    // Deep warm harmonic pad drone
-    const freqs = [110.0, 164.81, 220.0, 277.18];
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 460;
-    filter.connect(trackGain);
-
-    const oscs = freqs.map((f, i) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = i % 2 === 0 ? "sine" : "triangle";
-      osc.frequency.value = f;
-      osc.detune.value = (i - 1.5) * 4;
-      g.gain.value = 0.08 / freqs.length;
-      osc.connect(g).connect(filter);
-      osc.start();
-      return osc;
-    });
-
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.frequency.value = 0.12;
-    lfoGain.gain.value = 140;
-    lfo.connect(lfoGain).connect(filter.frequency);
-    lfo.start();
-
-    stops.push(() => {
-      oscs.forEach((o) => {
-        try { o.stop(); } catch {}
-      });
-      try { lfo.stop(); } catch {}
-    });
   } else if (id === "ocean") {
     const noise = ctx.createBufferSource();
     noise.buffer = makeNoiseBuffer(ctx, 6, true);
     noise.loop = true;
-
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.value = 520;
-
     const swell = ctx.createGain();
     swell.gain.value = 0.24;
-
     const lfo = ctx.createOscillator();
     const lfoAmp = ctx.createGain();
     lfo.frequency.value = 0.14;
     lfoAmp.gain.value = 0.15;
     lfo.connect(lfoAmp).connect(swell.gain);
-
     noise.connect(filter).connect(swell).connect(trackGain);
     noise.start();
     lfo.start();
@@ -227,8 +284,59 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
       try { noise.stop(); } catch {}
       try { lfo.stop(); } catch {}
     });
+  } else if (id === "forest") {
+    const breeze = ctx.createBufferSource();
+    breeze.buffer = makeNoiseBuffer(ctx, 6, false);
+    breeze.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 620;
+    bp.Q.value = 1.4;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.08;
+    breeze.connect(bp).connect(bg).connect(trackGain);
+    breeze.start();
+    stops.push(() => { try { breeze.stop(); } catch {} });
+
+    const chimes = [587.33, 659.25, 783.99, 880.0, 1046.5];
+    intervals.push(
+      window.setInterval(() => {
+        if (Math.random() > 0.35) {
+          const f = chimes[Math.floor(Math.random() * chimes.length)];
+          playSoftChord(ctx, trackGain, [f], 1.8, 0.045, "sine", 1800);
+        }
+      }, 1700),
+    );
+  } else if (id === "fireplace") {
+    const rumble = ctx.createBufferSource();
+    rumble.buffer = makeNoiseBuffer(ctx, 5, true);
+    rumble.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 260;
+    const rg = ctx.createGain();
+    rg.gain.value = 0.32;
+    rumble.connect(lp).connect(rg).connect(trackGain);
+    rumble.start();
+    stops.push(() => { try { rumble.stop(); } catch {} });
+
+    // Soft occasional ember crackles
+    intervals.push(
+      window.setInterval(() => {
+        if (Math.random() > 0.4) {
+          const pop = ctx.createOscillator();
+          const pg = ctx.createGain();
+          pop.type = "triangle";
+          pop.frequency.setValueAtTime(120 + Math.random() * 520, ctx.currentTime);
+          pg.gain.setValueAtTime(0.03 + Math.random() * 0.03, ctx.currentTime);
+          pg.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.045);
+          pop.connect(pg).connect(trackGain);
+          pop.start();
+          pop.stop(ctx.currentTime + 0.05);
+        }
+      }, 280),
+    );
   } else if (id === "coffeehouse") {
-    // Cozy warm room murmur + occasional soft chords
     const noise = ctx.createBufferSource();
     noise.buffer = makeNoiseBuffer(ctx, 5, true);
     noise.loop = true;
@@ -240,9 +348,7 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
     ng.gain.value = 0.28;
     noise.connect(bp).connect(ng).connect(trackGain);
     noise.start();
-    stops.push(() => {
-      try { noise.stop(); } catch {}
-    });
+    stops.push(() => { try { noise.stop(); } catch {} });
 
     const chords = [
       [196.0, 246.94, 293.66],
@@ -259,28 +365,29 @@ function startTrack(ctx: AudioContext, master: GainNode, id: TrackId): CleanupFn
   }
 
   return () => {
-    intervals.forEach((id) => window.clearInterval(id));
+    intervals.forEach((tid) => window.clearInterval(tid));
     const now = ctx.currentTime;
     try {
       trackGain.gain.cancelScheduledValues(now);
       trackGain.gain.setValueAtTime(Math.max(trackGain.gain.value, 0.0001), now);
-      trackGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      trackGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
     } catch {}
     window.setTimeout(() => {
       stops.forEach((fn) => fn());
       try { trackGain.disconnect(); } catch {}
-    }, 280);
+    }, 260);
   };
 }
 
-// Module-level audio state so playback never overlaps across re-renders
 let sharedCtx: AudioContext | null = null;
 let sharedMaster: GainNode | null = null;
 let sharedStop: CleanupFn | null = null;
 
 function ensureAudio(volume: number, muted: boolean) {
   if (!sharedCtx) {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     sharedCtx = new AudioCtx();
     sharedMaster = sharedCtx.createGain();
     sharedMaster.gain.value = muted ? 0 : volume;
@@ -299,9 +406,10 @@ function stopCurrent() {
   }
 }
 
-/** Compact Liquid Glass music bar for playing copyright-free ambient & study music on the dashboard. */
+/** Small circular music button that expands smoothly to the LEFT as a sleek pill without shifting header items. */
 export function MusicBar() {
-  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(0.55);
@@ -317,12 +425,18 @@ export function MusicBar() {
   }, [volume, muted]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!expanded && !menuOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+        setExpanded(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setExpanded(false);
+      }
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -330,7 +444,7 @@ export function MusicBar() {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [expanded, menuOpen]);
 
   const startTrackAt = (index: number) => {
     const next = (index + TRACKS.length) % TRACKS.length;
@@ -352,119 +466,141 @@ export function MusicBar() {
 
   const skip = (dir: -1 | 1) => {
     const next = (trackIndex + dir + TRACKS.length) % TRACKS.length;
-    if (playing) {
-      startTrackAt(next);
-    } else {
-      setTrackIndex(next);
-    }
+    if (playing) startTrackAt(next);
+    else setTrackIndex(next);
   };
 
   return (
-    <div ref={wrapRef} className="relative shrink-0">
+    <div ref={wrapRef} className="relative h-9 w-9 shrink-0">
+      {/* Anchored at right:0 so expanding to the left NEVER shifts surrounding header items */}
       <div
         role="group"
-        aria-label="Study music player"
-        className={`glass-pill flex h-7 items-center gap-1 rounded-full border px-1 text-[11px] transition-colors ${
+        aria-label="Focus music player"
+        className={`glass-pill absolute right-0 top-0 z-40 flex h-9 items-center justify-end overflow-hidden rounded-full border transition-[width,padding,border-color,box-shadow] duration-300 ease-out ${
+          expanded
+            ? "w-[310px] max-w-[calc(100vw-2rem)] gap-1.5 px-2 sm:w-[360px]"
+            : "w-9 gap-0 px-0"
+        } ${
           playing
-            ? "border-blue-500/40 text-blue-700 dark:text-blue-300"
+            ? "border-blue-500/45 text-blue-700 shadow-sm dark:text-blue-300"
             : "border-border text-secondary"
         }`}
       >
+        {expanded && (
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 pl-0.5">
+            <button
+              type="button"
+              onClick={() => skip(-1)}
+              aria-label="Previous track"
+              title="Previous"
+              className="grid size-6 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-wash hover:text-primary"
+            >
+              <SkipBack className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={togglePlay}
+              aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
+              title={playing ? "Pause" : "Play"}
+              className={`grid size-6 shrink-0 place-items-center rounded-full transition-colors ${
+                playing
+                  ? "bg-blue-600 text-white hover:bg-blue-700"
+                  : "bg-blue-500/15 text-blue-600 hover:bg-blue-500/25 dark:text-blue-400"
+              }`}
+            >
+              {playing ? (
+                <Pause className="size-3 fill-current" />
+              ) : (
+                <Play className="size-3 translate-x-[0.5px] fill-current" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => skip(1)}
+              aria-label="Next track"
+              title="Next"
+              className="grid size-6 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-wash hover:text-primary"
+            >
+              <SkipForward className="size-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full px-1.5 py-1 text-left transition-colors hover:bg-wash"
+            >
+              {playing && (
+                <span aria-hidden className="inline-flex h-2.5 shrink-0 items-end gap-[1.5px]">
+                  <span className="h-1.5 w-[1.5px] animate-pulse rounded-full bg-blue-600 dark:bg-blue-400" />
+                  <span className="h-2.5 w-[1.5px] animate-pulse rounded-full bg-blue-500 [animation-delay:150ms] dark:bg-blue-300" />
+                  <span className="h-1 w-[1.5px] animate-pulse rounded-full bg-blue-600 [animation-delay:300ms] dark:bg-blue-400" />
+                </span>
+              )}
+              <span className="min-w-0 flex-1 truncate text-[12px] font-medium leading-none text-primary">
+                {track.title}
+              </span>
+              <span className="hidden rounded-full bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 sm:inline dark:text-blue-300">
+                {track.genre}
+              </span>
+              <ChevronDown
+                className={`size-3 shrink-0 text-secondary transition-transform ${menuOpen ? "rotate-180" : ""}`}
+                aria-hidden
+              />
+            </button>
+          </div>
+        )}
+
+        {/* Fixed circular toggle button on the right */}
         <button
           type="button"
-          onClick={togglePlay}
-          aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
-          title={playing ? "Pause music" : "Play music"}
-          className={`grid size-5 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
-            playing
-              ? "bg-blue-600 text-white hover:bg-blue-700"
-              : "bg-blue-500/12 text-blue-600 hover:bg-blue-500/20 dark:text-blue-400"
+          onClick={() => {
+            if (expanded) {
+              setMenuOpen(false);
+              setExpanded(false);
+            } else {
+              setExpanded(true);
+            }
+          }}
+          aria-label={expanded ? "Collapse music player" : "Open music player"}
+          aria-expanded={expanded}
+          title={expanded ? "Collapse" : playing ? `Playing: ${track.title}` : "Focus music"}
+          className={`relative grid size-7 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+            expanded
+              ? "mr-0 text-secondary hover:bg-wash hover:text-primary"
+              : "mx-auto text-blue-600 hover:bg-blue-500/15 dark:text-blue-400"
           }`}
         >
-          {playing ? <Pause className="size-2.5 fill-current" /> : <Play className="size-2.5 translate-x-[0.5px] fill-current" />}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-haspopup="menu"
-          className="hidden items-center gap-1 rounded-full px-1 py-0.5 text-left transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent sm:flex"
-        >
-          {playing ? (
-            <span aria-hidden className="inline-flex h-2.5 items-end gap-[1.5px]">
-              <span className="h-1.5 w-[1.5px] animate-pulse rounded-full bg-blue-600 dark:bg-blue-400" />
-              <span className="h-2.5 w-[1.5px] animate-pulse rounded-full bg-blue-500 [animation-delay:150ms] dark:bg-blue-300" />
-              <span className="h-1 w-[1.5px] animate-pulse rounded-full bg-blue-600 [animation-delay:300ms] dark:bg-blue-400" />
-            </span>
-          ) : (
-            <Music2 className="size-3 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+          {expanded ? <X className="size-3.5" /> : <Music2 className="size-4" />}
+          {!expanded && playing && (
+            <span
+              aria-hidden
+              className="absolute right-0.5 top-0.5 size-2 rounded-full bg-blue-500 ring-2 ring-surface"
+            />
           )}
-          <span className="max-w-[66px] truncate font-medium leading-none text-primary">
-            {track.title}
-          </span>
-          <ChevronDown
-            className={`size-3 shrink-0 text-secondary transition-transform ${open ? "rotate-180" : ""}`}
-            aria-hidden
-          />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-label="Choose music track"
-          aria-expanded={open}
-          className="grid size-5 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-wash hover:text-primary focus-visible:outline-2 focus-visible:outline-accent sm:hidden"
-        >
-          <ChevronDown
-            className={`size-3 transition-transform ${open ? "rotate-180" : ""}`}
-            aria-hidden
-          />
         </button>
       </div>
 
-      {open && (
+      {expanded && menuOpen && (
         <div
           role="menu"
-          aria-label="Copyright-free music tracks"
-          className="glass-popover absolute right-0 top-[calc(100%+0.5rem)] z-50 w-72 overflow-hidden rounded-2xl border p-2"
+          aria-label="Copyright-free music genres"
+          className="glass-popover absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[310px] overflow-hidden rounded-2xl border p-2 sm:w-[360px]"
         >
           <div className="flex items-center justify-between px-2.5 py-1.5">
             <div>
               <p className="text-[13px] font-semibold text-primary">Focus Music</p>
-              <p className="text-[11px] text-secondary">Copyright-free ambient audio</p>
+              <p className="text-[11px] text-secondary">12 copyright-free ambient genres</p>
             </div>
-            <div className="flex items-center gap-0.5">
-              <button
-                type="button"
-                onClick={() => skip(-1)}
-                aria-label="Previous track"
-                className="grid size-7 place-items-center rounded-lg text-secondary transition-colors hover:bg-wash hover:text-primary"
-              >
-                <SkipBack className="size-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={togglePlay}
-                aria-label={playing ? "Pause" : "Play"}
-                className="grid size-7 place-items-center rounded-lg bg-blue-600 text-white transition-colors hover:bg-blue-700"
-              >
-                {playing ? <Pause className="size-3.5 fill-current" /> : <Play className="size-3.5 translate-x-[0.5px] fill-current" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => skip(1)}
-                aria-label="Next track"
-                className="grid size-7 place-items-center rounded-lg text-secondary transition-colors hover:bg-wash hover:text-primary"
-              >
-                <SkipForward className="size-3.5" />
-              </button>
-            </div>
+            <span className="rounded-full bg-blue-500/12 px-2 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
+              {playing ? "Playing" : "Paused"}
+            </span>
           </div>
 
           <div className="my-1 border-t border-border/60" />
 
-          <div className="flex flex-col gap-0.5">
+          <div className="slim-scroll grid max-h-64 grid-cols-1 gap-0.5 overflow-y-auto pr-1 sm:grid-cols-2">
             {TRACKS.map((t, i) => {
               const active = i === trackIndex;
               return (
@@ -481,22 +617,22 @@ export function MusicBar() {
                   }`}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-medium leading-tight">
+                    <span className="block truncate text-[12px] font-medium leading-tight">
                       {t.title}
                     </span>
-                    <span className="block truncate text-[11px] leading-tight text-secondary">
-                      {t.mood}
+                    <span className="block truncate text-[10px] leading-tight text-secondary">
+                      {t.genre} · {t.mood}
                     </span>
                   </span>
                   {active && playing ? (
-                    <span aria-hidden className="inline-flex h-3 shrink-0 items-end gap-[2px]">
-                      <span className="h-2 w-[2px] animate-pulse rounded-full bg-blue-600 dark:bg-blue-400" />
-                      <span className="h-3 w-[2px] animate-pulse rounded-full bg-blue-500 [animation-delay:150ms] dark:bg-blue-300" />
-                      <span className="h-1.5 w-[2px] animate-pulse rounded-full bg-blue-600 [animation-delay:300ms] dark:bg-blue-400" />
+                    <span aria-hidden className="inline-flex h-2.5 shrink-0 items-end gap-[1.5px]">
+                      <span className="h-1.5 w-[1.5px] animate-pulse rounded-full bg-blue-600 dark:bg-blue-400" />
+                      <span className="h-2.5 w-[1.5px] animate-pulse rounded-full bg-blue-500 [animation-delay:150ms] dark:bg-blue-300" />
+                      <span className="h-1 w-[1.5px] animate-pulse rounded-full bg-blue-600 [animation-delay:300ms] dark:bg-blue-400" />
                     </span>
                   ) : (
                     <Music2
-                      className={`size-3.5 shrink-0 ${active ? "text-blue-600 dark:text-blue-400" : "text-secondary/60"}`}
+                      className={`size-3 shrink-0 ${active ? "text-blue-600 dark:text-blue-400" : "text-secondary/50"}`}
                       aria-hidden
                     />
                   )}
@@ -514,11 +650,7 @@ export function MusicBar() {
               aria-label={muted ? "Unmute" : "Mute"}
               className="grid size-7 shrink-0 place-items-center rounded-lg text-secondary transition-colors hover:bg-wash hover:text-primary"
             >
-              {muted || volume === 0 ? (
-                <VolumeX className="size-4" />
-              ) : (
-                <Volume2 className="size-4" />
-              )}
+              {muted || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
             </button>
             <input
               type="range"
