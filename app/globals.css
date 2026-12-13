@@ -705,12 +705,12 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
   @media (max-height: 740px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.75; } }
   @media (max-height: 700px) { html.app-zoom .universe-glass-shell .astryx-side-nav { zoom: 0.7; } }
 
-  /* The home dashboard needs ~920px; on shorter windows it shrinks in steps so it never scrolls */
-  @media (max-height: 920px) { html.app-zoom #home { zoom: 0.95; } }
-  @media (max-height: 870px) { html.app-zoom #home { zoom: 0.9; } }
-  @media (max-height: 820px) { html.app-zoom #home { zoom: 0.85; } }
-  @media (max-height: 770px) { html.app-zoom #home { zoom: 0.8; } }
-  @media (max-height: 730px) { html.app-zoom #home { zoom: 0.75; } }
+  /* The home dashboard needs ~845px; only on shorter windows does it shrink, in small steps, so it never scrolls */
+  @media (max-height: 845px) { html.app-zoom #home { zoom: 0.95; } }
+  @media (max-height: 800px) { html.app-zoom #home { zoom: 0.9; } }
+  @media (max-height: 760px) { html.app-zoom #home { zoom: 0.85; } }
+  @media (max-height: 720px) { html.app-zoom #home { zoom: 0.8; } }
+  @media (max-height: 680px) { html.app-zoom #home { zoom: 0.75; } }
 
   /* The sticky sidebar column is 100vh tall too, which pushed Settings and Sign out below the window */
   html.app-zoom .astryx-app-shell :has(> .astryx-layout-panel),
