@@ -17,6 +17,7 @@ import { pushDemoNotification } from "@/components/dashboard/use-notifications";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
+import { visibleInterval } from "@/lib/visible-interval";
 
 export type ChatGroup = {
   id: string;
@@ -130,12 +131,12 @@ export function useChatGroups() {
   useEffect(() => {
     if (isDemo) return;
     const t = window.setTimeout(() => void refresh(), 0);
-    const id = window.setInterval(() => void refresh(), 8000);
+    const stop = visibleInterval(() => void refresh(), 8000);
     const onSync = () => void refresh();
     addEventListener("universe:groups-sync", onSync);
     return () => {
       window.clearTimeout(t);
-      window.clearInterval(id);
+      stop();
       removeEventListener("universe:groups-sync", onSync);
     };
   }, [refresh]);
@@ -576,12 +577,12 @@ export function GroupConversation({
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 0);
-    const id = window.setInterval(() => void load(), 4000);
+    const stop = visibleInterval(() => void load(), 4000);
     const onSync = () => void load();
     addEventListener("universe:groups-sync", onSync);
     return () => {
       window.clearTimeout(t);
-      window.clearInterval(id);
+      stop();
       removeEventListener("universe:groups-sync", onSync);
     };
   }, [load]);

@@ -28,6 +28,7 @@ const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { deptName } from "@/components/auth/departments";
+import { visibleInterval } from "@/lib/visible-interval";
 
 type Message = { id: number; mine: boolean; body: string; createdAt: string };
 type Thread = { person: Omit<Chat, "lastBody" | "lastAt" | "lastMine" | "unread">; messages: Message[] };
@@ -196,10 +197,10 @@ function Conversation({
       );
     };
     load(true);
-    const t = setInterval(() => load(false), 3000);
+    const stop = visibleInterval(() => load(false), 3000);
     return () => {
       live = false;
-      clearInterval(t);
+      stop();
     };
   }, [username]);
 

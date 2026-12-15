@@ -6,6 +6,7 @@ import { fetchCached, readCache, subscribeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { students } from "@/components/dashboard/samples";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { visibleInterval } from "@/lib/visible-interval";
 
 export type Chat = {
   username: string;
@@ -182,11 +183,11 @@ export function useChats(every = 5000) {
       );
     };
     load(false);
-    const t = setInterval(() => load(true), every);
+    const stop = visibleInterval(() => load(true), every);
     return () => {
       live = false;
       unsub();
-      clearInterval(t);
+      stop();
     };
   }, [every, profile.username]);
   return state;

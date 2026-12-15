@@ -36,7 +36,7 @@ export function useRealtimeSync(enabled: boolean) {
       return () => ch.close();
     }
 
-    const es = new EventSource("/api/realtime");
+    let es: EventSource | null = null;
 
     const onSync = (ev: MessageEvent<string>) => {
       let data: SyncPayload;
@@ -93,10 +93,23 @@ export function useRealtimeSync(enabled: boolean) {
       prevItemsSig.current = data.itemsSig;
     };
 
-    es.addEventListener("sync", onSync as EventListener);
+    // Hold the stream open only while the tab is visible
+    const sync = () => {
+      if (document.visibilityState === "visible") {
+        if (!es) {
+          es = new EventSource("/api/realtime");
+          es.addEventListener("sync", onSync as EventListener);
+        }
+      } else {
+        es?.close();
+        es = null;
+      }
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
     return () => {
-      es.removeEventListener("sync", onSync as EventListener);
-      es.close();
+      document.removeEventListener("visibilitychange", sync);
+      es?.close();
     };
   }, [enabled, showToast]);
 }
