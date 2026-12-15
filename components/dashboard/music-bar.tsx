@@ -550,7 +550,7 @@ export function MusicBar() {
         aria-label="Focus music player"
         className={`glass-pill absolute right-0 top-0 z-40 flex h-9 items-center justify-end overflow-hidden rounded-full border transition-[width,padding,border-color,box-shadow] duration-300 ease-out ${
           expanded
-            ? "w-[244px] max-w-[calc(100vw-2rem)] gap-1 px-1.5 sm:w-[264px]"
+            ? "w-[196px] max-w-[calc(100vw-2rem)] gap-1 px-1.5 sm:w-[212px]"
             : "w-9 gap-0 px-0"
         } ${
           playing
@@ -654,7 +654,7 @@ export function MusicBar() {
         <div
           role="menu"
           aria-label="Copyright-free music tracks"
-          className="glass-popover absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[280px] overflow-hidden rounded-2xl border p-2 sm:w-[316px]"
+          className="glass-popover absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[248px] overflow-hidden rounded-2xl border p-2 sm:w-[272px]"
         >
           <div className="flex items-center justify-between gap-2 px-2 py-1">
             <div className="min-w-0">

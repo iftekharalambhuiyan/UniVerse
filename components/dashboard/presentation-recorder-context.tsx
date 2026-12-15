@@ -192,7 +192,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
 
   useEffect(() => cleanupStreams, [cleanupStreams]);
 
-  const drawLoop = useCallback(() => {
+  const drawLoop = useCallback(function drawLoop() {
     const canvas = canvasRef.current;
     const screenVideo = screenVideoRef.current;
     const camVideo = camVideoRef.current;
@@ -447,7 +447,7 @@ export function PresentationRecorderProvider({ children }: { children: ReactNode
     recorderRef.current = null;
     audioTracksRef.current = [];
     setStatus("idle");
-  }, [cleanupStreams, format]);
+  }, [cleanupStreams]);
 
   const togglePause = useCallback(() => {
     const rec = recorderRef.current;
