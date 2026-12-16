@@ -446,21 +446,22 @@ html[data-resolved-theme="light"] .landing-glass-shell {
     0 3px 12px rgba(15, 23, 42, 0.06);
   --lg-surface: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.86) 0%,
-    rgba(255, 255, 255, 0.72) 56%,
-    rgba(244, 248, 255, 0.80) 100%
+    rgba(255, 255, 255, 0.66) 0%,
+    rgba(241, 247, 255, 0.50) 54%,
+    rgba(224, 237, 255, 0.62) 100%
   );
   --lg-surface-strong: linear-gradient(
     150deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(247, 250, 255, 0.90) 100%
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(238, 246, 255, 0.78) 100%
   );
   --lg-surface-hover: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(249, 252, 255, 0.86) 100%
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(242, 248, 255, 0.64) 55%,
+    rgba(230, 241, 255, 0.72) 100%
   );
-  --lg-surface-muted: rgba(255, 255, 255, 0.68);
+  --lg-surface-muted: rgba(235, 244, 255, 0.52);
   --lg-border-muted: rgba(30, 64, 175, 0.10);
   --lg-sidebar: linear-gradient(
     180deg,

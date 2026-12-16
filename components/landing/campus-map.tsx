@@ -117,6 +117,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
   const [hover, setHover] = useState<{ name: string; x: number; y: number }>();
   // Hidden until the mask has drawn, so neighbouring countries never flash in
   const [ready, setReady] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
 
   // Ring the chosen campus on the map
   useEffect(() => {
@@ -428,6 +429,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           }
         });
         m.on("moveend", () => {
+          if (!focusRef.current) setZoomed(false);
           if (stale && !focusRef.current) {
             stale = false;
             layout();
@@ -451,6 +453,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         m.on("click", dots, (e) => {
           const u = at(e.features?.[0]?.properties?.short);
           if (!u) return;
+          setZoomed(true);
           setFocus(u);
           setSelected(u);
         });
@@ -536,7 +539,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
   return (
     <figure
       className="campus-map flex w-full flex-col gap-4"
-      data-zoomed={focus ? "" : undefined}
+      data-zoomed={focus || zoomed ? "" : undefined}
     >
       <figcaption className="sr-only">
         Map of Bangladesh with every university campus marked and joined in one
@@ -555,9 +558,11 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         maxMenuItems={universities.length}
         searchSource={search}
         value={focus ? { id: focus.short, label: focus.name } : null}
-        onChange={(item) =>
-          setFocus(universities.find((x) => x.short === item?.id))
-        }
+        onChange={(item) => {
+          const u = universities.find((x) => x.short === item?.id);
+          if (u) setZoomed(true);
+          setFocus(u);
+        }}
         renderItem={(item) => (
           <TypeaheadItem
             item={item}
