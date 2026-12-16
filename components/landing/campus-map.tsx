@@ -448,9 +448,12 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         const at = (short: unknown) =>
           universities.find((x) => x.short === short);
         const dots = ["campus", "campus-real"];
-        m.on("click", dots, (e) =>
-          setSelected(at(e.features?.[0]?.properties?.short)),
-        );
+        m.on("click", dots, (e) => {
+          const u = at(e.features?.[0]?.properties?.short);
+          if (!u) return;
+          setFocus(u);
+          setSelected(u);
+        });
         m.on("mousemove", dots, (e) => {
           const u = at(e.features?.[0]?.properties?.short);
           m.getCanvas().style.cursor = "pointer";
