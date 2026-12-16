@@ -15,6 +15,8 @@ export type ApiItemRow<T extends Record<string, unknown>> = {
   ownerName?: string;
   mine: boolean;
   responded: string[];
+  requestCount?: number;
+  myJoinStatus?: string | null;
 };
 
 export type NormalizedItem<T extends Record<string, unknown>> = T & {
@@ -25,6 +27,8 @@ export type NormalizedItem<T extends Record<string, unknown>> = T & {
   _university: string;
   _createdAt: string;
   _responded: string[];
+  _requestCount?: number;
+  _myJoinStatus?: string | null;
 };
 
 function normalizeRow<T extends Record<string, unknown>>(row: ApiItemRow<T>): NormalizedItem<T> {
@@ -37,6 +41,8 @@ function normalizeRow<T extends Record<string, unknown>>(row: ApiItemRow<T>): No
     _university: row.university,
     _createdAt: row.createdAt,
     _responded: row.responded ?? [],
+    _requestCount: row.requestCount ?? 0,
+    _myJoinStatus: row.myJoinStatus ?? null,
   };
 }
 

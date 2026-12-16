@@ -14,7 +14,12 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
   return q(
     `SELECT i.id, i.data, i.university, i.created_at AS "createdAt", o.username AS owner, o.name AS "ownerName",
             i.owner_id = $2 AS mine,
-            COALESCE((SELECT array_agg(type) FROM responses r WHERE r.item_id=i.id AND r.user_id=$2), '{}') AS responded
+            COALESCE((SELECT array_agg(type) FROM responses r WHERE r.item_id=i.id AND r.user_id=$2), '{}') AS responded,
+            CASE WHEN i.owner_id = $2 THEN (
+              SELECT count(*)::int FROM responses r
+              WHERE r.item_id=i.id AND r.type='join' AND COALESCE(r.data->>'status','pending')='pending'
+            ) ELSE 0 END AS "requestCount",
+            (SELECT COALESCE(r.data->>'status','pending') FROM responses r WHERE r.item_id=i.id AND r.user_id=$2 AND r.type='join' LIMIT 1) AS "myJoinStatus"
      FROM items i JOIN users o ON o.id=i.owner_id
      WHERE i.kind=$1 AND ($3::text IS NULL OR i.university=$3)
      ORDER BY i.created_at DESC LIMIT 200`,

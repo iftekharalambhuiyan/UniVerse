@@ -21,9 +21,9 @@ export const GET = route(async (req: NextRequest, ctx: Ctx) => {
   const { id, item, u } = await target(req, ctx);
   if (item.owner_id !== u.id) fail(403, "Only the poster can see this.");
   return q(
-    `SELECT r.type, r.data, r.created_at AS "createdAt", p.name, p.username, p.university
+    `SELECT r.type, r.data, r.created_at AS "createdAt", p.name, p.username, p.university, p.profile->>'avatarV' AS "avatarV"
      FROM responses r JOIN users p ON p.id=r.user_id
-     WHERE r.item_id=$1 AND r.type = ANY($2) ORDER BY r.created_at`,
+     WHERE r.item_id=$1 AND r.type = ANY($2) ORDER BY r.created_at DESC`,
     [id, TO_OWNER],
   );
 });
@@ -57,4 +57,63 @@ export const DELETE = route(async (req: NextRequest, ctx: Ctx) => {
   await q("DELETE FROM responses WHERE item_id=$1 AND user_id=$2 AND type=$3", [
     id, u.id, response(req.nextUrl.searchParams.get("type")),
   ]);
+});
+
+/** Owner accepts or declines a join request: { username, status: "accepted" | "declined" } */
+export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
+  const { id, itemKind, item, u } = await target(req, ctx);
+  if (item.owner_id !== u.id) fail(403, "Only the poster can manage requests.");
+  const b = await body(req);
+  const username = typeof b.username === "string" ? b.username.trim() : "";
+  const status = b.status === "accepted" || b.status === "declined" ? b.status : fail(400, "Check status.");
+  if (!username) fail(400, "Missing username.");
+
+  const [requester] = await q<{ id: string; name: string }>(
+    "SELECT id, name FROM users WHERE username=$1",
+    [username],
+  );
+  if (!requester) fail(404, "No such student.");
+
+  const [existing] = await q<{ data: Record<string, unknown> }>(
+    "SELECT data FROM responses WHERE item_id=$1 AND user_id=$2 AND type='join'",
+    [id, requester.id],
+  );
+  if (!existing) fail(404, "Request not found.");
+
+  const prevStatus = String(existing.data?.status ?? "pending");
+  await q(
+    "UPDATE responses SET data = COALESCE(data, '{}'::jsonb) || $3::jsonb WHERE item_id=$1 AND user_id=$2 AND type='join'",
+    [id, requester.id, JSON.stringify({ status })],
+  );
+
+  if (status === "accepted" && prevStatus !== "accepted") {
+    const nextData = { ...item.data };
+    const seatsLeft = Number(nextData.seatsLeft ?? 0);
+    if (Number.isFinite(seatsLeft) && seatsLeft > 0) {
+      nextData.seatsLeft = seatsLeft - 1;
+    }
+    if (itemKind === "commute-groups") {
+      const members = Array.isArray(nextData.members) ? (nextData.members as string[]) : [];
+      if (!members.includes(requester.name)) {
+        nextData.members = [...members, requester.name];
+      }
+    }
+    await q("UPDATE items SET data=$2::jsonb WHERE id=$1", [id, JSON.stringify(nextData)]);
+  }
+
+  const from = String(item.data?.from ?? "origin");
+  const to = String(item.data?.to ?? "destination");
+  await q(
+    `INSERT INTO notifications (user_id, kind, actor_username, title, href)
+     VALUES ($1, 'commute_request', $2, $3, '/commute')`,
+    [
+      requester.id,
+      u.username,
+      status === "accepted"
+        ? `${u.name} accepted your ride request (${from} → ${to}).`
+        : `${u.name} declined your ride request (${from} → ${to}).`,
+    ],
+  );
+
+  return { status };
 });
