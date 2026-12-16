@@ -55,7 +55,15 @@ import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { SPACE_KINDS } from "@/lib/space-options";
 
-const KINDS = ["All", "Notice", "Class update", "Event", "Resource"] as const;
+// Official spaces add Events; Announcements are the Notice posts, Posts is everything
+const TABS = ["Posts", "Announcements", "Events"] as const;
+const TAB_KIND = { Announcements: "Notice", Events: "Event" } as const;
+
+/** Real timestamp when the server has one, else the seed text ("Yesterday") */
+const when = (p: SpacePost) =>
+  p._createdAt
+    ? new Date(p._createdAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+    : p.time;
 const DEMO_SPACES_EVENT = "universe:demo-spaces-changed";
 
 const subscribeDemo = (cb: () => void) => {
@@ -85,7 +93,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
       ? undefined
       : (cachedSpaces.find((s) => s.id === spaceId) ?? null);
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState<(typeof KINDS)[number]>("All");
+  const [kind, setKind] = useState<(typeof TABS)[number]>("Posts");
   const [mine, setMine] = useStored<SpacePost[]>("spaces-mine", []);
   const [helpful, setHelpful] = useStored<string[]>("spaces-helpful", []);
   const [saved, setSaved] = useStored<string[]>("spaces-saved", []);
@@ -191,7 +199,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
     : [];
 
   const filtered = spacePosts.filter((p) => {
-    const matchesKind = kind === "All" || p.kind === kind;
+    const matchesKind = kind === "Posts" || p.kind === TAB_KIND[kind];
     const needle = q.trim().toLowerCase();
     const matchesQ =
       !needle ||
@@ -316,7 +324,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                 )}
           {!official && (
             <Button
-              label="Post announcement"
+              label="New post"
               variant="primary"
               icon={<Plus className="size-4" />}
               onClick={() => setOpenPost(true)}
@@ -342,23 +350,23 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           <HStack gap={2} vAlign="center">
             <Megaphone className="size-4 text-primary" aria-hidden />
             <h2 className="text-[17px] font-semibold text-primary">
-              Announcements in {space.name}
+              Posts in {space.name}
             </h2>
           </HStack>
           <Badge label={`${spacePosts.length} ${spacePosts.length === 1 ? "post" : "posts"}`} />
         </div>
 
         <SearchBox
-          label="Search announcements"
-          placeholder={`Search announcements in ${space.name}…`}
+          label="Search posts"
+          placeholder={`Search posts in ${space.name}…`}
           value={q}
           onChange={setQ}
         />
 
-        <Chips options={KINDS} value={kind} onChange={setKind} />
+        <Chips options={official ? TABS : TABS.slice(0, 2)} value={kind} onChange={setKind} />
 
         {!isDemo && apiPosts.rows === null ? (
-          <PageLoader variant="grid" label="Loading announcements…" />
+          <PageLoader variant="grid" label="Loading posts…" />
         ) : filtered.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
@@ -373,7 +381,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                           <Avatar name={p.from} src={photoOf(p.from)} size="md" />
                           <VStack gap={0}>
                             <Text type="body">{p.from}</Text>
-                            <Meta>{p.time}</Meta>
+                            <Meta>{when(p)}</Meta>
                           </VStack>
                         </HStack>
                         <HStack gap={1.5} wrap="wrap">
@@ -443,8 +451,8 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           </>
         ) : (
           <Empty
-            title="No announcements yet"
-            body={`There are no announcements matching your filter in ${space.name}.`}
+            title="Nothing here yet"
+            body={`Nothing matches this tab in ${space.name}.`}
           />
         )}
       </VStack>
@@ -454,6 +462,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
         onOpenChange={setOpenPost}
         space={space}
         author={profile.name}
+        mod={mod}
         onAdd={(post) => {
           if (isDemo) setMine((m) => [post, ...m]);
           else void apiPosts.create(post);
@@ -546,17 +555,19 @@ function NewSpaceAnnouncementDialog({
   onOpenChange,
   space,
   author,
+  mod,
   onAdd,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   space: Space;
   author: string;
+  mod: boolean;
   onAdd: (post: SpacePost) => void;
 }) {
   const [f, setF] = useState({
     scope: (space.authority === "Department" ? "Department" : "University") as SpaceScope,
-    kind: "Notice" as SpacePostKind,
+    kind: "Post" as SpacePostKind,
     title: "",
     body: "",
   });
@@ -589,7 +600,7 @@ function NewSpaceAnnouncementDialog({
     });
     setF({
       scope: space.authority === "Department" ? "Department" : "University",
-      kind: "Notice",
+      kind: "Post",
       title: "",
       body: "",
     });
@@ -601,8 +612,8 @@ function NewSpaceAnnouncementDialog({
       isOpen={open}
       onOpenChange={onOpenChange}
       title={`Post to ${space.name}`}
-      subtitle="Share an announcement, update, event, or resource with members of this space."
-      submitLabel="Publish announcement"
+      subtitle="Share a post with members of this space."
+      submitLabel="Publish"
       onSubmit={submit}
     >
       <div className="grid gap-3 sm:grid-cols-2">
@@ -612,12 +623,14 @@ function NewSpaceAnnouncementDialog({
           value={f.scope}
           onChange={(v) => set("scope")(v ?? "University")}
         />
-        <Selector
-          label="Category"
-          options={["Notice", "Class update", "Event", "Resource"]}
-          value={f.kind}
-          onChange={(v) => set("kind")(v ?? "Notice")}
-        />
+        {mod && (
+          <Selector
+            label="Type"
+            options={["Post", "Notice"]}
+            value={f.kind}
+            onChange={(v) => set("kind")(v ?? "Post")}
+          />
+        )}
       </div>
       <TextInput
         label="Title"

@@ -23,6 +23,7 @@ export type NormalizedItem<T extends Record<string, unknown>> = T & {
   _owner: string;
   _ownerName?: string;
   _university: string;
+  _createdAt: string;
   _responded: string[];
 };
 
@@ -34,6 +35,7 @@ function normalizeRow<T extends Record<string, unknown>>(row: ApiItemRow<T>): No
     _owner: row.owner,
     _ownerName: row.ownerName,
     _university: row.university,
+    _createdAt: row.createdAt,
     _responded: row.responded ?? [],
   };
 }

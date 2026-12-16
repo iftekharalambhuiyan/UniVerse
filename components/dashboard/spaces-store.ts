@@ -17,7 +17,7 @@ export type Space = {
 };
 
 export type SpaceScope = "University" | "Department" | "Batch";
-export type SpacePostKind = "Notice" | "Class update" | "Event" | "Resource";
+export type SpacePostKind = "Post" | "Notice" | "Class update" | "Event" | "Resource";
 
 export type SpacePost = {
   id: string;
@@ -32,6 +32,7 @@ export type SpacePost = {
   title: string;
   body: string;
   time: string;
+  _createdAt?: string;
 };
 
 const DEMO_SPACES_KEY = "universe:demo-spaces-v4";
