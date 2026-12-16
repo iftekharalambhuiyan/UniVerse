@@ -20,12 +20,14 @@ import {
   Chips,
   Empty,
   FeaturePage,
+  ImageUploadField,
   Meta,
   PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
   taka,
+  uploadItemImage,
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
@@ -39,17 +41,6 @@ import {
   type Category,
   type Product,
 } from "@/components/dashboard/samples";
-
-const CATEGORY_IMAGE: Record<Category, string> = {
-  Books: "/marketplace/books.jpg",
-  Electronics: "/marketplace/electronics.jpg",
-  "Lab and tools": "/marketplace/lab-tools.jpg",
-  Furniture: "/marketplace/furniture.jpg",
-  Fashion: "/marketplace/fashion.jpg",
-  Stationery: "/marketplace/stationery.jpg",
-  "Sports and cycles": "/marketplace/sports-cycles.jpg",
-  "Hostel essentials": "/marketplace/hostel-essentials.jpg",
-};
 
 const ALL = ["All", ...CATEGORIES] as const;
 const SORTS = [
@@ -78,12 +69,13 @@ function Tile({
   alt?: string;
   large?: boolean;
 }) {
+  if (!src) return null;
   return (
     <span
       className={`block overflow-hidden rounded-xl bg-black/5 dark:bg-white/5 ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
     >
       <img
-        src={src || CATEGORY_IMAGE[category]}
+        src={src}
         alt={alt || category}
         className="h-full w-full object-cover"
         loading="lazy"
@@ -355,6 +347,7 @@ function SellDialog({
     description: "",
   };
   const [f, setF] = useState(empty);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [negotiable, setNegotiable] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof empty) => (v: string | null) => {
@@ -362,7 +355,7 @@ function SellDialog({
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
-  const submit = () => {
+  const submit = async () => {
     const e: Record<string, string> = {};
     const price = Number(f.price.replace(/[^\d]/g, ""));
     if (!f.title.trim()) e.title = "What are you selling?";
@@ -371,6 +364,15 @@ function SellDialog({
     if (!f.condition) e.condition = "Choose the condition.";
     setErrors(e);
     if (Object.keys(e).length) return false;
+    let image: string | undefined;
+    if (imageFile) {
+      try {
+        image = await uploadItemImage(imageFile);
+      } catch (err) {
+        showToast({ body: (err as Error).message });
+        return false;
+      }
+    }
     onPost({
       id: `mine-${Date.now().toString(36)}`,
       title: f.title.trim(),
@@ -382,8 +384,10 @@ function SellDialog({
       posted: 0,
       description: f.description.trim() || "Message me for details.",
       negotiable,
+      ...(image ? { image } : {}),
     });
     setF(empty);
+    setImageFile(null);
     setNegotiable(false);
     showToast({ body: "Listed. Buyers on UniVerse can now message you." });
     return true;
@@ -438,6 +442,7 @@ function SellDialog({
         onChange={set("description")}
         rows={3}
       />
+      <ImageUploadField file={imageFile} onChange={setImageFile} />
       <Switch
         label="Price is negotiable"
         value={negotiable}

@@ -24,12 +24,14 @@ import {
   Chips,
   Empty,
   FeaturePage,
+  ImageUploadField,
   Meta,
   PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
   taka,
+  uploadItemImage,
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
@@ -61,20 +63,12 @@ const matches = (q: string, ...fields: string[]) =>
   !q.trim() ||
   fields.some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
 
-const PLACE_FALLBACK_IMAGE: Record<PlaceType, string> = {
-  Seat: "/accommodation/seat.jpg",
-  Room: "/accommodation/room.jpg",
-  Flat: "/accommodation/flat.jpg",
-  Hostel: "/accommodation/hostel.jpg",
-  Sublet: "/accommodation/sublet.jpg",
-};
-
 function PlacePhoto({ listing }: { listing: Listing }) {
-  const src = listing.image || PLACE_FALLBACK_IMAGE[listing.type];
+  if (!listing.image) return null;
   return (
     <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
       <img
-        src={src}
+        src={listing.image}
         alt={`${listing.type} — ${listing.title}`}
         className="h-full w-full object-cover"
         loading="lazy"
@@ -436,6 +430,7 @@ function PlaceDialog({
     details: "",
   };
   const [f, setF] = useState(empty);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof empty) => (v: string | null) => {
     setF((p) => ({ ...p, [k]: v ?? "" }));
@@ -443,7 +438,7 @@ function PlaceDialog({
   };
   const offering = f.kind === "offer";
 
-  const submit = () => {
+  const submit = async () => {
     const e: Record<string, string> = {};
     const rent = Number(f.rent.replace(/[^\d]/g, ""));
     if (!f.type) e.type = "Choose a type.";
@@ -456,6 +451,15 @@ function PlaceDialog({
         : "Enter your monthly budget.";
     setErrors(e);
     if (Object.keys(e).length) return false;
+    let image: string | undefined;
+    if (offering && imageFile) {
+      try {
+        image = await uploadItemImage(imageFile);
+      } catch (err) {
+        showToast({ body: (err as Error).message });
+        return false;
+      }
+    }
     const id = `mine-${Date.now().toString(36)}`;
     const type = f.type as PlaceType;
     const g = f.for as Gender;
@@ -478,6 +482,7 @@ function PlaceDialog({
           by,
           time: "Just now",
           details: f.details.trim() || "Message me for photos and a visit.",
+          ...(image ? { image } : {}),
         },
       });
     else
@@ -497,6 +502,7 @@ function PlaceDialog({
         },
       });
     setF(empty);
+    setImageFile(null);
     showToast({
       body: "Posted. You'll get a message when someone's interested.",
     });
@@ -600,6 +606,9 @@ function PlaceDialog({
         onChange={set("details")}
         rows={2}
       />
+      {offering && (
+        <ImageUploadField file={imageFile} onChange={setImageFile} />
+      )}
     </PostDialog>
   );
 }

@@ -34,11 +34,13 @@ import {
   Chips,
   Empty,
   FeaturePage,
+  ImageUploadField,
   Meta,
   PageLoader,
   PostDialog,
   SearchBox,
   errorOf,
+  uploadItemImage,
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
@@ -61,15 +63,6 @@ const icons: Record<LfCategory, LucideIcon> = {
   "Books and notes": BookOpen,
   Clothing: Shirt,
   Other: CircleHelp,
-};
-const LF_IMAGE: Record<LfCategory, string> = {
-  "ID and cards": "/lost-found/id-cards.jpg",
-  Electronics: "/lost-found/electronics.jpg",
-  Keys: "/lost-found/keys.jpg",
-  "Bags and wallets": "/lost-found/bags-wallets.jpg",
-  "Books and notes": "/lost-found/books-notes.jpg",
-  Clothing: "/lost-found/clothing.jpg",
-  Other: "/lost-found/other.jpg",
 };
 const ALL = ["All", ...LF_CATEGORIES] as const;
 
@@ -187,14 +180,16 @@ export function LostFoundPage() {
                 return (
                   <Card key={p.id} padding={5} width="100%">
                     <VStack gap={3}>
-                      <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
-                        <img
-                          src={p.image || LF_IMAGE[p.category]}
-                          alt={p.item}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      </div>
+                      {p.image && (
+                        <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+                          <img
+                            src={p.image}
+                            alt={p.item}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        </div>
+                      )}
                       <HStack gap={3} vAlign="start">
                         <span
                           className={`grid size-11 shrink-0 place-items-center rounded-xl ${p.kind === "lost" ? "bg-orange-500/12 text-orange-600 dark:text-orange-400" : "bg-green-500/12 text-green-600 dark:text-green-400"}`}
@@ -332,6 +327,7 @@ function ReportDialog({
   };
   const [kind, setKind] = useState<LfPost["kind"]>(initialKind);
   const [f, setF] = useState(empty);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof empty) => (v: string | null) => {
     setF((p) => ({ ...p, [k]: v ?? "" }));
@@ -339,7 +335,7 @@ function ReportDialog({
   };
   const lost = kind === "lost";
 
-  const submit = () => {
+  const submit = async () => {
     const e: Record<string, string> = {};
     if (!f.item.trim()) e.item = "What is it?";
     if (!f.category) e.category = "Choose a category.";
@@ -347,6 +343,15 @@ function ReportDialog({
       e.where = lost ? "Where did you last have it?" : "Where did you find it?";
     setErrors(e);
     if (Object.keys(e).length) return false;
+    let image: string | undefined;
+    if (imageFile) {
+      try {
+        image = await uploadItemImage(imageFile);
+      } catch (err) {
+        showToast({ body: (err as Error).message });
+        return false;
+      }
+    }
     onPost({
       id: `mine-${Date.now().toString(36)}`,
       kind,
@@ -359,8 +364,10 @@ function ReportDialog({
         (lost ? "Message me if you've seen it." : "Describe it to claim it."),
       by,
       university,
+      ...(image ? { image } : {}),
     });
     setF(empty);
+    setImageFile(null);
     showToast({
       body: lost
         ? "Posted. We hope it turns up soon."
@@ -437,6 +444,7 @@ function ReportDialog({
         onChange={set("description")}
         rows={2}
       />
+      <ImageUploadField file={imageFile} onChange={setImageFile} />
     </PostDialog>
   );
 }

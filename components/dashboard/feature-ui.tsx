@@ -1,7 +1,7 @@
 "use client";
 
 // Pieces shared by the feature pages (Commute, Accommodation, Marketplace, Lost & Found, Find Peers).
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   BedDouble,
   Briefcase,
@@ -10,6 +10,7 @@ import {
   Car,
   Gem,
   House,
+  ImagePlus,
   LayoutGrid,
   Loader2,
   MessageCircle,
@@ -21,6 +22,7 @@ import {
   Sparkles,
   Users,
   Wrench,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { Pagination } from "@astryxdesign/core/Pagination";
@@ -30,7 +32,10 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { useToast } from "@astryxdesign/core/Toast";
 import { AppFrame } from "@/components/dashboard/app-frame";
+import { apiUpload } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
 
 /** One page of cards plus the page controls (none when it all fits). Back to page 1 when `reset` (tab, search, filters) changes */
 export function usePaged<T>(items: T[], size: number, reset: string, alwaysShow = false) {
@@ -328,12 +333,19 @@ export function PostDialog({
   title: string;
   subtitle?: string;
   submitLabel: string;
-  onSubmit: () => boolean; // false keeps the dialog open (the form showed its errors)
+  onSubmit: () => boolean | Promise<boolean>; // false keeps the dialog open (the form showed its errors)
   children: ReactNode;
 }) {
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (onSubmit()) onOpenChange(false);
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (await onSubmit()) onOpenChange(false);
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <Dialog
@@ -354,14 +366,130 @@ export function PostDialog({
             <Button
               label="Cancel"
               variant="ghost"
+              isDisabled={busy}
               onClick={() => onOpenChange(false)}
             />
-            <Button type="submit" label={submitLabel} variant="primary" />
+            <Button
+              type="submit"
+              label={busy ? "Posting…" : submitLabel}
+              variant="primary"
+              isDisabled={busy}
+            />
           </HStack>
         </VStack>
       </form>
     </Dialog>
   );
+}
+
+const MAX_ITEM_IMAGE_MB = 8;
+
+/** Optional single-image picker with preview and clear button for item posting dialogs */
+export function ImageUploadField({
+  label = "Photo",
+  file,
+  onChange,
+}: {
+  label?: string;
+  file: File | null;
+  onChange: (file: File | null) => void;
+}) {
+  const showToast = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
+  const handleFile = (picked: File | null) => {
+    if (!picked) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(picked.type)) {
+      showToast({ body: "Use a PNG, JPEG or WebP picture." });
+      return;
+    }
+    if (picked.size > MAX_ITEM_IMAGE_MB * 1048576) {
+      showToast({ body: `That picture is too big (max ${MAX_ITEM_IMAGE_MB} MB).` });
+      return;
+    }
+    onChange(picked);
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between text-[13px]">
+        <span className="font-medium text-primary">{label}</span>
+        <span className="text-secondary">Optional</span>
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="sr-only"
+        onChange={(e) => {
+          handleFile(e.target.files?.[0] ?? null);
+          e.target.value = "";
+        }}
+      />
+      {preview ? (
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-border bg-black/5 dark:bg-white/5">
+          <img src={preview} alt="Selected upload preview" className="h-full w-full object-cover" />
+          <button
+            type="button"
+            aria-label="Remove photo"
+            onClick={() => onChange(null)}
+            className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-black/65 text-white transition hover:bg-black/80"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-[13px] font-medium text-secondary transition hover:border-accent-bg/50 hover:text-primary"
+        >
+          <ImagePlus className="size-4" aria-hidden />
+          <span>Upload a photo (PNG, JPEG or WebP)</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Uploads an item photo to `/api/items/images` in live mode, or encodes a compact data URL in demo mode. */
+export async function uploadItemImage(file: File): Promise<string> {
+  if (isDemo) {
+    return new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = typeof reader.result === "string" ? reader.result : "";
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1200;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return resolve(result);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = () => resolve(result);
+        img.src = result;
+      };
+      reader.onerror = () => reject(new Error("Could not read that picture."));
+      reader.readAsDataURL(file);
+    });
+  }
+  const form = new FormData();
+  form.append("file", file);
+  const res = await apiUpload<{ id: string; url: string }>("/items/images", form);
+  return res.url;
 }
 
 /** Field error for TextInput/Selector status props */
