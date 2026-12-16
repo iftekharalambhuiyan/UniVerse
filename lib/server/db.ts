@@ -207,6 +207,12 @@ CREATE TABLE IF NOT EXISTS post_reactions (
   kind text NOT NULL CHECK (kind IN ('like','love','haha','wow','sad')),
   PRIMARY KEY (post_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS post_poll_votes (
+  post_id uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  option_index int NOT NULL CHECK (option_index BETWEEN 0 AND 9),
+  PRIMARY KEY (post_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS post_comments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   post_id uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -303,7 +309,8 @@ async function ensureReady(db: DbRunner) {
            AND to_regclass('public.chat_groups') IS NOT NULL
            AND to_regclass('public.chat_group_members') IS NOT NULL
            AND to_regclass('public.chat_group_messages') IS NOT NULL
-           AND to_regclass('public.item_images') IS NOT NULL) AS "hasAllTables"`,
+           AND to_regclass('public.item_images') IS NOT NULL
+           AND to_regclass('public.post_poll_votes') IS NOT NULL) AS "hasAllTables"`,
     );
     hasBaseData = Boolean(rows[0]?.hasBase);
     if (rows[0]?.hasBase && rows[0]?.hasAllTables) {

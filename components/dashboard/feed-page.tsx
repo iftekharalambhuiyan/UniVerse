@@ -26,7 +26,9 @@ type Who = { username: string; name: string; avatarV: string | null };
 type Pic = { id: string; w: number; h: number };
 type Post = Who & {
   id: string; body: string; createdAt: string; university: string; images: Pic[] | null;
-  reactions: Record<string, number> | null; mine: string | null; comments: number;
+  reactions: Record<string, number> | null; mine: string | null;
+  pollVotes?: Record<string, number> | null; myPollVote?: number | null;
+  comments: number;
 };
 type Comment = Who & { id: string; body: string; createdAt: string };
 
@@ -743,23 +745,6 @@ function Pictures({ images, name }: { images: Pic[]; name: string }) {
   );
 }
 
-const POLL_VOTES_KEY = "universe:feed-polls-v1";
-type PollStore = Record<string, { counts: number[]; myChoice: number | null }>;
-
-function readPollStore(): PollStore {
-  try {
-    return JSON.parse(localStorage.getItem(POLL_VOTES_KEY) ?? "{}") as PollStore;
-  } catch {
-    return {};
-  }
-}
-
-function writePollStore(next: PollStore) {
-  try {
-    localStorage.setItem(POLL_VOTES_KEY, JSON.stringify(next));
-  } catch {}
-}
-
 function parsePoll(body: string): { before: string; options: string[]; after: string } | null {
   const match = body.match(/📊 Poll:\r?\n((?:\d+\.\s+.+(?:\r?\n|$))+)/);
   if (!match || match.index === undefined) return null;
@@ -774,37 +759,20 @@ function parsePoll(body: string): { before: string; options: string[]; after: st
   return { before, options, after };
 }
 
-function InteractivePoll({ postId, options }: { postId: string; options: string[] }) {
-  const [store, setStore] = useState<PollStore>(() =>
-    typeof window === "undefined" ? {} : readPollStore(),
-  );
-  const entry = store[postId];
-  const counts =
-    entry && entry.counts.length === options.length
-      ? entry.counts
-      : options.map(() => 0);
-  const myChoice = entry?.myChoice ?? null;
+function InteractivePoll({
+  options,
+  pollVotes,
+  myPollVote,
+  onVote,
+}: {
+  options: string[];
+  pollVotes?: Record<string, number> | null;
+  myPollVote?: number | null;
+  onVote: (idx: number) => void;
+}) {
+  const counts = options.map((_, idx) => pollVotes?.[String(idx)] ?? 0);
+  const myChoice = myPollVote ?? null;
   const totalVotes = counts.reduce((sum, n) => sum + n, 0);
-
-  const vote = (idx: number) => {
-    const nextCounts = [...counts];
-    let nextChoice: number | null = idx;
-    if (myChoice === idx) {
-      nextCounts[idx] = Math.max(0, nextCounts[idx] - 1);
-      nextChoice = null;
-    } else {
-      if (myChoice !== null) {
-        nextCounts[myChoice] = Math.max(0, nextCounts[myChoice] - 1);
-      }
-      nextCounts[idx] += 1;
-    }
-    const nextStore = {
-      ...readPollStore(),
-      [postId]: { counts: nextCounts, myChoice: nextChoice },
-    };
-    writePollStore(nextStore);
-    setStore(nextStore);
-  };
 
   return (
     <div className="mx-5 mb-4 flex flex-col gap-2" role="group" aria-label="Poll">
@@ -816,7 +784,7 @@ function InteractivePoll({ postId, options }: { postId: string; options: string[
             key={`${idx}-${opt}`}
             type="button"
             data-voted={selected ? "true" : undefined}
-            onClick={() => vote(idx)}
+            onClick={() => onVote(idx)}
             className={`relative overflow-hidden rounded-2xl border px-4 py-2.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-accent ${
               selected
                 ? "border-accent-bg/70 shadow-xs"
@@ -874,6 +842,18 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
     onChange({ reactions: counts, mine: next });
     if (isDemo) return;
     api(`/feed/${post.id}/reaction`, { method: "PUT", body: { kind: next } }).catch((e) => (onChange(was), fail(e)));
+  };
+
+  const votePoll = (idx: number) => {
+    const was = { pollVotes: post.pollVotes, myPollVote: post.myPollVote };
+    const prevChoice = post.myPollVote ?? null;
+    const nextChoice = prevChoice === idx ? null : idx;
+    const counts = { ...(post.pollVotes ?? {}) };
+    if (prevChoice !== null) counts[String(prevChoice)] = Math.max(0, (counts[String(prevChoice)] ?? 1) - 1);
+    if (nextChoice !== null) counts[String(nextChoice)] = (counts[String(nextChoice)] ?? 0) + 1;
+    onChange({ pollVotes: counts, myPollVote: nextChoice });
+    if (isDemo) return;
+    api(`/feed/${post.id}/poll`, { method: "PUT", body: { optionIndex: nextChoice } }).catch((e) => (onChange(was), fail(e)));
   };
   const readDemoComments = (): Record<string, Comment[]> => {
     try {
@@ -1006,7 +986,12 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
                 {poll.before}
               </p>
             )}
-            <InteractivePoll postId={post.id} options={poll.options} />
+            <InteractivePoll
+              options={poll.options}
+              pollVotes={post.pollVotes}
+              myPollVote={post.myPollVote}
+              onVote={votePoll}
+            />
             {poll.after && (
               <p className="whitespace-pre-wrap break-words px-5 pb-4 text-[15px] leading-relaxed text-secondary">
                 {poll.after}
