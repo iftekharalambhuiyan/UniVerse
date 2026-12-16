@@ -981,11 +981,16 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
   .astryx-dialog > div {
     max-height: inherit !important;
     overflow-y: auto !important;
-    overflow-x: hidden;
+    overflow-x: hidden !important;
     overscroll-behavior: contain;
     overflow-anchor: none;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 45%, transparent) transparent;
+  }
+
+  .astryx-dialog > div > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .astryx-dialog > div::-webkit-scrollbar { width: 8px; }
