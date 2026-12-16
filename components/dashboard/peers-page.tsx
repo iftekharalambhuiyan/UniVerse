@@ -17,7 +17,6 @@ import { List, ListItem } from "@astryxdesign/core/List";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
-  Chips,
   Empty,
   FeaturePage,
   Meta,
@@ -36,24 +35,11 @@ import { isDemo } from "@/lib/auth";
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { deptName } from "@/components/auth/departments";
 import { skillIcon } from "@/components/dashboard/profile-icons";
-import { INTEREST_OPTIONS, SKILL_OPTIONS } from "@/lib/profile-options";
+import { INTEREST_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "@/lib/profile-options";
 
 const uniName = universityName;
 const first = (s: Student) => s.name.split(" ")[0];
 
-// The ten skills most students list, for one-tap filtering
-const topSkills = Object.entries(
-  students
-    .flatMap((s) => s.skills)
-    .reduce<Record<string, number>>(
-      (n, k) => ({ ...n, [k]: (n[k] ?? 0) + 1 }),
-      {},
-    ),
-)
-  .sort((a, b) => b[1] - a[1])
-  .slice(0, 10)
-  .map(([k]) => k);
-const SKILLS = ["Any skill", ...topSkills];
 const UNIS = [...new Set(students.map((s) => s.university))].sort();
 const DEPTS = [...new Set(students.map((s) => s.department))].sort();
 
@@ -89,6 +75,7 @@ export function PeersPage() {
   const [dept, setDept] = useState("all");
   const [skill, setSkill] = useState("Any skill");
   const [interest, setInterest] = useState("all");
+  const [lookingFor, setLookingFor] = useState("all");
   const [open, setOpen] = useState<Student | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Student | null>(null);
 
@@ -141,19 +128,6 @@ export function PeersPage() {
 
   const peersLoading = !isDemo && cachedApiPeers === null;
   const catalog = useMemo(() => (isDemo ? students : (apiPeers ?? [])), [apiPeers]);
-  const dynTopSkills = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const s of catalog) {
-      for (const k of s.skills) counts[k] = (counts[k] ?? 0) + 1;
-    }
-    return [
-      "Any skill",
-      ...Object.entries(counts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10)
-        .map(([k]) => k),
-    ];
-  }, [catalog]);
   const dynUnis = useMemo(
     () => [...new Set(catalog.map((s) => s.university))].sort(),
     [catalog],
@@ -284,6 +258,8 @@ export function PeersPage() {
       (uni === "all" || s.university === uni) &&
       (dept === "all" || s.department === dept) &&
       (skill === "Any skill" || s.skills.includes(skill)) &&
+      (lookingFor === "all" ||
+        s.lookingFor.toLowerCase() === lookingFor.toLowerCase()) &&
       (interest === "all" ||
         (interestMap.get(s.username.toLowerCase()) ?? []).some(
           (x) => x.toLowerCase() === interest.toLowerCase(),
@@ -305,7 +281,7 @@ export function PeersPage() {
           .toLowerCase()
           .includes(needle)),
   );
-  const pages = usePaged(found, 12, `${q}|${uni}|${dept}|${skill}|${interest}`);
+  const pages = usePaged(found, 12, `${q}|${uni}|${dept}|${skill}|${interest}|${lookingFor}`);
 
   const row = (s: Student, end: React.ReactNode) => (
     <ListItem
@@ -382,7 +358,7 @@ export function PeersPage() {
 
         {tab === "discover" && (
           <>
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(220px,1.9fr)_repeat(4,minmax(108px,0.82fr))]">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[minmax(160px,1.25fr)_repeat(5,minmax(100px,0.82fr))]">
               <SearchBox
                 label="Search students"
                 placeholder="Search skill, uni, dept or name…"
@@ -437,8 +413,17 @@ export function PeersPage() {
                 value={interest}
                 onChange={(v) => setInterest(v ?? "all")}
               />
+              <Selector
+                label="Looking for"
+                isLabelHidden
+                options={[
+                  { value: "all", label: "Looking for" },
+                  ...LOOKING_FOR.map((item) => ({ value: item, label: item })),
+                ]}
+                value={lookingFor}
+                onChange={(v) => setLookingFor(v ?? "all")}
+              />
             </div>
-            <Chips options={isDemo ? SKILLS : dynTopSkills} value={skill} onChange={setSkill} />
             <Meta>
               {found.length} {found.length === 1 ? "student" : "students"}
             </Meta>

@@ -7,7 +7,6 @@ import {
   Building2,
   CheckCircle2,
   MapPin,
-  Plus,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
@@ -18,7 +17,6 @@ import { TabList, Tab } from "@astryxdesign/core/TabList";
 import { CompanyLogo } from "@/components/dashboard/company-logo";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
-import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
   Chips,
@@ -64,7 +62,6 @@ export function JobsPage() {
     {},
   );
   const apiJobs = useItemKind<JobListing>("jobs");
-  const [postOpen, setPostOpen] = useState(false);
   const [applyingTo, setApplyingTo] = useState<JobListing | null>(null);
   const [viewing, setViewing] = useState<JobListing | null>(null);
 
@@ -115,14 +112,6 @@ export function JobsPage() {
       id="jobs"
       title="Job Board"
       description="Full-time, part-time, and remote roles for verified university students."
-      action={
-        <Button
-          label="Post a job"
-          variant="primary"
-          icon={<Plus className="size-4" />}
-          onClick={() => setPostOpen(true)}
-        />
-      }
     >
       <VStack gap={4}>
         <TabList
@@ -276,16 +265,6 @@ export function JobsPage() {
         )}
       </VStack>
 
-      <NewJobDialog
-        open={postOpen}
-        onOpenChange={setPostOpen}
-        onAdd={(job) => {
-          if (isDemo) setPostedJobs((list) => [job, ...list]);
-          else void apiJobs.create(job);
-          showToast({ body: `Published "${job.title}" to the Job Board.` });
-        }}
-      />
-
       <JobDetailsDialog
         job={viewing}
         onClose={() => setViewing(null)}
@@ -314,131 +293,6 @@ export function JobsPage() {
         }}
       />
     </FeaturePage>
-  );
-}
-
-function NewJobDialog({
-  open,
-  onOpenChange,
-  onAdd,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  onAdd: (job: JobListing) => void;
-}) {
-  const [f, setF] = useState({
-    title: "",
-    company: "",
-    type: "Full-time" as JobType,
-    location: "",
-    salary: "",
-    skills: "",
-    description: "",
-  });
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const set = (k: keyof typeof f) => (v: string) => {
-    setF((prev) => ({ ...prev, [k]: v }));
-    setErrors((e) => ({ ...e, [k]: "" }));
-  };
-
-  const submit = (): boolean => {
-    const next: Record<string, string> = {};
-    if (!f.title.trim()) next.title = "Enter a job title.";
-    if (!f.company.trim()) next.company = "Enter your company or lab name.";
-    if (!f.location.trim()) next.location = "Enter location or Remote.";
-    if (!f.description.trim()) next.description = "Add role details.";
-    setErrors(next);
-    if (Object.keys(next).length) return false;
-
-    onAdd({
-      id: `job-${Date.now()}`,
-      title: f.title.trim(),
-      company: f.company.trim(),
-      type: f.type,
-      location: f.location.trim(),
-      salary: f.salary.trim() || "Negotiable",
-      skills: f.skills
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      posted: "Just now",
-      description: f.description.trim(),
-    });
-    setF({
-      title: "",
-      company: "",
-      type: "Full-time",
-      location: "",
-      salary: "",
-      skills: "",
-      description: "",
-    });
-    return true;
-  };
-
-  return (
-    <PostDialog
-      isOpen={open}
-      onOpenChange={onOpenChange}
-      title="Post a job"
-      subtitle="Reach verified university students across Bangladesh."
-      submitLabel="Publish job"
-      onSubmit={submit}
-    >
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextInput
-          label="Job title"
-          placeholder="e.g. Junior Backend Developer"
-          value={f.title}
-          onChange={set("title")}
-          status={errorOf(errors.title)}
-        />
-        <TextInput
-          label="Employer / Company"
-          placeholder="e.g. Acme Tech BD"
-          value={f.company}
-          onChange={set("company")}
-          status={errorOf(errors.company)}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Selector
-          label="Job type"
-          options={["Full-time", "Part-time", "Remote"]}
-          value={f.type}
-          onChange={(v) => set("type")(v ?? "Full-time")}
-        />
-        <TextInput
-          label="Location"
-          placeholder="e.g. Banani, Dhaka or Remote"
-          value={f.location}
-          onChange={set("location")}
-          status={errorOf(errors.location)}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextInput
-          label="Compensation"
-          placeholder="e.g. ৳25,000 / mo"
-          value={f.salary}
-          onChange={set("salary")}
-        />
-        <TextInput
-          label="Skills (comma-separated)"
-          placeholder="e.g. React, Python, Figma"
-          value={f.skills}
-          onChange={set("skills")}
-        />
-      </div>
-      <TextArea
-        label="Description"
-        placeholder="Responsibilities, hours per week, and who should apply…"
-        rows={3}
-        value={f.description}
-        onChange={set("description")}
-        status={errorOf(errors.description)}
-      />
-    </PostDialog>
   );
 }
 
