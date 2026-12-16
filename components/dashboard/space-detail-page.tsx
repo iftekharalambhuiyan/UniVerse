@@ -314,12 +314,14 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                     onClick={() => joinSpace(space)}
                   />
                 )}
-          <Button
-            label="Post announcement"
-            variant="primary"
-            icon={<Plus className="size-4" />}
-            onClick={() => setOpenPost(true)}
-          />
+          {!official && (
+            <Button
+              label="Post announcement"
+              variant="primary"
+              icon={<Plus className="size-4" />}
+              onClick={() => setOpenPost(true)}
+            />
+          )}
         </HStack>
       }
     >

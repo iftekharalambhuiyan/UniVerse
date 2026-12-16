@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
-import { body, me, route } from "@/lib/server/http";
+import { body, fail, me, route } from "@/lib/server/http";
 import { data, kind } from "@/lib/server/items";
 
 type Ctx = { params: Promise<{ kind: string }> };
@@ -25,10 +25,15 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
 export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   const u = await me(req);
   const k = kind((await params).kind);
+  const d = data((await body(req)).data);
+  if (k === "spaces") {
+    const [sp] = await q("SELECT official FROM spaces WHERE id::text=$1", [String((d as { spaceId?: unknown }).spaceId)]);
+    if (sp?.official) fail(403, "Students can't post in official spaces.");
+  }
   const [row] = await q(
     `INSERT INTO items (kind, owner_id, university, data) VALUES ($1,$2,$3,$4)
      RETURNING id, data, university, created_at AS "createdAt"`,
-    [k, u.id, u.university, JSON.stringify(data((await body(req)).data))],
+    [k, u.id, u.university, JSON.stringify(d)],
   );
   return Response.json({ ...row, owner: u.username, ownerName: u.name, mine: true, responded: [] }, { status: 201 });
 });
