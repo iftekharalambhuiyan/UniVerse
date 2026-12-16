@@ -83,7 +83,7 @@ export function LostFoundPage() {
   const apiLf = useItemKind<LfPost & { resolved?: boolean }>("lost-found");
   const [open, setOpen] = useState(false);
 
-  const all: LfPost[] = isDemo
+  const all: (LfPost & { _owner?: string })[] = isDemo
     ? [...mine, ...lostFoundAll].filter((p) => !resolved.includes(p.id))
     : (apiLf.rows ?? []).filter((p) => !p.resolved);
   const loading = !isDemo && apiLf.rows === null;
@@ -109,7 +109,7 @@ export function LostFoundPage() {
   const count = (k: LfPost["kind"]) => all.filter((p) => p.kind === k).length;
   const pages = usePaged(shown, 6, `${tab}|${q}|${cat}`);
 
-  const reply = (p: LfPost) => {
+  const reply = (p: LfPost & { _owner?: string }) => {
     if (isDemo) setReplied((r) => (r.includes(p.id) ? r : [...r, p.id]));
     else void apiLf.respond(p.id, "reply");
     const first = p.by.split(" ")[0];
@@ -118,7 +118,7 @@ export function LostFoundPage() {
         ? `Hi ${first}, I think the "${p.item}" you found (${p.where}) might be mine.`
         : `Hi ${first}, I think I saw your "${p.item}" (${p.where}).`;
     router.push(
-      `/chat?with=${encodeURIComponent(usernameOf(p.by))}&about=${encodeURIComponent(about)}`,
+      `/chat?with=${encodeURIComponent(p._owner || usernameOf(p.by))}&about=${encodeURIComponent(about)}`,
     );
   };
 

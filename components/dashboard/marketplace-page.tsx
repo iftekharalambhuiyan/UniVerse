@@ -101,9 +101,9 @@ export function MarketplacePage() {
   const [mine, setMine] = useStored<Product[]>("market-mine", []);
   const apiProducts = useItemKind<Product>("marketplace");
   const router = useRouter();
-  const [open, setOpen] = useState<Product | null>(null);
+  const [open, setOpen] = useState<(Product & { _owner?: string }) | null>(null);
   const [selling, setSelling] = useState(false);
-  const all: Product[] = isDemo ? [...mine, ...productsAll] : (apiProducts.rows ?? []);
+  const all: (Product & { _owner?: string })[] = isDemo ? [...mine, ...productsAll] : (apiProducts.rows ?? []);
   const loading = !isDemo && apiProducts.rows === null;
   const myIds = new Set(
     isDemo
@@ -111,10 +111,10 @@ export function MarketplacePage() {
       : (apiProducts.rows ?? []).filter((m) => m._mine).map((m) => m.id),
   );
 
-  const messageSeller = (p: Product) => {
+  const messageSeller = (p: Product & { _owner?: string }) => {
     const about = `Hi ${p.by.split(" ")[0]}, I'm interested in your "${p.title}" (${p.category} · ${p.condition} · ${taka(p.price)}${p.negotiable ? ", negotiable" : ""}). Is it still available?`;
     router.push(
-      `/chat?with=${encodeURIComponent(usernameOf(p.by))}&about=${encodeURIComponent(about)}`,
+      `/chat?with=${encodeURIComponent(p._owner || usernameOf(p.by))}&about=${encodeURIComponent(about)}`,
     );
   };
 

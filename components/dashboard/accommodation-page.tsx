@@ -79,7 +79,7 @@ function PlacePhoto({ listing }: { listing: Listing }) {
 }
 
 /** Opens a chat with whoever posted it, with the first message already written about the post (you read it, add to it, send it) */
-function AskButton({ label, by, about }: { label: string; by: string; about: string }) {
+function AskButton({ label, by, owner, about }: { label: string; by: string; owner?: string; about: string }) {
   const router = useRouter();
   return (
     <Button
@@ -88,7 +88,7 @@ function AskButton({ label, by, about }: { label: string; by: string; about: str
       variant="primary"
       onClick={() =>
         router.push(
-          `/chat?with=${encodeURIComponent(usernameOf(by))}&about=${encodeURIComponent(about)}`,
+          `/chat?with=${encodeURIComponent(owner || usernameOf(by))}&about=${encodeURIComponent(about)}`,
         )
       }
     />
@@ -110,8 +110,8 @@ export function AccommodationPage() {
   const apiWanted = useItemKind<Wanted>("wanted");
   const [open, setOpen] = useState(false);
 
-  const allOffers: Listing[] = isDemo ? [...mine.offers, ...listingsAll] : (apiListings.rows ?? []);
-  const allWanted: Wanted[] = isDemo ? [...mine.wanted, ...wantedAll] : (apiWanted.rows ?? []);
+  const allOffers: (Listing & { _owner?: string })[] = isDemo ? [...mine.offers, ...listingsAll] : (apiListings.rows ?? []);
+  const allWanted: (Wanted & { _owner?: string })[] = isDemo ? [...mine.wanted, ...wantedAll] : (apiWanted.rows ?? []);
   const offersLoading = !isDemo && apiListings.rows === null;
   const wantedLoading = !isDemo && apiWanted.rows === null;
   const myIds = new Set(
@@ -277,6 +277,7 @@ export function AccommodationPage() {
                           <AskButton
                             label="Ask about it"
                             by={l.by}
+                            owner={l._owner}
                             about={`Hi ${l.by.split(" ")[0]}, I'm interested in your listing "${l.title}" (${l.type} · ৳${l.rent.toLocaleString()}/month · ${l.area}, ${l.distance} from ${l.near}). Is it still available?`}
                           />
                         )}
@@ -360,6 +361,7 @@ export function AccommodationPage() {
                         <AskButton
                           label="I have a place"
                           by={w.by}
+                          owner={w._owner}
                           about={`Hi ${w.by.split(" ")[0]}, I saw your post looking for a ${w.type.toLowerCase()} in ${w.areas} (budget ৳${w.budget.toLocaleString()}/month, from ${w.moveIn}). I may have a place that suits you.`}
                         />
                       )}
