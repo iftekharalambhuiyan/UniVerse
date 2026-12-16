@@ -3,8 +3,17 @@
 // Accommodation: seats, rooms, flats and hostels on offer, and students looking for a place by type and area.
 import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
-import { useState } from "react";
-import { BedDouble, MapPin, Plus, Search } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  BedDouble,
+  ChevronLeft,
+  ChevronRight,
+  ImagePlus,
+  MapPin,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -24,8 +33,6 @@ import {
   Chips,
   Empty,
   FeaturePage,
-  ImagePlaceholder,
-  ImageUploadField,
   Meta,
   PageLoader,
   PostDialog,
@@ -64,16 +71,80 @@ const matches = (q: string, ...fields: string[]) =>
   !q.trim() ||
   fields.some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
 
+const PLACE_FALLBACK_GALLERY: Record<PlaceType, string[]> = {
+  Seat: ["/accommodation/seat.jpg", "/accommodation/seat-2.jpg", "/accommodation/study-desk.jpg"],
+  Room: ["/accommodation/room.jpg", "/accommodation/room-2.jpg", "/accommodation/study-desk.jpg"],
+  Flat: ["/accommodation/flat.jpg", "/accommodation/flat-2.jpg", "/accommodation/sublet-2.jpg"],
+  Hostel: ["/accommodation/hostel.jpg", "/accommodation/hostel-2.jpg", "/accommodation/seat-2.jpg"],
+  Sublet: ["/accommodation/sublet.jpg", "/accommodation/sublet-2.jpg", "/accommodation/room-2.jpg"],
+};
+
 function PlacePhoto({ listing }: { listing: Listing }) {
-  if (!listing.image) return <ImagePlaceholder className="aspect-[16/10] w-full" />;
+  const photos =
+    listing.images && listing.images.length > 0
+      ? listing.images
+      : listing.image
+        ? [listing.image, ...PLACE_FALLBACK_GALLERY[listing.type].filter((u) => u !== listing.image)]
+        : PLACE_FALLBACK_GALLERY[listing.type];
+
+  const [index, setIndex] = useState(0);
+  const safeIdx = index % photos.length;
+  const go = (delta: number) =>
+    setIndex((prev) => (prev + delta + photos.length) % photos.length);
+
   return (
-    <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+    <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
       <img
-        src={listing.image}
-        alt={`${listing.type} — ${listing.title}`}
-        className="h-full w-full object-cover"
+        src={photos[safeIdx]}
+        alt={`${listing.type} — ${listing.title} (photo ${safeIdx + 1} of ${photos.length})`}
+        className="h-full w-full object-cover transition-transform duration-300"
         loading="lazy"
       />
+      {photos.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              go(-1);
+            }}
+            aria-label="Previous photo"
+            className="absolute left-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              go(1);
+            }}
+            aria-label="Next photo"
+            className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/45 text-white backdrop-blur-md transition hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <ChevronRight className="size-4" aria-hidden />
+          </button>
+          <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm">
+            {safeIdx + 1} / {photos.length}
+          </span>
+          <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/40 px-2 py-1 backdrop-blur-sm">
+            {photos.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIndex(i);
+                }}
+                aria-label={`View photo ${i + 1}`}
+                className={`h-1.5 rounded-full transition-all ${
+                  i === safeIdx ? "w-4 bg-white" : "w-1.5 bg-white/55 hover:bg-white/80"
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -404,6 +475,30 @@ export function AccommodationPage() {
   );
 }
 
+async function compressPhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Failed to read photo."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        const maxW = 1000;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return resolve(String(reader.result));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function PlaceDialog({
   isOpen,
   onOpenChange,
@@ -433,13 +528,41 @@ function PlaceDialog({
     details: "",
   };
   const [f, setF] = useState(empty);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
+  const [dragOver, setDragOver] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const fileRef = useRef<HTMLInputElement>(null);
   const set = (k: keyof typeof empty) => (v: string | null) => {
     setF((p) => ({ ...p, [k]: v ?? "" }));
     setErrors((e) => ({ ...e, [k]: "" }));
   };
   const offering = f.kind === "offer";
+
+  const addFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const picked = Array.from(files).filter((file) => file.type.startsWith("image/"));
+    if (!picked.length) {
+      setErrors((e) => ({ ...e, photos: "Please choose PNG, JPEG, or WebP images." }));
+      return;
+    }
+    const room = Math.max(0, 5 - photos.length);
+    if (room === 0) {
+      showToast({ body: "You can upload up to 5 photos per listing." });
+      return;
+    }
+    try {
+      const nextEntries = await Promise.all(
+        picked.slice(0, room).map(async (file) => ({
+          file,
+          preview: await compressPhoto(file),
+        })),
+      );
+      setPhotos((prev) => [...prev, ...nextEntries].slice(0, 5));
+      setErrors((e) => ({ ...e, photos: "" }));
+    } catch {
+      setErrors((e) => ({ ...e, photos: "Could not process one of the selected photos." }));
+    }
+  };
 
   const submit = async () => {
     const e: Record<string, string> = {};
@@ -452,12 +575,14 @@ function PlaceDialog({
       e.rent = offering
         ? "Enter the monthly rent."
         : "Enter your monthly budget.";
+    if (offering && photos.length === 0)
+      e.photos = "Add at least 1 photo of the accommodation.";
     setErrors(e);
     if (Object.keys(e).length) return false;
-    let image: string | undefined;
-    if (offering && imageFile) {
+    let uploadedImages: string[] = photos.map((p) => p.preview);
+    if (offering && !isDemo) {
       try {
-        image = await uploadItemImage(imageFile);
+        uploadedImages = await Promise.all(photos.map((p) => uploadItemImage(p.file)));
       } catch (err) {
         showToast({ body: (err as Error).message });
         return false;
@@ -484,8 +609,9 @@ function PlaceDialog({
             .filter(Boolean),
           by,
           time: "Just now",
-          details: f.details.trim() || "Message me for photos and a visit.",
-          ...(image ? { image } : {}),
+          details: f.details.trim() || "Message me for more details and a visit.",
+          image: uploadedImages[0],
+          images: uploadedImages,
         },
       });
     else
@@ -505,7 +631,7 @@ function PlaceDialog({
         },
       });
     setF(empty);
-    setImageFile(null);
+    setPhotos([]);
     showToast({
       body: "Posted. You'll get a message when someone's interested.",
     });
@@ -597,6 +723,104 @@ function PlaceDialog({
           />
         )}
       </div>
+      {offering && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-primary">
+              Photos <span className="text-red-500">*</span>
+            </span>
+            <span className="text-[11.5px] text-secondary">
+              {photos.length}/5 added (at least 1 required)
+            </span>
+          </div>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              void addFiles(e.dataTransfer.files);
+            }}
+            className={`rounded-2xl border border-dashed p-3 transition-colors ${
+              errors.photos
+                ? "border-red-500/70 bg-red-500/[0.04]"
+                : dragOver
+                  ? "border-blue-500 bg-blue-500/[0.08]"
+                  : "border-blue-500/30 bg-blue-500/[0.04]"
+            }`}
+          >
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+              hidden
+              onChange={(e) => {
+                void addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            {photos.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="flex w-full flex-col items-center justify-center gap-1.5 py-3 text-center"
+              >
+                <span className="grid size-9 place-items-center rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400">
+                  <ImagePlus className="size-4.5" aria-hidden />
+                </span>
+                <span className="text-[13px] font-medium text-primary">
+                  Click or drag &amp; drop photos here
+                </span>
+                <span className="text-[11.5px] text-secondary">
+                  Add up to 5 photos (PNG, JPEG, WebP)
+                </span>
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {photos.map((item, i) => (
+                  <div
+                    key={i}
+                    className="relative size-16 overflow-hidden rounded-xl border border-border"
+                  >
+                    <img
+                      src={item.preview}
+                      alt={`Upload ${i + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPhotos((prev) => prev.filter((_, idx) => idx !== i))
+                      }
+                      aria-label={`Remove photo ${i + 1}`}
+                      className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded-full bg-black/70 text-white hover:bg-black"
+                    >
+                      <X className="size-3" />
+                    </button>
+                  </div>
+                ))}
+                {photos.length < 5 && (
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    className="grid size-16 place-items-center rounded-xl border border-dashed border-blue-500/40 bg-blue-500/[0.06] text-blue-600 transition-colors hover:bg-blue-500/12 dark:text-blue-400"
+                    aria-label="Add more photos"
+                  >
+                    <Plus className="size-5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {errors.photos && (
+            <span className="text-[12px] text-red-500">{errors.photos}</span>
+          )}
+        </div>
+      )}
       <TextArea
         label={offering ? "Details" : "About you"}
         isOptional
@@ -609,9 +833,6 @@ function PlaceDialog({
         onChange={set("details")}
         rows={2}
       />
-      {offering && (
-        <ImageUploadField file={imageFile} onChange={setImageFile} />
-      )}
     </PostDialog>
   );
 }

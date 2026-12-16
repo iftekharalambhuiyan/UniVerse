@@ -246,6 +246,7 @@ export type Listing = {
   time: string;
   details: string;
   image?: string;
+  images?: string[];
 };
 
 export type Wanted = {
@@ -277,6 +278,7 @@ export const listingsAll: Listing[] = [
     details:
       "Two students per room, four rooms. Meals ৳3,000 a month extra if you want them.",
     image: "/accommodation/seat.jpg",
+    images: ["/accommodation/seat.jpg", "/accommodation/seat-2.jpg", "/accommodation/study-desk.jpg"],
   },
   {
     id: "l2",
@@ -292,6 +294,7 @@ export const listingsAll: Listing[] = [
     time: "5 h ago",
     details: "In a family flat, quiet building. Gate closes at 10:30 pm.",
     image: "/accommodation/room.jpg",
+    images: ["/accommodation/room.jpg", "/accommodation/room-2.jpg", "/accommodation/study-desk.jpg"],
   },
   {
     id: "l3",
@@ -308,6 +311,7 @@ export const listingsAll: Listing[] = [
     details:
       "Owner rents to students only. Two months' advance. Available from 1 January.",
     image: "/accommodation/flat.jpg",
+    images: ["/accommodation/flat.jpg", "/accommodation/flat-2.jpg", "/accommodation/sublet-2.jpg"],
   },
   {
     id: "l4",
@@ -324,6 +328,7 @@ export const listingsAll: Listing[] = [
     details:
       "I'm moving out at the end of the semester. The warden keeps a waiting list, I can introduce you.",
     image: "/accommodation/hostel.jpg",
+    images: ["/accommodation/hostel.jpg", "/accommodation/hostel-2.jpg", "/accommodation/seat-2.jpg"],
   },
   {
     id: "l5",
@@ -340,6 +345,7 @@ export const listingsAll: Listing[] = [
     details:
       "Going home for internship, January and February. Bed, table and fan included.",
     image: "/accommodation/sublet.jpg",
+    images: ["/accommodation/sublet.jpg", "/accommodation/sublet-2.jpg", "/accommodation/room-2.jpg"],
   },
   {
     id: "l6",
@@ -354,7 +360,8 @@ export const listingsAll: Listing[] = [
     by: "Imran Hossain",
     time: "3 days ago",
     details: "Third-years in the mess. Meal manager rotates every month.",
-    image: "/accommodation/seat.jpg",
+    image: "/accommodation/seat-2.jpg",
+    images: ["/accommodation/seat-2.jpg", "/accommodation/seat.jpg", "/accommodation/hostel-2.jpg"],
   },
   {
     id: "l7",
@@ -369,7 +376,8 @@ export const listingsAll: Listing[] = [
     by: "Lamia Akter",
     time: "4 days ago",
     details: "Flatmates are two DIU students. Bills split three ways.",
-    image: "/accommodation/room.jpg",
+    image: "/accommodation/room-2.jpg",
+    images: ["/accommodation/room-2.jpg", "/accommodation/room.jpg", "/accommodation/flat-2.jpg"],
   },
 ];
 
