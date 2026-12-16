@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
 import { body, fail, me, route } from "@/lib/server/http";
+import { space } from "@/lib/server/spaces";
 import { data, kind } from "@/lib/server/items";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 type Ctx = { params: Promise<{ kind: string }> };
 
 /** Newest 200 posts of one kind. ?university=BUET narrows it; `mine` and `responded` are about the signed-in user */
@@ -28,14 +28,11 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   const k = kind((await params).kind);
   const d = data((await body(req)).data);
   if (k === "spaces") {
-    const sid = String((d as { spaceId?: unknown }).spaceId ?? "").toLowerCase();
-    const [sp] = UUID.test(sid)
-      ? await q("SELECT name, official, authority FROM spaces WHERE id=$1", [sid])
-      : [];
-    if (!sp) fail(400, "Pick a real space.");
+    const sp = await space(String((d as { spaceId?: unknown }).spaceId ?? ""), u.id);
     if (sp.official) fail(403, "Students can't post in official spaces.");
-    // Server-owned facts: the client can't claim another space's name or official badge
-    Object.assign(d, { spaceId: sid, spaceName: sp.name, official: false, authority: sp.authority ?? undefined });
+    if (!sp.role) fail(403, "Join this space to post in it.");
+    // Server-owned facts: the client can't claim another space, author, university or badge
+    Object.assign(d, { spaceId: sp.id, spaceName: sp.name, official: false, authority: sp.authority ?? undefined, from: u.name, university: sp.university ?? u.university });
   }
   const [row] = await q(
     `INSERT INTO items (kind, owner_id, university, data) VALUES ($1,$2,$3,$4)
