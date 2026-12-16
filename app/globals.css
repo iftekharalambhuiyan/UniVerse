@@ -974,6 +974,37 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
   }
 
   /* Glass modal dialogs */
+  .astryx-dialog {
+    max-height: min(85dvh, calc(100dvh / var(--ui-zoom, 1) - 2rem)) !important;
+  }
+
+  .astryx-dialog > div {
+    max-height: inherit !important;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    overflow-anchor: none;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-text-secondary) 45%, transparent) transparent;
+  }
+
+  .astryx-dialog > div::-webkit-scrollbar { width: 8px; }
+  .astryx-dialog > div::-webkit-scrollbar-track { background: transparent; }
+  .astryx-dialog > div::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-text-secondary) 40%, transparent);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  .astryx-dialog > div::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--color-text-secondary) 70%, transparent);
+    background-clip: padding-box;
+  }
+
+  .astryx-dialog textarea {
+    scroll-margin-block: 24px;
+  }
+
   html[data-resolved-theme="light"] .astryx-dialog {
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(246, 250, 255, 0.80) 100%);
     -webkit-backdrop-filter: blur(36px) saturate(210%) brightness(1.04);
