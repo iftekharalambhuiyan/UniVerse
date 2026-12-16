@@ -118,6 +118,16 @@ export function MarketplacePage() {
     );
   };
 
+  const markAsSold = (id: string) => {
+    if (isDemo) {
+      setMine((m) => m.filter((x) => x.id !== id));
+    } else {
+      void apiProducts.remove(id);
+    }
+    if (open?.id === id) setOpen(null);
+    showToast({ body: "Marked as sold and taken down." });
+  };
+
   const search = all.filter(
     (p) =>
       (condition === "any" || p.condition === condition) &&
@@ -227,16 +237,23 @@ export function MarketplacePage() {
                       </span>
                     </span>
                   </button>
-                  {!myIds.has(p.id) && (
-                    <div className="px-1 pt-0.5">
+                  <div className="px-1 pt-0.5">
+                    {myIds.has(p.id) ? (
+                      <Button
+                        label="Mark as sold"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => markAsSold(p.id)}
+                      />
+                    ) : (
                       <Button
                         label="Message seller"
                         size="sm"
                         variant="secondary"
                         onClick={() => messageSeller(p)}
                       />
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -291,15 +308,7 @@ export function MarketplacePage() {
                   <Button
                     label="Mark as sold"
                     variant="secondary"
-                    onClick={() => {
-                      if (isDemo) {
-                        setMine((m) => m.filter((x) => x.id !== open.id));
-                      } else {
-                        void apiProducts.remove(open.id);
-                      }
-                      setOpen(null);
-                      showToast({ body: "Marked as sold and taken down." });
-                    }}
+                    onClick={() => markAsSold(open.id)}
                   />
                 ) : (
                   <Button
