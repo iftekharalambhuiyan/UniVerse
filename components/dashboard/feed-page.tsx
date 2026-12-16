@@ -378,6 +378,32 @@ function parseAnonymous(body: string): { isAnon: boolean; cleanBody: string } {
   return { isAnon: false, cleanBody: body };
 }
 
+const URL_RE = /(https?:\/\/[^\s<>"']+)/g;
+
+function renderLinkedText(text: string) {
+  const parts = text.split(URL_RE);
+  return parts.map((part, idx) => {
+    if (idx % 2 === 1 && /^https?:\/\//i.test(part)) {
+      const clean = part.replace(/[.,;:!?)]+$/, "");
+      const trail = part.slice(clean.length);
+      return (
+        <span key={idx}>
+          <a
+            href={clean}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="break-all text-accent underline decoration-accent/40 underline-offset-2 transition-colors hover:decoration-accent"
+          >
+            {clean}
+          </a>
+          {trail}
+        </span>
+      );
+    }
+    return part;
+  });
+}
+
 const FEELINGS = [
   "😊 Happy",
   "📚 Studying",
@@ -975,7 +1001,7 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
         if (!poll) {
           return cleanBody ? (
             <p className="whitespace-pre-wrap break-words px-5 pb-4 text-[17px] leading-relaxed text-primary">
-              {cleanBody}
+              {renderLinkedText(cleanBody)}
             </p>
           ) : null;
         }
@@ -983,7 +1009,7 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
           <>
             {poll.before && (
               <p className="whitespace-pre-wrap break-words px-5 pb-3 text-[17px] leading-relaxed text-primary">
-                {poll.before}
+                {renderLinkedText(poll.before)}
               </p>
             )}
             <InteractivePoll
@@ -994,7 +1020,7 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
             />
             {poll.after && (
               <p className="whitespace-pre-wrap break-words px-5 pb-4 text-[15px] leading-relaxed text-secondary">
-                {poll.after}
+                {renderLinkedText(poll.after)}
               </p>
             )}
           </>
