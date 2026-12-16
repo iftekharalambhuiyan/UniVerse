@@ -261,7 +261,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
       meta={
         <HStack gap={2} vAlign="center" wrap="wrap">
           <HStack gap={1.5} wrap="wrap">
-                    {!official && space.status === "active" && (
+                    {!official && (
                       <Badge label={`Student · ${kindLabel}`} />
                     )}
                     <Badge
