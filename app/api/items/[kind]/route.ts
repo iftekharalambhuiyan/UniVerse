@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
 import { body, fail, me, route } from "@/lib/server/http";
-import { space } from "@/lib/server/spaces";
+import { isMod, space } from "@/lib/server/spaces";
 import { data, kind } from "@/lib/server/items";
 
 type Ctx = { params: Promise<{ kind: string }> };
@@ -32,7 +32,9 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
     if (sp.official) fail(403, "Students can't post in official spaces.");
     if (!sp.role) fail(403, "Join this space to post in it.");
     // Server-owned facts: the client can't claim another space, author, university or badge
-    Object.assign(d, { spaceId: sp.id, spaceName: sp.name, official: false, authority: sp.authority ?? undefined, from: u.name, university: sp.university ?? u.university });
+    // Only admins/moderators can post Notices (announcements); everyone else posts plain Posts
+    const kindOk = isMod(sp.role) && d.kind === "Notice" ? "Notice" : "Post";
+    Object.assign(d, { kind: kindOk, spaceId: sp.id, spaceName: sp.name, official: false, authority: sp.authority ?? undefined, from: u.name, university: sp.university ?? u.university });
   }
   const [row] = await q(
     `INSERT INTO items (kind, owner_id, university, data) VALUES ($1,$2,$3,$4)
