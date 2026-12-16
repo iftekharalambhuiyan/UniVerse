@@ -251,11 +251,6 @@ export function CommutePage() {
           hasDivider
         >
           <Tab
-            value="my-groups"
-            label="My Groups"
-            endContent={<Badge label={String(myGroups.length)} />}
-          />
-          <Tab
             value="groups"
             label="Looking For Members"
             endContent={<Badge label={String(groups.length)} />}
@@ -264,6 +259,11 @@ export function CommutePage() {
             value="rides"
             label="One-Off Rides"
             endContent={<Badge label={String(rides.length)} />}
+          />
+          <Tab
+            value="my-groups"
+            label="My Groups"
+            endContent={<Badge label={String(myGroups.length)} />}
           />
           <Tab
             value="history"
