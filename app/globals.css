@@ -1018,12 +1018,15 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
 
   .astryx-dialog textarea {
     scroll-margin-block: 24px;
-    caret-color: var(--color-text-primary);
-    resize: none;
+    caret-color: var(--color-text-primary) !important;
+    cursor: text;
+    position: relative;
+    z-index: 1;
+    transform: translateZ(0);
   }
 
   .astryx-dialog input {
-    caret-color: var(--color-text-primary);
+    caret-color: var(--color-text-primary) !important;
   }
 
   html[data-resolved-theme="light"] .astryx-dialog {
