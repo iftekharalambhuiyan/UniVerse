@@ -10,6 +10,7 @@ import {
   Car,
   Gem,
   House,
+  Image as ImageIcon,
   ImagePlus,
   LayoutGrid,
   Loader2,
@@ -384,7 +385,23 @@ export function PostDialog({
 
 const MAX_ITEM_IMAGE_MB = 8;
 
-/** Optional single-image picker with preview and clear button for item posting dialogs */
+/** Subtle placeholder shown on cards when a post has no uploaded image */
+export function ImagePlaceholder({
+  className = "aspect-[16/10] w-full",
+}: {
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={`grid place-items-center overflow-hidden rounded-xl bg-black/5 text-secondary/45 dark:bg-white/5 ${className}`}
+    >
+      <ImageIcon className="size-8" strokeWidth={1.5} />
+    </span>
+  );
+}
+
+/** Optional single-image picker with drag-and-drop, preview, and clear button for item posting dialogs */
 export function ImageUploadField({
   label = "Photo",
   file,
@@ -396,6 +413,7 @@ export function ImageUploadField({
 }) {
   const showToast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => {
     return () => {
@@ -448,10 +466,24 @@ export function ImageUploadField({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-3 text-[13px] font-medium text-secondary transition hover:border-accent-bg/50 hover:text-primary"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            handleFile(e.dataTransfer.files?.[0] ?? null);
+          }}
+          className={`flex items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-4 text-[13px] font-medium transition ${
+            dragging
+              ? "border-accent-bg bg-accent/10 text-primary"
+              : "border-border text-secondary hover:border-accent-bg/50 hover:text-primary"
+          }`}
         >
           <ImagePlus className="size-4" aria-hidden />
-          <span>Upload a photo (PNG, JPEG or WebP)</span>
+          <span>Drag &amp; drop or click to upload a photo (PNG, JPEG or WebP)</span>
         </button>
       )}
     </div>

@@ -24,6 +24,7 @@ import {
   Chips,
   Empty,
   FeaturePage,
+  ImagePlaceholder,
   ImageUploadField,
   Meta,
   PageLoader,
@@ -64,7 +65,7 @@ const matches = (q: string, ...fields: string[]) =>
   fields.some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
 
 function PlacePhoto({ listing }: { listing: Listing }) {
-  if (!listing.image) return null;
+  if (!listing.image) return <ImagePlaceholder className="aspect-[16/10] w-full" />;
   return (
     <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
       <img

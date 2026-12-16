@@ -34,6 +34,7 @@ import {
   Chips,
   Empty,
   FeaturePage,
+  ImagePlaceholder,
   ImageUploadField,
   Meta,
   PageLoader,
@@ -180,7 +181,7 @@ export function LostFoundPage() {
                 return (
                   <Card key={p.id} padding={5} width="100%">
                     <VStack gap={3}>
-                      {p.image && (
+                      {p.image ? (
                         <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
                           <img
                             src={p.image}
@@ -189,6 +190,8 @@ export function LostFoundPage() {
                             loading="lazy"
                           />
                         </div>
+                      ) : (
+                        <ImagePlaceholder className="aspect-[16/10] w-full" />
                       )}
                       <HStack gap={3} vAlign="start">
                         <span

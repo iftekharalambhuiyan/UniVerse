@@ -276,6 +276,7 @@ export const listingsAll: Listing[] = [
     time: "2 h ago",
     details:
       "Two students per room, four rooms. Meals ৳3,000 a month extra if you want them.",
+    image: "/accommodation/seat.jpg",
   },
   {
     id: "l2",
@@ -290,6 +291,7 @@ export const listingsAll: Listing[] = [
     by: "Sadia Islam",
     time: "5 h ago",
     details: "In a family flat, quiet building. Gate closes at 10:30 pm.",
+    image: "/accommodation/room.jpg",
   },
   {
     id: "l3",
@@ -305,6 +307,7 @@ export const listingsAll: Listing[] = [
     time: "Yesterday",
     details:
       "Owner rents to students only. Two months' advance. Available from 1 January.",
+    image: "/accommodation/flat.jpg",
   },
   {
     id: "l4",
@@ -320,6 +323,7 @@ export const listingsAll: Listing[] = [
     time: "Yesterday",
     details:
       "I'm moving out at the end of the semester. The warden keeps a waiting list, I can introduce you.",
+    image: "/accommodation/hostel.jpg",
   },
   {
     id: "l5",
@@ -335,6 +339,7 @@ export const listingsAll: Listing[] = [
     time: "2 days ago",
     details:
       "Going home for internship, January and February. Bed, table and fan included.",
+    image: "/accommodation/sublet.jpg",
   },
   {
     id: "l6",
@@ -349,6 +354,7 @@ export const listingsAll: Listing[] = [
     by: "Imran Hossain",
     time: "3 days ago",
     details: "Third-years in the mess. Meal manager rotates every month.",
+    image: "/accommodation/seat.jpg",
   },
   {
     id: "l7",
@@ -363,6 +369,7 @@ export const listingsAll: Listing[] = [
     by: "Lamia Akter",
     time: "4 days ago",
     details: "Flatmates are two DIU students. Bills split three ways.",
+    image: "/accommodation/room.jpg",
   },
 ];
 

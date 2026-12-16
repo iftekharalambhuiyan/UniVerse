@@ -20,6 +20,7 @@ import {
   Chips,
   Empty,
   FeaturePage,
+  ImagePlaceholder,
   ImageUploadField,
   Meta,
   PageLoader,
@@ -69,7 +70,13 @@ function Tile({
   alt?: string;
   large?: boolean;
 }) {
-  if (!src) return null;
+  if (!src) {
+    return (
+      <ImagePlaceholder
+        className={large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}
+      />
+    );
+  }
   return (
     <span
       className={`block overflow-hidden rounded-xl bg-black/5 dark:bg-white/5 ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
