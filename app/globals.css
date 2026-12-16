@@ -976,6 +976,7 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
   /* Glass modal dialogs */
   .astryx-dialog {
     max-height: min(85dvh, calc(100dvh / var(--ui-zoom, 1) - 2rem)) !important;
+    overflow: hidden !important;
   }
 
   .astryx-dialog > div {
@@ -1006,8 +1007,23 @@ html[data-resolved-theme="dark"] .auth-glass-shell .auth-glass-card {
     background-clip: padding-box;
   }
 
+  /* Avoid nested backdrop-filter inside glass dialogs (fixes missing caret & scroll glitches in Chromium/Brave) */
+  .astryx-dialog .astryx-text-area,
+  .astryx-dialog .astryx-text-input,
+  .astryx-dialog .astryx-selector,
+  .astryx-dialog .astryx-typeahead {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
   .astryx-dialog textarea {
     scroll-margin-block: 24px;
+    caret-color: var(--color-text-primary);
+    resize: none;
+  }
+
+  .astryx-dialog input {
+    caret-color: var(--color-text-primary);
   }
 
   html[data-resolved-theme="light"] .astryx-dialog {
