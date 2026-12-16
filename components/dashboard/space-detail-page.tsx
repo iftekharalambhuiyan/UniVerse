@@ -261,7 +261,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
       meta={
         <HStack gap={2} vAlign="center" wrap="wrap">
           <HStack gap={1.5} wrap="wrap">
-                    {!official && (
+                    {!official && space.status === "active" && (
                       <Badge label={`Student · ${kindLabel}`} />
                     )}
                     <Badge
@@ -322,7 +322,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                     onClick={() => joinSpace(space)}
                   />
                 )}
-          {!official && (
+          {!official && space.status === "active" && (
             <Button
               label="New post"
               variant="primary"
