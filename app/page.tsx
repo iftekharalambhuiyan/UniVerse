@@ -207,7 +207,7 @@ export default function Home() {
                 center
                 id="features"
                 title="Features"
-                intro="Everything a student needs between classes. Each one knows who it's for: your batch, your campus, or every student in the country."
+                intro="Everything a student needs between classes—shared with your batch, your campus, or students across the country."
               />
             }
           />
