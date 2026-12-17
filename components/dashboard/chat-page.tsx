@@ -7,10 +7,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MessageCircle, Plus, Send, Undo2, Users } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Button } from "@astryxdesign/core/Button";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { VStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { AppFrame } from "@/components/dashboard/app-frame";
-import { Empty, InlineLoader, PageLoader } from "@/components/dashboard/feature-ui";
+import { Empty, InlineLoader, PageLoader, SearchBox } from "@/components/dashboard/feature-ui";
 import {
   DEMO_CHATS_EVENT,
   getThreadMessages,
@@ -21,6 +23,7 @@ import {
 } from "@/components/dashboard/use-chats";
 import { students } from "@/components/dashboard/samples";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { usePeople } from "@/components/dashboard/use-peers";
 import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 import { CreateGroupDialog, GroupConversation, useChatGroups } from "@/components/dashboard/chat-groups-ui";
 
@@ -369,6 +372,7 @@ export function ChatPage() {
   const { chats, signedOut } = useChats();
   const { groups, invites, refresh: refreshGroups, respondInvite } = useChatGroups();
   const [groupOpen, setGroupOpen] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false);
   const open = searchParams.get("with");
   const openGroupId = searchParams.get("group");
   const about = searchParams.get("about") ?? "";
@@ -408,13 +412,22 @@ export function ChatPage() {
             <span>Messages</span>
           </h1>
           {!(!isDemo && signedOut) && (
-            <Button
-              label="New group"
-              variant="primary"
-              size="sm"
-              icon={<Plus className="size-4" aria-hidden />}
-              onClick={() => setGroupOpen(true)}
-            />
+            <div className="flex items-center gap-2">
+              <Button
+                label="New chat"
+                variant="secondary"
+                size="sm"
+                icon={<MessageCircle className="size-4" aria-hidden />}
+                onClick={() => setNewChatOpen(true)}
+              />
+              <Button
+                label="New group"
+                variant="primary"
+                size="sm"
+                icon={<Plus className="size-4" aria-hidden />}
+                onClick={() => setGroupOpen(true)}
+              />
+            </div>
           )}
         </div>
         {!isDemo && signedOut ? (
@@ -493,7 +506,7 @@ export function ChatPage() {
                   </div>
                 )}
                 {chats?.length === 0 && groups.length === 0 && invites.length === 0 && (
-                  <div className="p-4"><Text type="supporting" color="secondary">No chats yet. Open Find Peers and press Message on a student, or create a group.</Text></div>
+                  <div className="p-4"><Text type="supporting" color="secondary">No chats yet. Click New chat to message a connection, or create a group.</Text></div>
                 )}
                 {chats?.map((c) => (
                   <button
@@ -543,6 +556,14 @@ export function ChatPage() {
           </div>
         )}
       </div>
+      <NewChatDialog
+        isOpen={newChatOpen}
+        onClose={() => setNewChatOpen(false)}
+        onSelect={(username) => {
+          setNewChatOpen(false);
+          choose(username);
+        }}
+      />
       <CreateGroupDialog
         isOpen={groupOpen}
         onClose={() => setGroupOpen(false)}
@@ -552,5 +573,107 @@ export function ChatPage() {
         }}
       />
     </AppFrame>
+  );
+}
+
+function NewChatDialog({
+  isOpen,
+  onClose,
+  onSelect,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSelect: (username: string) => void;
+}) {
+  const router = useRouter();
+  const people = usePeople();
+  const [query, setQuery] = useState("");
+  const connections = people?.connections ?? [];
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? connections.filter((p) =>
+        `${p.name} ${p.username} ${p.university} ${p.department}`.toLowerCase().includes(q),
+      )
+    : connections;
+
+  return (
+    <Dialog
+      isOpen={isOpen}
+      onOpenChange={(o) => {
+        if (!o) {
+          setQuery("");
+          onClose();
+        }
+      }}
+      width={440}
+    >
+      <DialogHeader
+        title="New chat"
+        subtitle="Start a conversation with one of your connections."
+        onOpenChange={() => {
+          setQuery("");
+          onClose();
+        }}
+      />
+      <div className="pt-4">
+        <VStack gap={3}>
+          <SearchBox
+            label="Search connections"
+            placeholder="Search by name, university, or department…"
+            value={query}
+            onChange={setQuery}
+          />
+          {people === null ? (
+            <InlineLoader label="Loading connections…" />
+          ) : connections.length === 0 ? (
+            <Empty
+              title="No connections yet"
+              body="Connect with students in Find Peers first, then message them here."
+            />
+          ) : filtered.length === 0 ? (
+            <Empty
+              title="No matching connections"
+              body="Try another name or clear the search."
+            />
+          ) : (
+            <div className="slim-scroll flex max-h-72 flex-col gap-1.5 overflow-y-auto pr-1">
+              {filtered.map((p) => (
+                <button
+                  key={p.username}
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    onSelect(p.username);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-2 text-left transition-colors hover:border-accent-bg/40 hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <Avatar name={p.name} src={p.photo} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-semibold text-primary">{p.name}</div>
+                    <div className="truncate text-[12px] text-secondary">
+                      {p.university} · {p.department}
+                    </div>
+                  </div>
+                  <MessageCircle className="size-4 shrink-0 text-secondary" aria-hidden />
+                </button>
+              ))}
+            </div>
+          )}
+          {people !== null && connections.length === 0 && (
+            <div className="flex justify-end">
+              <Button
+                label="Find peers"
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  onClose();
+                  router.push("/peers");
+                }}
+              />
+            </div>
+          )}
+        </VStack>
+      </div>
+    </Dialog>
   );
 }
