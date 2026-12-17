@@ -28,16 +28,23 @@ export const POST = route(async (req: Request) => {
     fail(400, `Use your ${university} email address (@${web}).`);
   }
 
-  // an unverified attempt can be retried; a verified account can't be taken over
+  const name = str(b.name, "name", 100);
+  const department = str(b.department, "department");
+  const year = str(b.year, "year", 50);
+
+  // Only verified accounts live in users; stage registration in otp_codes until the OTP is confirmed
   await q("DELETE FROM users WHERE verified_at IS NULL AND (email=$1 OR username=$2)", [email, username]);
-  try {
-    await q(
-      "INSERT INTO users (email,username,name,university,department,year,password_hash,profile) VALUES ($1,$2,$3,$4,$5,$6,$7,jsonb_build_object('gender',$8::text))",
-      [email, username, str(b.name, "name", 100), university, str(b.department, "department"), str(b.year, "year", 50), await hashPassword(password), gender],
-    );
-  } catch (e) {
-    if ((e as { code?: string }).code === "23505") fail(409, "That email or username is already taken.");
-    throw e;
-  }
-  await sendCode(email);
+  const [existing] = await q("SELECT 1 FROM users WHERE email=$1 OR username=$2 LIMIT 1", [email, username]);
+  if (existing) fail(409, "That email or username is already taken.");
+
+  await sendCode(email, {
+    email,
+    username,
+    name,
+    university,
+    department,
+    year,
+    passwordHash: await hashPassword(password),
+    gender,
+  });
 });

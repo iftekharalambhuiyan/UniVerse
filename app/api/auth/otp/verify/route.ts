@@ -7,8 +7,34 @@ export const POST = route(async (req: Request) => {
   limit(`verify-ip:${ip(req)}`, 60, 15 * 60_000);
   const b = await body(req);
   const email = str(b.email, "email").toLowerCase();
-  await checkCode(email, str(b.code, "code", 6));
-  const [u] = await q<{ id: string }>("UPDATE users SET verified_at=now() WHERE email=$1 RETURNING id", [email]);
+  const pending = await checkCode(email, str(b.code, "code", 6));
+  let u: { id: string } | undefined;
+  if (pending) {
+    try {
+      [u] = await q<{ id: string }>(
+        `INSERT INTO users (email, username, name, university, department, year, password_hash, verified_at, profile)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, now(), jsonb_build_object('gender', $8::text))
+         RETURNING id`,
+        [
+          pending.email,
+          pending.username,
+          pending.name,
+          pending.university,
+          pending.department,
+          pending.year,
+          pending.passwordHash,
+          pending.gender,
+        ],
+      );
+    } catch (e) {
+      if ((e as { code?: string }).code === "23505") {
+        fail(409, "That email or username is already taken.");
+      }
+      throw e;
+    }
+  } else {
+    [u] = await q<{ id: string }>("UPDATE users SET verified_at=now() WHERE email=$1 RETURNING id", [email]);
+  }
   if (!u) fail(400, "No account for that email.");
   emitBroadcastUpdate();
   return startSession(u.id);

@@ -69,7 +69,8 @@ CREATE TABLE IF NOT EXISTS otp_codes (
   email text PRIMARY KEY,
   code_hash text NOT NULL,
   attempts int NOT NULL DEFAULT 0,
-  expires_at timestamptz NOT NULL
+  expires_at timestamptz NOT NULL,
+  pending jsonb
 );
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash text PRIMARY KEY,
@@ -328,6 +329,7 @@ async function ensureReady(db: DbRunner) {
            END IF;
          END $$;`,
       );
+      await db.query(`ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS pending jsonb`);
       return;
     }
   } catch {
