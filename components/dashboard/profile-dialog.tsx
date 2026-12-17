@@ -21,9 +21,17 @@ type Profile = {
   lookingFor?: string[]; github?: string; linkedin?: string; portfolio?: string; avatarUrl: string | null;
 };
 
-export function ProfileDialog({ name, onClose }: { name: string; onClose: () => void }) {
+export function ProfileDialog({
+  name,
+  username: explicitUsername,
+  onClose,
+}: {
+  name: string;
+  username?: string;
+  onClose: () => void;
+}) {
   const router = useRouter();
-  const username = usernameOf(name);
+  const username = explicitUsername || usernameOf(name);
   const [apiProfile, setApiProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
 

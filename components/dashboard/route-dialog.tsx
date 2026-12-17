@@ -19,7 +19,7 @@ type LngLat = [number, number];
 export type RouteInfo = {
   from: string; to: string; rows: [string, string][]; note: string;
   /** The people on the post: its members, or the one who posted it. Hidden = the organiser keeps them private */
-  people?: { title: string; names: string[]; hidden?: boolean };
+  people?: { title: string; names: string[]; usernames?: Record<string, string>; hidden?: boolean };
 };
 
 const places = new Map<string, LngLat | null>();
@@ -36,7 +36,15 @@ async function find(place: string, signal: AbortSignal): Promise<LngLat | null> 
   return hit;
 }
 
-export function RouteDialog({ info, onClose, onPerson }: { info: RouteInfo; onClose: () => void; onPerson: (name: string) => void }) {
+export function RouteDialog({
+  info,
+  onClose,
+  onPerson,
+}: {
+  info: RouteInfo;
+  onClose: () => void;
+  onPerson: (name: string, username?: string) => void;
+}) {
   const { isDark } = useColorMode();
   const box = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState("Finding the route…");
@@ -114,7 +122,7 @@ export function RouteDialog({ info, onClose, onPerson }: { info: RouteInfo; onCl
                     <button
                       key={n}
                       type="button"
-                      onClick={() => onPerson(n)}
+                      onClick={() => onPerson(n, info.people?.usernames?.[n])}
                       aria-label={`View ${n}'s profile`}
                       className="flex items-center gap-2 rounded-full border border-border py-1 pl-1 pr-3 text-[13px] font-medium text-primary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
                     >

@@ -193,12 +193,12 @@ export function CommutePage() {
   const apiRides = useItemKind<Ride>("rides");
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<RouteInfo | null>(null);
-  const [person, setPerson] = useState<string | null>(null);
+  const [person, setPerson] = useState<{ name: string; username?: string } | null>(null);
 
-  const allGroups: (CommuteGroup & { _requestCount?: number; _myJoinStatus?: string | null })[] = isDemo
+  const allGroups: (CommuteGroup & { _owner?: string; _ownerName?: string; _requestCount?: number; _myJoinStatus?: string | null })[] = isDemo
     ? [...mine.groups, ...commuteGroupsAll]
     : (apiGroups.rows ?? []);
-  const allRides: (Ride & { _requestCount?: number; _myJoinStatus?: string | null })[] = isDemo
+  const allRides: (Ride & { _owner?: string; _requestCount?: number; _myJoinStatus?: string | null })[] = isDemo
     ? [...mine.rides, ...ridesAll]
     : (apiRides.rows ?? []);
   const groupsLoading = !isDemo && apiGroups.rows === null;
@@ -333,7 +333,7 @@ export function CommutePage() {
                       </Text>
                       <button
                         type="button"
-                        onClick={() => setPerson(creatorOf(g))}
+                        onClick={() => setPerson({ name: creatorOf(g), username: g._owner })}
                         className="inline-flex w-fit items-center gap-2 rounded-full pr-2 text-left text-[13px] text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <Avatar name={creatorOf(g)} src={photoOf(creatorOf(g))} size="sm" />
@@ -371,7 +371,7 @@ export function CommutePage() {
                             setDetail({
                               from: g.from, to: g.to, note: g.note,
                               rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
-                              people: { title: `Members (${g.members.length})`, names: g.members, hidden: !!g.hideMembers && !myIds.has(g.id) },
+                              people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !myIds.has(g.id) },
                             })
                           }
                           label="Ask to join"
@@ -457,7 +457,7 @@ export function CommutePage() {
                           setDetail({
                             from: r.from, to: r.to, note: r.note,
                             rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", r.cost], ["Who", r.gender], ["University", r.university]],
-                            people: { title: "Posted by", names: [r.by] },
+                            people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
                           })
                         }
                         label="Join this ride"
@@ -528,7 +528,7 @@ export function CommutePage() {
                       </HStack>
                       <button
                         type="button"
-                        onClick={() => setPerson(creatorOf(g))}
+                        onClick={() => setPerson({ name: creatorOf(g), username: g._owner })}
                         className="inline-flex w-fit items-center gap-2 rounded-full pr-2 text-left text-[13px] text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <Avatar name={creatorOf(g)} src={photoOf(creatorOf(g))} size="sm" />
@@ -551,7 +551,7 @@ export function CommutePage() {
                             setDetail({
                               from: g.from, to: g.to, note: g.note,
                               rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
-                              people: { title: `Members (${g.members.length})`, names: g.members, hidden: !!g.hideMembers && !isOwner },
+                              people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !isOwner },
                             })
                           }
                           label="Ask to join"
@@ -631,7 +631,7 @@ export function CommutePage() {
                             setDetail({
                               from: r.from, to: r.to, note: r.note,
                               rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", r.cost], ["Who", r.gender], ["University", r.university]],
-                              people: { title: "Posted by", names: [r.by] },
+                              people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
                             })
                           }
                           label="Join this ride"
@@ -669,8 +669,8 @@ export function CommutePage() {
         ))}
       </VStack>
 
-      {detail && <RouteDialog info={detail} onClose={() => setDetail(null)} onPerson={setPerson} />}
-      {person && <ProfileDialog name={person} onClose={() => setPerson(null)} />}
+      {detail && <RouteDialog info={detail} onClose={() => setDetail(null)} onPerson={(name, username) => setPerson({ name, username })} />}
+      {person && <ProfileDialog name={person.name} username={person.username} onClose={() => setPerson(null)} />}
       <RideDialog
         isOpen={open}
         onOpenChange={setOpen}
