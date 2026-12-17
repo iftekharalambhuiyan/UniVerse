@@ -4,6 +4,7 @@ import { q } from "./db";
 import { fail, hashCode, newCode } from "./http";
 
 const DEFAULT_RESEND_FROM = "UniVerse BD <onboarding@resend.dev>";
+const DEFAULT_GMAIL_USER = "universebdofficial@gmail.com";
 
 function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (ch) => {
@@ -38,8 +39,8 @@ function buildOtpMessage(email: string, code: string) {
 async function deliverOtpEmail(email: string, code: string) {
   const { subject, text, html } = buildOtpMessage(email, code);
 
-  // Prefer SMTP (e.g. Gmail App Password) when configured, since Resend without a custom domain restricts recipients.
-  const smtpUser = process.env.SMTP_USER?.trim();
+  // Prefer Gmail SMTP (App Password) when SMTP_PASS is configured, defaulting to universebdofficial@gmail.com
+  const smtpUser = process.env.SMTP_USER?.trim() || DEFAULT_GMAIL_USER;
   const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "");
   if (smtpUser && smtpPass) {
     try {
