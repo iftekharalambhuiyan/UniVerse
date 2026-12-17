@@ -102,6 +102,7 @@ export const YEARS = [
   "5th year",
   "Master's",
   "PhD",
+  "Alumni",
 ];
 
 /** Display name without the trailing short form: "Computer Science and Engineering (CSE)" -> "Computer Science and Engineering" */

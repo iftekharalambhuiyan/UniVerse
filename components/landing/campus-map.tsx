@@ -243,7 +243,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           ),
         );
       };
-      const page = pageColour(box.current);
+      const page = pageColour(box.current, isDarkRef.current);
 
       m.on("load", () => {
         // Quiet base map: soft land and muted blue rivers; roads and its labels only once zoomed in
@@ -435,17 +435,32 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
             layout();
           }
         });
-        m.once("idle", () => {
-          setReady(true);
-          if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-            stopEnergy = animateNetwork(
-              m,
-              () => nodes,
-              theme.pulse,
-              theme.spark,
-              "campus-selected",
-            );
-        });
+        let revealed = false;
+        const revealIfReady = () => {
+          if (revealed || cancelled) return;
+          if (!m.isStyleLoaded() || !m.getSource("mask") || !m.isSourceLoaded("mask")) return;
+          revealed = true;
+          m.off("sourcedata", revealIfReady);
+          m.off("idle", revealIfReady);
+          m.triggerRepaint();
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              if (cancelled) return;
+              setReady(true);
+              if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+                stopEnergy = animateNetwork(
+                  m,
+                  () => nodes,
+                  theme.pulse,
+                  theme.spark,
+                  "campus-selected",
+                );
+            });
+          });
+        };
+        m.on("sourcedata", revealIfReady);
+        m.on("idle", revealIfReady);
+        revealIfReady();
 
         const at = (short: unknown) =>
           universities.find((x) => x.short === short);
@@ -574,7 +589,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         )}
       />
       <div
-        className={`relative h-[min(36rem,70svh)] w-full ${ready ? "" : "opacity-0"}`}
+        className={`relative h-[min(36rem,70svh)] w-full ${ready ? "visible opacity-100" : "invisible opacity-0"}`}
       >
         {/* Inline: maplibre-gl.css (unlayered) would override a utility class back to position: relative */}
         <div ref={box} className="campus-map-blend" style={{ position: "absolute", inset: 0 }} />
