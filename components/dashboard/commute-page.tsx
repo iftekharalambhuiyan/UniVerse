@@ -838,10 +838,7 @@ function RideTimePicker({
               <button
                 key={m}
                 type="button"
-                onClick={() => {
-                  setParts(hour12, m, period);
-                  setOpen(false);
-                }}
+                onClick={() => setParts(hour12, m, period)}
                 className={`rounded-lg py-1.5 text-[12px] font-medium transition-colors ${
                   value && mStr === m
                     ? "bg-blue-600 text-white shadow-sm"
@@ -852,6 +849,18 @@ function RideTimePicker({
               </button>
             ))}
           </div>
+
+          <HStack gap={2} hAlign="end" className="mt-4">
+            <Button
+              label="Select"
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                if (!value) setParts(hour12, mStr, period);
+                setOpen(false);
+              }}
+            />
+          </HStack>
         </div>
       </Dialog>
     </>
