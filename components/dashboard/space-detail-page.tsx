@@ -274,8 +274,8 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                       }
                       variant={isInternal ? "green" : undefined}
                     />
-                    {space.role === "admin" && <Badge label="Admin" variant="green" />}
-                    {space.role === "moderator" && <Badge label="Moderator" variant="green" />}
+                    {space.role === "admin" && <Badge label="Admin" variant="blue" />}
+                    {space.role === "moderator" && <Badge label="Moderator" variant="blue" />}
                   </HStack>
           <HStack gap={1.5} vAlign="center">
                   <Users className="size-4 text-secondary" aria-hidden />
@@ -313,7 +313,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                     onClick={() => leaveSpace(space)}
                   />
                 )}
-                {!space.status && isOwnOfficialSpace(space, profile) && <Badge label="Your university" variant="green" />}
+                {!space.status && isOwnOfficialSpace(space, profile) && <Badge label="Your university" variant="blue" />}
                 {!space.status && !isOwnOfficialSpace(space, profile) && (
                   <Button
                     label={official ? "Join" : "Request to join"}
@@ -386,7 +386,6 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                         </HStack>
                         <HStack gap={1.5} wrap="wrap">
                           <Badge label={p.kind} />
-                          {myIds.has(p.id) && <Badge label="Your post" variant="green" />}
                         </HStack>
                       </HStack>
 

@@ -4,7 +4,7 @@
 import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, MessageCircle, Plus, Users } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, MessageCircle, Plus, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -144,7 +144,7 @@ function JoinAction({
   const has = isDemo ? asked.includes(id) : Boolean(isAsked);
   if (has) {
     if (joinStatus === "accepted") {
-      return <Badge label="Accepted" variant="green" />;
+      return <Badge label="Accepted" variant="blue" />;
     }
     if (joinStatus === "declined") {
       return (
@@ -740,6 +740,175 @@ export function CommutePage() {
   );
 }
 
+const RIDE_HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const RIDE_MINS = ["00", "10", "15", "20", "30", "40", "45", "50"];
+
+function formatRideTime(hhmm: string) {
+  if (!hhmm || !hhmm.includes(":")) return "";
+  const [hStr, mStr] = hhmm.split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return "";
+  const suffix = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
+function RideTimePicker({
+  label,
+  value,
+  onChange,
+  error,
+  withDay = false,
+  day = "Today",
+  onDayChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (hhmm: string) => void;
+  error?: string;
+  withDay?: boolean;
+  day?: "Today" | "Tomorrow";
+  onDayChange?: (d: "Today" | "Tomorrow") => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const parsed = value && value.includes(":") ? value.split(":") : null;
+  const h24 = parsed ? Number(parsed[0]) : 8;
+  const mStr = parsed ? parsed[1] : "00";
+  const period: "AM" | "PM" = h24 >= 12 ? "PM" : "AM";
+  const hour12 = h24 % 12 || 12;
+
+  const setParts = (h: number, m: string, p: "AM" | "PM") => {
+    let nextH = h % 12;
+    if (p === "PM") nextH += 12;
+    onChange(`${String(nextH).padStart(2, "0")}:${m}`);
+  };
+
+  const display = value
+    ? withDay
+      ? `${day}, ${formatRideTime(value)}`
+      : formatRideTime(value)
+    : "Select time";
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium text-primary">{label}</span>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className={`flex h-10 w-full items-center justify-between gap-2 rounded-xl border px-3 text-left text-[14px] backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+          error
+            ? "border-red-500/70 bg-white/80 dark:bg-white/[0.06]"
+            : open
+              ? "border-blue-500/60 bg-blue-500/[0.08]"
+              : "border-blue-500/20 bg-white/85 hover:border-blue-500/50 dark:bg-white/[0.06]"
+        }`}
+      >
+        <span className="flex items-center gap-2 truncate">
+          <Clock className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+          <span className={value ? "font-medium text-primary" : "text-secondary"}>
+            {display}
+          </span>
+        </span>
+        <ChevronRight
+          className={`size-4 shrink-0 text-secondary transition-transform ${open ? "rotate-90" : ""}`}
+          aria-hidden
+        />
+      </button>
+      {error && <span className="text-[12px] text-red-500">{error}</span>}
+
+      {open && (
+        <div className="mt-1 rounded-2xl border border-blue-500/25 bg-blue-500/[0.06] p-3 backdrop-blur-md">
+          {withDay && onDayChange && (
+            <div className="mb-2.5 flex gap-1.5">
+              {(["Today", "Tomorrow"] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => onDayChange(d)}
+                  className={`flex-1 rounded-lg py-1 text-[12px] font-medium transition-colors ${
+                    day === d
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "bg-blue-500/10 text-blue-700 hover:bg-blue-500/20 dark:text-blue-300"
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mb-2 flex items-center justify-between gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-secondary">
+              Period
+            </span>
+            <div className="flex gap-1">
+              {(["AM", "PM"] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setParts(hour12, mStr, p)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    value && period === p
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "bg-blue-500/10 text-blue-700 hover:bg-blue-500/20 dark:text-blue-300"
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+            Hour
+          </p>
+          <div className="mb-2 grid grid-cols-6 gap-1">
+            {RIDE_HOURS.map((h) => (
+              <button
+                key={h}
+                type="button"
+                onClick={() => setParts(h, mStr, period)}
+                className={`rounded-lg py-1 text-[12px] font-medium transition-colors ${
+                  value && hour12 === h
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-primary hover:bg-blue-500/15"
+                }`}
+              >
+                {h}
+              </button>
+            ))}
+          </div>
+
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+            Minute
+          </p>
+          <div className="grid grid-cols-4 gap-1">
+            {RIDE_MINS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  setParts(hour12, m, period);
+                  setOpen(false);
+                }}
+                className={`rounded-lg py-1 text-[12px] font-medium transition-colors ${
+                  value && mStr === m
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-primary hover:bg-blue-500/15"
+                }`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function RideDialog({
   isOpen,
   onOpenChange,
@@ -770,6 +939,7 @@ function RideDialog({
     note: "",
   };
   const [f, setF] = useState(empty);
+  const [leaveDay, setLeaveDay] = useState<"Today" | "Tomorrow">("Today");
   const [showMembers, setShowMembers] = useState(true); // visible to everyone unless the creator turns it off
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: keyof typeof empty) => (v: string | null) => {
@@ -801,7 +971,7 @@ function RideDialog({
           from: f.from.trim(),
           to: f.to.trim(),
           days: f.days.trim(),
-          time: f.time.trim(),
+          time: formatRideTime(f.time.trim()) || f.time.trim(),
           mode: f.mode,
           seatsLeft: seats,
           seats: seats + 1,
@@ -820,7 +990,7 @@ function RideDialog({
           id,
           from: f.from.trim(),
           to: f.to.trim(),
-          when: f.when.trim(),
+          when: `${leaveDay}, ${formatRideTime(f.when.trim()) || f.when.trim()}`,
           mode: f.mode,
           seatsLeft: seats,
           cost,
@@ -886,21 +1056,22 @@ function RideDialog({
               onChange={set("days")}
               status={errorOf(errors.days)}
             />
-            <TextInput
+            <RideTimePicker
               label="Leaves at"
-              placeholder="e.g. 8:10"
               value={f.time}
               onChange={set("time")}
-              status={errorOf(errors.time)}
+              error={errors.time}
             />
           </>
         ) : (
-          <TextInput
+          <RideTimePicker
             label="Leaving"
-            placeholder="e.g. Today, 17:30"
             value={f.when}
             onChange={set("when")}
-            status={errorOf(errors.when)}
+            error={errors.when}
+            withDay
+            day={leaveDay}
+            onDayChange={setLeaveDay}
           />
         )}
         <Selector
@@ -1052,7 +1223,7 @@ function RequestsDialog({
                             <span className="text-[14px] font-semibold text-primary">
                               {r.name}
                             </span>
-                            {status === "accepted" && <Badge label="Accepted" variant="green" />}
+                            {status === "accepted" && <Badge label="Accepted" variant="blue" />}
                             {status === "declined" && <Badge label="Declined" />}
                           </HStack>
                           <Meta>{r.university}</Meta>

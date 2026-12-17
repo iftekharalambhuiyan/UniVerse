@@ -174,9 +174,6 @@ export function JobsPage() {
                             label={job.type}
                             variant={TYPE_BADGE[job.type]}
                           />
-                          {myIds.has(job.id) && (
-                            <Badge label="Posted by you" variant="green" />
-                          )}
                         </HStack>
                       </HStack>
 

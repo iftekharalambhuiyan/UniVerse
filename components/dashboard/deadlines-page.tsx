@@ -194,9 +194,6 @@ export function DeadlinesPage() {
                         <HStack gap={1.5} wrap="wrap">
                           {urgent && <Badge label="Soon" variant="red" />}
                           <Badge label={d.category} variant="blue" />
-                          {myIds.has(d.id) && (
-                            <Badge label="Personal" variant="green" />
-                          )}
                         </HStack>
                       </HStack>
 

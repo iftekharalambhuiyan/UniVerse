@@ -439,11 +439,10 @@ export function ApiProfileForm() {
                       <h3 className="text-[20px] font-semibold tracking-tight text-primary">
                         {f.name || me.name}
                       </h3>
-                      <Badge
-                        variant="success"
-                        label="Verified"
-                        icon={<BadgeCheck className="size-3.5" />}
-                      />
+                      <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-blue-600 dark:text-blue-400">
+                        <BadgeCheck className="size-3.5" aria-hidden />
+                        Verified
+                      </span>
                     </div>
                     <p className="text-[13px] text-secondary">@{f.username}</p>
                     {p.headline ? (

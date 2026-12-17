@@ -4,7 +4,7 @@
 // connect; once they accept, they're in your connections, like a friends list.
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, MessageCircle, UserPlus, X } from "lucide-react";
+import { BadgeCheck, Check, MessageCircle, UserPlus, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -624,7 +624,10 @@ export function PeersPage() {
                   <Meta>
                     {deptName(open.department)} · {open.year}
                   </Meta>
-                  <Badge label="Verified student" variant="success" />
+                  <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-blue-600 dark:text-blue-400">
+                    <BadgeCheck className="size-3.5" aria-hidden />
+                    Verified student
+                  </span>
                 </VStack>
               </HStack>
               <Text type="body">{open.bio}</Text>

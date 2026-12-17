@@ -188,7 +188,7 @@ export function PlansPage() {
                     {p.name}
                   </span>
                   {p.id === current ? (
-                    <Badge label="Your plan" variant="success" />
+                    <Badge label="Current plan" variant="blue" />
                   ) : featured ? (
                     <Badge label="Most popular" variant="blue" />
                   ) : null}

@@ -1299,7 +1299,7 @@ export function AdminPage() {
                             <Badge label="Flagged" variant="purple" />
                           )}
                           {item.status === "approved" && (
-                            <Badge label="Approved" variant="green" />
+                            <Badge label="Approved" variant="blue" />
                           )}
                         </HStack>
                         <span className="text-[15px] font-semibold text-primary">
@@ -1370,7 +1370,7 @@ export function AdminPage() {
                               label={official ? "Official Space" : "Regular Space"}
                               variant={official ? "blue" : undefined}
                             />
-                            {s.university && <Badge label={s.university} variant="green" />}
+                            {s.university && <Badge label={s.university} variant="blue" />}
                           </HStack>
                           <Meta>{s.members} followers</Meta>
                         </VStack>
@@ -1433,7 +1433,7 @@ export function AdminPage() {
                             {isSusp ? (
                               <Badge label="Suspended" variant="purple" />
                             ) : (
-                              <Badge label="Verified" variant="green" />
+                              <Badge label="Verified" variant="blue" />
                             )}
                           </HStack>
                           <Meta>

@@ -60,9 +60,6 @@ function Conversation({
   const [sending, setSending] = useState(false);
   const [confirmUnsendId, setConfirmUnsendId] = useState<number | null>(null);
   const [unsendingId, setUnsendingId] = useState<number | null>(null);
-  const [liveMode, setLiveMode] = useState<"ws" | "channel" | "polling">(
-    isDemo ? "channel" : "polling",
-  );
   const wsRef = useRef<WebSocket | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const lastId = useRef(0);
@@ -135,7 +132,6 @@ function Conversation({
         wsRef.current = ws;
         ws.onopen = () => {
           retry = 0;
-          if (active) setLiveMode("ws");
         };
         ws.onmessage = (ev) => {
           try {
@@ -164,7 +160,6 @@ function Conversation({
         ws.onclose = () => {
           wsRef.current = null;
           if (!active) return;
-          setLiveMode("polling");
           const delay = Math.min(10000, 1000 * 2 ** retry++);
           timer = setTimeout(connect, delay);
         };
@@ -291,10 +286,6 @@ function Conversation({
           <div className="truncate text-[14px] font-semibold text-primary">{p.name}</div>
           <div className="truncate text-[12px] text-secondary">{p.university} · {deptName(p.department)} · {p.year}</div>
         </div>
-        <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-secondary">
-          <span className={`size-2 rounded-full ${liveMode === "polling" ? "bg-amber-500" : "bg-emerald-500"}`} aria-hidden />
-          {liveMode === "ws" ? "WebSocket live" : liveMode === "channel" ? "Realtime" : "Live"}
-        </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {thread.messages.length === 0 && (

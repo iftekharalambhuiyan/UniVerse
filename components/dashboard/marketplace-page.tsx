@@ -223,11 +223,7 @@ export function MarketplacePage() {
                         <span className="text-[17px] font-semibold text-primary">
                           {taka(p.price)}
                         </span>
-                        {myIds.has(p.id) ? (
-                          <Badge label="Yours" variant="green" />
-                        ) : (
-                          <Badge label={p.condition} />
-                        )}
+                        <Badge label={p.condition} />
                       </span>
                       <span className="line-clamp-2 text-[14px] leading-snug text-primary">
                         {p.title}

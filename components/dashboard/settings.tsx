@@ -555,7 +555,10 @@ export function SettingsPage() {
                   <Text type="body">{me?.email ?? "your university email"}</Text>
                 </SettingRow>
                 <SettingRow label="Verification" description="Verified when you entered the code we emailed you.">
-                  <Badge variant="success" label="Verified student" icon={<BadgeCheck className="size-3.5" />} />
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-blue-600 dark:text-blue-400">
+                    <BadgeCheck className="size-4" aria-hidden />
+                    Verified student
+                  </span>
                 </SettingRow>
                 <SettingRow
                   label="Current session"

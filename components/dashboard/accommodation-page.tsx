@@ -286,9 +286,6 @@ export function AccommodationPage() {
                         {l.for !== "Anyone" && (
                           <Badge label={l.for} variant="purple" />
                         )}
-                        {myIds.has(l.id) && (
-                          <Badge label="Your post" variant="green" />
-                        )}
                       </HStack>
                       <VStack gap={0.5}>
                         <span className="text-[17px] font-semibold leading-snug text-primary">
@@ -386,9 +383,6 @@ export function AccommodationPage() {
                       <HStack gap={1.5}>
                         {w.for !== "Anyone" && (
                           <Badge label={w.for} variant="purple" />
-                        )}
-                        {myIds.has(w.id) && (
-                          <Badge label="Your post" variant="green" />
                         )}
                       </HStack>
                     </HStack>

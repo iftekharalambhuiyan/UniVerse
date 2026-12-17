@@ -361,13 +361,12 @@ export function Dashboard() {
               </div>
             </div>
             <HStack gap={2} vAlign="center" wrap="wrap">
-              <Badge
-                variant="success"
-                label="Verified student"
-                icon={<BadgeCheck className="size-3.5" />}
-              />
+              <span className="inline-flex items-center gap-1 text-[13px] font-medium text-blue-600 dark:text-blue-400">
+                <BadgeCheck className="size-4" aria-hidden />
+                Verified student
+              </span>
               <Text type="body" color="secondary">
-                {universityName(profile.university)} · {deptName(profile.department)} ·{" "}
+                · {universityName(profile.university)} · {deptName(profile.department)} ·{" "}
                 {profile.year}
               </Text>
             </HStack>

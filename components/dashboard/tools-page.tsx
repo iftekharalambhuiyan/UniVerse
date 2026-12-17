@@ -128,14 +128,13 @@ export function ToolsPage() {
                         >
                           <VStack gap={4} className="h-full justify-between">
                             <VStack gap={3}>
-                              <HStack hAlign="between" vAlign="start" gap={3}>
+                              <HStack hAlign="start" vAlign="center" gap={3}>
                                 <span
                                   aria-hidden
                                   className={`grid size-11 place-items-center rounded-xl ${tool.accentClass}`}
                                 >
                                   <Icon className="size-5" />
                                 </span>
-                                <Badge label={tool.badge} variant="blue" />
                               </HStack>
 
                               <VStack gap={1}>
@@ -148,20 +147,13 @@ export function ToolsPage() {
                               </VStack>
                             </VStack>
 
-                            <VStack gap={3}>
-                              <HStack gap={1.5} wrap="wrap">
-                                {tool.highlights.map((h) => (
-                                  <Badge key={h} label={h} />
-                                ))}
-                              </HStack>
-                              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent">
-                                Open tool
-                                <ArrowRight
-                                  className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
-                                  aria-hidden
-                                />
-                              </span>
-                            </VStack>
+                            <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent">
+                              Open tool
+                              <ArrowRight
+                                className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                                aria-hidden
+                              />
+                            </span>
                           </VStack>
                         </Card>
                       </NextLink>
