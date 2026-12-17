@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { universityInfo } from "@/components/landing/universities";
 import { campusPhotos } from "@/components/landing/campus-photos";
 import { UniMark } from "@/components/landing/uni-mark";
+import { lenis } from "@/components/motion/motion-root";
 
 /** The details popup for one university, shared by the map and the logo wall. Arrows to the neighbours show when onStep is given. */
 export function UniversityDialog({
@@ -20,6 +21,12 @@ export function UniversityDialog({
 }) {
   const router = useRouter();
   const info = universityInfo(u.short);
+  useEffect(() => {
+    lenis?.stop();
+    return () => {
+      lenis?.start();
+    };
+  }, []);
   if (!info) return null;
   return (
           <Dialog
@@ -49,7 +56,10 @@ export function UniversityDialog({
                 </button>
               </>
             )}
-            <div className="slim-scroll max-h-[85vh] overflow-y-auto overscroll-contain rounded-[inherit]">
+            <div
+              data-lenis-prevent
+              className="slim-scroll max-h-[85vh] overflow-y-auto overscroll-contain rounded-[inherit]"
+            >
               {campusPhotos[u.short.toLowerCase()] && (
               <figure className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized 880x400 webp */}

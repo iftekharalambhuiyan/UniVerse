@@ -23,8 +23,8 @@ export function MotionRoot() {
     if (!reduced()) {
       lenis = new Lenis({
         anchors: { offset: -88 },
-        // Dropdown result lists scroll natively, not the page
-        prevent: (node) => !!node.closest('[role="listbox"]'),
+        // Dropdown result lists and modal dialogs scroll natively, not the page
+        prevent: (node) => !!node.closest('[role="listbox"], dialog, [data-lenis-prevent]'),
       });
       if (!root.classList.contains("ready")) lenis.stop();
       const raf = (t: number) => {
