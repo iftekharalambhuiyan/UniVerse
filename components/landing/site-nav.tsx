@@ -67,10 +67,10 @@ export function SiteNav() {
     <MotionConfig reducedMotion="user">
       <header className="sticky top-0 z-30 translate-y-3 px-3 pt-3 sm:px-6">
         <div
-          className={`mx-auto transition-[max-width,background-color,box-shadow,border-radius] duration-500 ease-(--ease-out) ${
+          className={`mx-auto transition-[max-width,background-color,box-shadow,border-color,border-radius] duration-500 ease-(--ease-out) ${
             floating
-              ? "max-w-[960px] rounded-[1.75rem] bg-surface/80 shadow-[inset_0_0_0_1px_var(--color-border),0_12px_32px_-18px_rgb(0_0_0/0.45)] backdrop-blur-xl backdrop-saturate-150"
-              : "max-w-[1200px] rounded-[1.75rem] bg-transparent"
+              ? "landing-nav-pill max-w-[960px] rounded-[1.75rem]"
+              : "max-w-[1200px] rounded-[1.75rem] border border-transparent bg-transparent"
           }`}
         >
           <nav

@@ -624,6 +624,26 @@ html[data-resolved-theme="dark"] .landing-glass-shell .landing-glass-band {
   box-shadow: var(--lg-shadow), var(--lg-specular);
 }
 
+html[data-resolved-theme="light"] .landing-glass-shell .landing-nav-pill {
+  background: var(--lg-surface-strong);
+  -webkit-backdrop-filter: var(--lg-blur-heavy);
+  backdrop-filter: var(--lg-blur-heavy);
+  border: 1px solid var(--lg-border);
+  box-shadow: var(--lg-specular), var(--lg-shadow-float);
+}
+
+html[data-resolved-theme="dark"] .landing-glass-shell .landing-nav-pill {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 24, 42, 0.72) 0%,
+    rgba(10, 15, 28, 0.62) 100%
+  );
+  -webkit-backdrop-filter: var(--lg-blur-heavy);
+  backdrop-filter: var(--lg-blur-heavy);
+  border: 1px solid rgba(147, 197, 253, 0.18);
+  box-shadow: var(--lg-specular), var(--lg-shadow-float);
+}
+
 html[data-resolved-theme="light"] .landing-glass-shell .astryx-typeahead,
 html[data-resolved-theme="dark"] .landing-glass-shell .astryx-typeahead {
   background: var(--lg-input-bg);
