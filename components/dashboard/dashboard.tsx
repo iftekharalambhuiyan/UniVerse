@@ -724,7 +724,7 @@ export function Dashboard() {
                         {p.official && <OfficialBadge />}
                       </span>
                       <Text type="supporting" color="secondary">
-                        · {p.time}
+                        · {formatRelativeTime((p as { _createdAt?: string })._createdAt, p.time)}
                       </Text>
                       {!p.official && <Badge label={p.kind} />}
                     </HStack>
