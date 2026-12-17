@@ -20,4 +20,11 @@ export const PUT = route(async (req: NextRequest, { params }: { params: Promise<
   } else {
     fail(400, "Check optionIndex.");
   }
+  const [row] = await q<{ pollVotes: Record<string, number> | null; myPollVote: number | null }>(
+    `SELECT
+       (SELECT json_object_agg(option_index, n) FROM (SELECT option_index, count(*)::int AS n FROM post_poll_votes WHERE post_id=$1 GROUP BY option_index) pv) AS "pollVotes",
+       (SELECT option_index FROM post_poll_votes WHERE post_id=$1 AND user_id=$2) AS "myPollVote"`,
+    [id, u.id],
+  );
+  return row ?? { pollVotes: null, myPollVote: null };
 });

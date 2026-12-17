@@ -117,6 +117,8 @@ export const GET = route(async (req: NextRequest) => {
              (SELECT json_agg(json_build_object('id', i.id, 'w', i.width, 'h', i.height) ORDER BY i.position) FROM post_images i WHERE i.post_id=p.id) AS images,
              (SELECT json_object_agg(kind, n) FROM (SELECT kind, count(*)::int AS n FROM post_reactions WHERE post_id=p.id GROUP BY kind) r) AS reactions,
              (SELECT kind FROM post_reactions WHERE post_id=p.id AND user_id=$1) AS mine,
+             (SELECT json_object_agg(option_index, n) FROM (SELECT option_index, count(*)::int AS n FROM post_poll_votes WHERE post_id=p.id GROUP BY option_index) pv) AS "pollVotes",
+             (SELECT option_index FROM post_poll_votes WHERE post_id=p.id AND user_id=$1) AS "myPollVote",
              (SELECT count(*)::int FROM post_comments WHERE post_id=p.id) AS comments
            FROM posts p JOIN users a ON a.id=p.author_id
            WHERE (p.author_id=$1 OR ${connected("$1", "p.author_id")})

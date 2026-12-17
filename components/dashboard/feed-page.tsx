@@ -197,7 +197,7 @@ export function FeedPage() {
   );
   useEffect(() => {
     if (isDemo) return;
-    load(null);
+    load(null, true);
   }, [load]);
 
   const posts = isDemo ? demoPosts : apiPosts;
@@ -873,7 +873,13 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
     if (nextChoice !== null) counts[String(nextChoice)] = (counts[String(nextChoice)] ?? 0) + 1;
     onChange({ pollVotes: counts, myPollVote: nextChoice });
     if (isDemo) return;
-    api(`/feed/${post.id}/poll`, { method: "PUT", body: { optionIndex: nextChoice } }).catch((e) => (onChange(was), fail(e)));
+    api<{ pollVotes: Record<string, number> | null; myPollVote: number | null }>(`/feed/${post.id}/poll`, {
+      method: "PUT",
+      body: { optionIndex: nextChoice },
+    }).then(
+      (res) => onChange({ pollVotes: res.pollVotes, myPollVote: res.myPollVote }),
+      (e) => (onChange(was), fail(e)),
+    );
   };
   const readDemoComments = (): Record<string, Comment[]> => {
     try {
