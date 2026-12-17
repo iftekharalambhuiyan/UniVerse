@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     inlineCss: true,
-    optimizePackageImports: ["@astryxdesign/core", "motion"],
+    optimizePackageImports: ["@astryxdesign/core", "motion", "lucide-react", "pdf-lib"],
   },
 };
 

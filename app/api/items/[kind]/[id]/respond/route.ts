@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
 import { body, fail, me, route } from "@/lib/server/http";
 import { data, kind, uuid, response, TO_OWNER } from "@/lib/server/items";
+import { emitUserUpdate } from "@/lib/server/realtime";
 
 type Ctx = { params: Promise<{ kind: string; id: string }> };
 
@@ -49,6 +50,23 @@ export const POST = route(async (req: NextRequest, ctx: Ctx) => {
      ON CONFLICT (item_id,user_id,type) DO UPDATE SET data=$4`,
     [id, u.id, type, JSON.stringify(b.data === undefined ? {} : data(b.data))],
   );
+
+  if ((itemKind === "commute-groups" || itemKind === "commute-rides" || itemKind === "rides") && type === "join") {
+    const from = String(item.data?.from ?? "origin");
+    const to = String(item.data?.to ?? "destination");
+    const href = `/commute?joinKind=${encodeURIComponent(itemKind)}&itemId=${encodeURIComponent(id)}&requester=${encodeURIComponent(u.username)}`;
+    await q(
+      `INSERT INTO notifications (user_id, kind, actor_username, title, href)
+       VALUES ($1, 'commute_join', $2, $3, $4)`,
+      [
+        item.owner_id,
+        u.username,
+        `${u.name} requested to join your ride (${from} → ${to}).`,
+        href,
+      ],
+    );
+    emitUserUpdate(item.owner_id);
+  }
 });
 
 /** ?type=save takes the response back */
@@ -114,6 +132,13 @@ export const PATCH = route(async (req: NextRequest, ctx: Ctx) => {
         : `${u.name} declined your ride request (${from} → ${to}).`,
     ],
   );
+  await q(
+    `UPDATE notifications SET read_at=COALESCE(read_at, now())
+     WHERE user_id=$1 AND kind='commute_join' AND actor_username=$2 AND href LIKE $3`,
+    [u.id, username, `%itemId=${encodeURIComponent(id)}%`],
+  );
+  emitUserUpdate(u.id);
+  emitUserUpdate(requester.id);
 
   return { status };
 });

@@ -535,6 +535,13 @@ export function Dashboard() {
                         const isRead = Boolean(n.readAt);
                         const inviteMatch = n.kind === "group_invite" ? n.href.match(/invite=([^&]+)/) : null;
                         const inviteGroupId = inviteMatch?.[1] ?? null;
+                        const commuteParams =
+                          n.kind === "commute_join"
+                            ? new URLSearchParams(n.href.split("?")[1] ?? "")
+                            : null;
+                        const joinKind = commuteParams?.get("joinKind");
+                        const joinItemId = commuteParams?.get("itemId");
+                        const joinRequester = commuteParams?.get("requester") ?? n.actorUsername;
                         return (
                           <li key={n.id} className="py-2.5 first:pt-0 last:pb-0">
                             {inviteGroupId ? (
@@ -577,6 +584,59 @@ export function Dashboard() {
                                             method: "POST",
                                             body: { action: "decline" },
                                           }).then(() => void markRead(n.id));
+                                        } else {
+                                          void markRead(n.id);
+                                        }
+                                      }}
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            ) : joinKind && joinItemId && joinRequester ? (
+                              <div className="flex flex-col gap-2">
+                                <div className="flex flex-col gap-0.5">
+                                  <span
+                                    className={`text-[13px] leading-snug ${isRead ? "text-secondary" : "font-medium text-primary"}`}
+                                  >
+                                    {n.title}
+                                  </span>
+                                  <span className="text-[12px] text-secondary">
+                                    {formatRelativeTime(n.createdAt)}
+                                  </span>
+                                </div>
+                                {!isRead && (
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      label="Accept"
+                                      size="sm"
+                                      variant="primary"
+                                      onClick={() => {
+                                        if (!isDemo) {
+                                          void api(
+                                            `/items/${encodeURIComponent(joinKind)}/${encodeURIComponent(joinItemId)}/respond`,
+                                            {
+                                              method: "PATCH",
+                                              body: { username: joinRequester, status: "accepted" },
+                                            },
+                                          ).then(() => void markRead(n.id));
+                                        } else {
+                                          void markRead(n.id);
+                                        }
+                                      }}
+                                    />
+                                    <Button
+                                      label="Decline"
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => {
+                                        if (!isDemo) {
+                                          void api(
+                                            `/items/${encodeURIComponent(joinKind)}/${encodeURIComponent(joinItemId)}/respond`,
+                                            {
+                                              method: "PATCH",
+                                              body: { username: joinRequester, status: "declined" },
+                                            },
+                                          ).then(() => void markRead(n.id));
                                         } else {
                                           void markRead(n.id);
                                         }

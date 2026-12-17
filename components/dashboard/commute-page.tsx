@@ -1,10 +1,10 @@
 "use client";
 
 // Commute: regular groups looking for members, and one-off "leaving at" rides. Ask to join, or post your own.
-import { fileAvatarUrl, photoOf } from "@/lib/people";
-import { useEffect, useState } from "react";
+import { photoOf } from "@/lib/people";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ChevronRight, Clock, MessageCircle, Plus, Users } from "lucide-react";
+import { ArrowRight, ChevronRight, Clock, Plus, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -81,10 +81,8 @@ function JoinButton(props: {
   isMine: boolean;
   isAsked?: boolean;
   joinStatus?: string | null;
-  requestCount?: number;
   blockedReason?: string | null;
   onToggleAsk?: (next: boolean) => void;
-  onRequests?: () => void;
   onRemove: () => void;
   onDetails: () => void;
 }) {
@@ -102,10 +100,8 @@ function JoinAction({
   isMine,
   isAsked,
   joinStatus,
-  requestCount = 0,
   blockedReason,
   onToggleAsk,
-  onRequests,
   onRemove,
 }: {
   id: string;
@@ -113,10 +109,8 @@ function JoinAction({
   isMine: boolean;
   isAsked?: boolean;
   joinStatus?: string | null;
-  requestCount?: number;
   blockedReason?: string | null;
   onToggleAsk?: (next: boolean) => void;
-  onRequests?: () => void;
   onRemove: () => void;
   onDetails?: () => void;
 }) {
@@ -124,22 +118,12 @@ function JoinAction({
   const showToast = useToast();
   if (isMine)
     return (
-      <>
-        {onRequests && (
-          <Button
-            label={requestCount > 0 ? `Requests (${requestCount})` : "Requests"}
-            size="sm"
-            variant={requestCount > 0 ? "primary" : "secondary"}
-            onClick={onRequests}
-          />
-        )}
-        <Button
-          label="Remove post"
-          size="sm"
-          variant="ghost"
-          onClick={onRemove}
-        />
-      </>
+      <Button
+        label="Remove post"
+        size="sm"
+        variant="ghost"
+        onClick={onRemove}
+      />
     );
   const has = isDemo ? asked.includes(id) : Boolean(isAsked);
   if (has) {
@@ -210,11 +194,6 @@ export function CommutePage() {
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<RouteInfo | null>(null);
   const [person, setPerson] = useState<string | null>(null);
-  const [reqTarget, setReqTarget] = useState<{
-    kind: "commute-groups" | "rides";
-    id: string;
-    title: string;
-  } | null>(null);
 
   const allGroups: (CommuteGroup & { _requestCount?: number; _myJoinStatus?: string | null })[] = isDemo
     ? [...mine.groups, ...commuteGroupsAll]
@@ -399,13 +378,9 @@ export function CommutePage() {
                           isMine={myIds.has(g.id)}
                           isAsked={askedIds.has(g.id)}
                           joinStatus={g._myJoinStatus}
-                          requestCount={g._requestCount}
                           blockedReason={genderBlockReason(g.gender, userGender)}
                           onToggleAsk={(next) =>
                             void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))
-                          }
-                          onRequests={() =>
-                            setReqTarget({ kind: "commute-groups", id: g.id, title: `${g.from} → ${g.to}` })
                           }
                           onRemove={() => {
                             if (isDemo) {
@@ -489,13 +464,9 @@ export function CommutePage() {
                         isMine={myIds.has(r.id)}
                         isAsked={askedIds.has(r.id)}
                         joinStatus={r._myJoinStatus}
-                        requestCount={r._requestCount}
                         blockedReason={genderBlockReason(r.gender, userGender)}
                         onToggleAsk={(next) =>
                           void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))
-                        }
-                        onRequests={() =>
-                          setReqTarget({ kind: "rides", id: r.id, title: `${r.from} → ${r.to}` })
                         }
                         onRemove={() => {
                           if (isDemo) {
@@ -587,13 +558,9 @@ export function CommutePage() {
                           isMine={isOwner}
                           isAsked={askedIds.has(g.id)}
                           joinStatus={g._myJoinStatus}
-                          requestCount={g._requestCount}
                           blockedReason={genderBlockReason(g.gender, userGender)}
                           onToggleAsk={(next) =>
                             void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))
-                          }
-                          onRequests={() =>
-                            setReqTarget({ kind: "commute-groups", id: g.id, title: `${g.from} → ${g.to}` })
                           }
                           onRemove={() => {
                             if (isDemo) {
@@ -671,13 +638,9 @@ export function CommutePage() {
                           isMine={isOwner}
                           isAsked={askedIds.has(r.id)}
                           joinStatus={r._myJoinStatus}
-                          requestCount={r._requestCount}
                           blockedReason={genderBlockReason(r.gender, userGender)}
                           onToggleAsk={(next) =>
                             void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))
-                          }
-                          onRequests={() =>
-                            setReqTarget({ kind: "rides", id: r.id, title: `${r.from} → ${r.to}` })
                           }
                           onRemove={() => {
                             if (isDemo) {
@@ -708,14 +671,6 @@ export function CommutePage() {
 
       {detail && <RouteDialog info={detail} onClose={() => setDetail(null)} onPerson={setPerson} />}
       {person && <ProfileDialog name={person} onClose={() => setPerson(null)} />}
-      <RequestsDialog
-        target={reqTarget}
-        onClose={() => setReqTarget(null)}
-        onUpdated={() => {
-          if (reqTarget?.kind === "commute-groups") apiGroups.reload(true);
-          else if (reqTarget?.kind === "rides") apiRides.reload(true);
-        }}
-      />
       <RideDialog
         isOpen={open}
         onOpenChange={setOpen}
@@ -1119,158 +1074,5 @@ function RideDialog({
         />
       )}
     </PostDialog>
-  );
-}
-
-type JoinRequestRow = {
-  type: string;
-  data: { status?: string } | null;
-  createdAt: string;
-  name: string;
-  username: string;
-  university: string;
-  avatarV?: string | null;
-};
-
-function RequestsDialog({
-  target,
-  onClose,
-  onUpdated,
-}: {
-  target: { kind: "commute-groups" | "rides"; id: string; title: string } | null;
-  onClose: () => void;
-  onUpdated: () => void;
-}) {
-  const router = useRouter();
-  const showToast = useToast();
-  const [rows, setRows] = useState<JoinRequestRow[] | null>(null);
-  const [busyUser, setBusyUser] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!target || isDemo) {
-      setRows(target ? [] : null);
-      return;
-    }
-    setRows(null);
-    api<JoinRequestRow[]>(`/items/${target.kind}/${target.id}/respond`)
-      .then(setRows, (e) => {
-        showToast({ body: (e as Error).message });
-        setRows([]);
-      });
-  }, [target, showToast]);
-
-  const decide = async (username: string, status: "accepted" | "declined") => {
-    if (!target) return;
-    setBusyUser(username);
-    try {
-      await api(`/items/${target.kind}/${target.id}/respond`, {
-        method: "PATCH",
-        body: { username, status },
-      });
-      setRows((cur) =>
-        cur
-          ? cur.map((r) => (r.username === username ? { ...r, data: { ...r.data, status } } : r))
-          : cur,
-      );
-      showToast({ body: status === "accepted" ? "Request accepted." : "Request declined." });
-      onUpdated();
-    } catch (e) {
-      showToast({ body: (e as Error).message });
-    } finally {
-      setBusyUser(null);
-    }
-  };
-
-  return (
-    <Dialog isOpen={target !== null} onOpenChange={(o) => !o && onClose()} width={520}>
-      {target && (
-        <>
-          <DialogHeader
-            title="Join requests"
-            subtitle={target.title}
-            onOpenChange={onClose}
-          />
-          <div className="pt-4">
-            {rows === null ? (
-              <InlineLoader label="Loading requests…" />
-            ) : rows.length === 0 ? (
-              <Empty
-                title="No requests yet"
-                body={
-                  isDemo
-                    ? "Incoming requests from other students appear here when signed in."
-                    : "When students ask to join this ride, you can accept, decline, or message them here."
-                }
-              />
-            ) : (
-              <VStack gap={3}>
-                {rows.map((r) => {
-                  const status = r.data?.status ?? "pending";
-                  const busy = busyUser === r.username;
-                  return (
-                    <div
-                      key={r.username}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-3"
-                    >
-                      <HStack gap={3} vAlign="center">
-                        <Avatar
-                          name={r.name}
-                          src={fileAvatarUrl(r.username, r.avatarV) ?? photoOf(r.name)}
-                          size="md"
-                        />
-                        <VStack gap={0}>
-                          <HStack gap={2} vAlign="center">
-                            <span className="text-[14px] font-semibold text-primary">
-                              {r.name}
-                            </span>
-                            {status === "accepted" && <Badge label="Accepted" variant="blue" />}
-                            {status === "declined" && <Badge label="Declined" />}
-                          </HStack>
-                          <Meta>{r.university}</Meta>
-                        </VStack>
-                      </HStack>
-                      <HStack gap={1.5} wrap="wrap">
-                        {status === "pending" && (
-                          <>
-                            <Button
-                              label="Accept"
-                              size="sm"
-                              variant="primary"
-                              isDisabled={busy}
-                              onClick={() => void decide(r.username, "accepted")}
-                            />
-                            <Button
-                              label="Decline"
-                              size="sm"
-                              variant="ghost"
-                              isDisabled={busy}
-                              onClick={() => void decide(r.username, "declined")}
-                            />
-                          </>
-                        )}
-                        <Button
-                          label="Message"
-                          size="sm"
-                          variant="secondary"
-                          icon={<MessageCircle className="size-3.5" aria-hidden />}
-                          onClick={() => {
-                            onClose();
-                            router.push(
-                              `/chat?with=${encodeURIComponent(r.username)}&about=${encodeURIComponent(
-                                `Hi ${r.name.split(" ")[0]}, about your request for "${target.title}".`,
-                              )}`,
-                            );
-                          }}
-                        />
-                      </HStack>
-                    </div>
-                  );
-                })}
-              </VStack>
-            )}
-          </div>
-        </>
-      )}
-    </Dialog>
   );
 }
