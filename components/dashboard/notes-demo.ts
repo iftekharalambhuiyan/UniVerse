@@ -73,6 +73,7 @@ const INITIAL_STORE: DemoNotesStore = {
 };
 
 export function readDemoNotes(): DemoNotesStore {
+  if (typeof window === "undefined") return INITIAL_STORE;
   try {
     const raw = localStorage.getItem(KEY);
     return raw ? (JSON.parse(raw) as DemoNotesStore) : INITIAL_STORE;
@@ -82,6 +83,7 @@ export function readDemoNotes(): DemoNotesStore {
 }
 
 export function writeDemoNotes(next: DemoNotesStore) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
     dispatchEvent(new Event(DEMO_NOTES_EVENT));

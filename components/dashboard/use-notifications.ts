@@ -38,6 +38,7 @@ const INITIAL_DEMO_NOTIFICATIONS: AppNotification[] = [
 ];
 
 function readDemoNotifications(username: string): AppNotification[] {
+  if (typeof window === "undefined") return INITIAL_DEMO_NOTIFICATIONS;
   try {
     const raw = localStorage.getItem(`${DEMO_NOTIF_KEY}:${username.toLowerCase()}`);
     return raw ? (JSON.parse(raw) as AppNotification[]) : INITIAL_DEMO_NOTIFICATIONS;
@@ -47,6 +48,7 @@ function readDemoNotifications(username: string): AppNotification[] {
 }
 
 function writeDemoNotifications(username: string, next: AppNotification[]) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(`${DEMO_NOTIF_KEY}:${username.toLowerCase()}`, JSON.stringify(next));
     dispatchEvent(new Event(DEMO_NOTIF_EVENT));

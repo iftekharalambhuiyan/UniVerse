@@ -34,6 +34,7 @@ import { fileAvatarUrl } from "@/lib/people";
 const WS_ORDER_KEY = "universe:notes-ws-order-v1";
 
 function applyWorkspaceOrder(list: Workspace[]): Workspace[] {
+  if (typeof window === "undefined") return list;
   try {
     const raw = localStorage.getItem(WS_ORDER_KEY);
     if (!raw) return list;
@@ -46,6 +47,7 @@ function applyWorkspaceOrder(list: Workspace[]): Workspace[] {
 }
 
 function saveWorkspaceOrder(list: Workspace[]) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(WS_ORDER_KEY, JSON.stringify(list.map((w) => w.id)));
   } catch {}

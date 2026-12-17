@@ -11,6 +11,7 @@ import {
 const KEY = "universe:profile";
 
 export function saveProfile(profile: DemoProfile) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(KEY, JSON.stringify(profile));
     sessionStorage.setItem(KEY, JSON.stringify(profile));
@@ -20,6 +21,7 @@ export function saveProfile(profile: DemoProfile) {
 
 export function clearProfile() {
   resetRecorder(); // every sign-out and session-expiry path clears the profile, so this ends any capture too
+  if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(KEY);
     sessionStorage.removeItem(KEY);
@@ -36,6 +38,7 @@ const subscribe = (onChange: () => void) => {
   };
 };
 const read = () => {
+  if (typeof window === "undefined") return null;
   try {
     return localStorage.getItem(KEY) ?? sessionStorage.getItem(KEY);
   } catch {

@@ -369,6 +369,7 @@ export const INITIAL_SPACE_POSTS: SpacePost[] = [
 ];
 
 export const readDemoSpaces = (): Space[] => {
+  if (typeof window === "undefined") return INITIAL_DEMO_SPACES;
   try {
     const raw = localStorage.getItem(DEMO_SPACES_KEY);
     return raw ? (JSON.parse(raw) as Space[]) : INITIAL_DEMO_SPACES;
@@ -378,6 +379,7 @@ export const readDemoSpaces = (): Space[] => {
 };
 
 export const writeDemoSpaces = (next: Space[]) => {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(DEMO_SPACES_KEY, JSON.stringify(next));
   } catch {}

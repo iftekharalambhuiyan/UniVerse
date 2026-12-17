@@ -43,6 +43,7 @@ const INITIAL_MESSAGES: StoredDemoMessage[] = [
 ];
 
 export function readDemoMessages(): StoredDemoMessage[] {
+  if (typeof window === "undefined") return INITIAL_MESSAGES;
   try {
     const raw = localStorage.getItem(DEMO_CHATS_KEY);
     return raw ? (JSON.parse(raw) as StoredDemoMessage[]) : INITIAL_MESSAGES;
@@ -52,6 +53,7 @@ export function readDemoMessages(): StoredDemoMessage[] {
 }
 
 export function writeDemoMessages(next: StoredDemoMessage[]) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(DEMO_CHATS_KEY, JSON.stringify(next));
     dispatchEvent(new Event(DEMO_CHATS_EVENT));

@@ -74,6 +74,7 @@ const DEMO_GROUPS_KEY = "universe:demo-chat-groups-v1";
 const DEMO_GROUPS_EVENT = "universe:demo-chat-groups-updated";
 
 function readDemoGroups(): DemoGroupStore {
+  if (typeof window === "undefined") return { groups: [], messages: {} };
   try {
     const raw = localStorage.getItem(DEMO_GROUPS_KEY);
     return raw ? (JSON.parse(raw) as DemoGroupStore) : { groups: [], messages: {} };
@@ -83,6 +84,7 @@ function readDemoGroups(): DemoGroupStore {
 }
 
 function writeDemoGroups(next: DemoGroupStore) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(DEMO_GROUPS_KEY, JSON.stringify(next));
     dispatchEvent(new Event(DEMO_GROUPS_EVENT));

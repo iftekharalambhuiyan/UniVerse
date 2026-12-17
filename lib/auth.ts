@@ -2,9 +2,13 @@
 // Sign-up takes the profile and a password, then proves the university email with a 6-digit code
 // (POST /auth/otp/verify); sign-in is email or username plus password.
 // With no NEXT_PUBLIC_API_URL the pages run as a demo: nothing is sent, any code or password works.
-const API = process.env.NEXT_PUBLIC_API_URL;
+const RAW_API = process.env.NEXT_PUBLIC_API_URL;
+const getAuthApi = () =>
+  typeof window !== "undefined" && RAW_API && /^https?:\/\/[^/]+\.vercel\.app\/api\/?$/i.test(RAW_API)
+    ? "/api"
+    : RAW_API;
 
-export const isDemo = !API;
+export const isDemo = !RAW_API;
 
 /** Show the demo account box on sign-in. Set NEXT_PUBLIC_DEMO_LOGIN=1 to keep it with an API connected; the server then
  *  creates that account in the database (see lib/server/db.ts), so leave it unset in production. */
@@ -53,8 +57,9 @@ export function checkProfile(p: Profile & { confirm: string }) {
 }
 
 async function post<T = unknown>(path: string, body: Record<string, string>): Promise<T> {
-  if (!API) return undefined as T;
-  const res = await fetch(`${API}${path}`, {
+  const base = getAuthApi();
+  if (!base) return undefined as T;
+  const res = await fetch(`${base}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",

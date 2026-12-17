@@ -66,6 +66,7 @@ function initialEdges(): Edge[] {
 }
 
 function readGraph(): Edge[] {
+  if (typeof window === "undefined") return initialEdges();
   try {
     const raw = localStorage.getItem(GRAPH_KEY);
     return raw ? (JSON.parse(raw) as Edge[]) : initialEdges();
@@ -75,6 +76,7 @@ function readGraph(): Edge[] {
 }
 
 function writeGraph(next: Edge[]) {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(GRAPH_KEY, JSON.stringify(next));
     if (typeof BroadcastChannel !== "undefined") {
@@ -108,8 +110,9 @@ function resolveDemoPerson(username: string): Person {
       photo: s.avatar,
     };
   }
-  try {
-    const raw = localStorage.getItem("universe:demo-accounts-v1");
+  if (typeof window !== "undefined") {
+    try {
+      const raw = localStorage.getItem("universe:demo-accounts-v1");
     if (raw) {
       const accs = JSON.parse(raw) as {
         name: string;
@@ -122,6 +125,7 @@ function resolveDemoPerson(username: string): Person {
       if (found) return found;
     }
   } catch {}
+  }
   return {
     username,
     name: username,

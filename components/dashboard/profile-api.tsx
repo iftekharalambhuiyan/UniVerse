@@ -32,6 +32,7 @@ import { interestIcon, skillIcon, type TagIcon } from "@/components/dashboard/pr
 const DEMO_EXTRA_KEY = "universe:demo-profile-extra";
 type DemoExtra = Extra & { demoAvatar?: string };
 const readDemoExtra = (): DemoExtra => {
+  if (typeof window === "undefined") return {};
   try {
     return JSON.parse(localStorage.getItem(DEMO_EXTRA_KEY) ?? "{}") as DemoExtra;
   } catch {
@@ -39,6 +40,7 @@ const readDemoExtra = (): DemoExtra => {
   }
 };
 const writeDemoExtra = (next: DemoExtra) => {
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(DEMO_EXTRA_KEY, JSON.stringify(next));
   } catch {}
