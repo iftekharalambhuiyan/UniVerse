@@ -93,7 +93,7 @@ function PlacePhoto({ listing }: { listing: Listing }) {
     setIndex((prev) => (prev + delta + photos.length) % photos.length);
 
   return (
-    <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+    <div className="group relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-black/5 dark:bg-white/5">
       <img
         src={photos[safeIdx]}
         alt={`${listing.type} — ${listing.title} (photo ${safeIdx + 1} of ${photos.length})`}

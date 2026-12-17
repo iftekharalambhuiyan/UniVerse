@@ -79,7 +79,7 @@ function Tile({
   }
   return (
     <span
-      className={`block overflow-hidden rounded-xl bg-black/5 dark:bg-white/5 ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
+      className={`block overflow-hidden rounded-lg bg-black/5 dark:bg-white/5 ${large ? "aspect-[2/1] w-full" : "aspect-[4/3] w-full"}`}
     >
       <img
         src={src}

@@ -182,7 +182,7 @@ export function LostFoundPage() {
                   <Card key={p.id} padding={5} width="100%">
                     <VStack gap={3}>
                       {p.image ? (
-                        <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
+                        <div className="aspect-[16/10] w-full overflow-hidden rounded-lg bg-black/5 dark:bg-white/5">
                           <img
                             src={p.image}
                             alt={p.item}

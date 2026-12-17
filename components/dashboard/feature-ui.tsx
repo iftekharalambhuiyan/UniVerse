@@ -394,7 +394,7 @@ export function ImagePlaceholder({
   return (
     <span
       aria-hidden
-      className={`grid place-items-center overflow-hidden rounded-xl bg-black/5 text-secondary/45 dark:bg-white/5 ${className}`}
+      className={`grid place-items-center overflow-hidden rounded-lg bg-black/5 text-secondary/45 dark:bg-white/5 ${className}`}
     >
       <ImageIcon className="size-8" strokeWidth={1.5} />
     </span>
