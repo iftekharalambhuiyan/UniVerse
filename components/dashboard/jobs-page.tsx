@@ -27,6 +27,7 @@ import {
   PostDialog,
   SearchBox,
   errorOf,
+  formatRelativeTime,
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
@@ -65,7 +66,7 @@ export function JobsPage() {
   const [applyingTo, setApplyingTo] = useState<JobListing | null>(null);
   const [viewing, setViewing] = useState<JobListing | null>(null);
 
-  const allJobs: JobListing[] = isDemo ? [...postedJobs, ...INITIAL_JOBS] : (apiJobs.rows ?? []);
+  const allJobs: (JobListing & { _createdAt?: string })[] = isDemo ? [...postedJobs, ...INITIAL_JOBS] : (apiJobs.rows ?? []);
   const loading = !isDemo && apiJobs.rows === null;
   const myIds = new Set(
     isDemo
@@ -165,7 +166,7 @@ export function JobsPage() {
                             </span>
                             <span className="flex items-center gap-1 text-[13px] text-secondary">
                               <Building2 className="size-3.5" aria-hidden />
-                              {cleanCompany(job.company)} · {job.posted}
+                              {cleanCompany(job.company)} · {formatRelativeTime(job._createdAt, job.posted)}
                             </span>
                           </VStack>
                         </HStack>
@@ -369,7 +370,7 @@ function JobDetailsDialog({
   onClose,
   onApply,
 }: {
-  job: JobListing | null;
+  job: (JobListing & { _createdAt?: string }) | null;
   onClose: () => void;
   onApply?: () => void;
 }) {
@@ -388,7 +389,7 @@ function JobDetailsDialog({
     <Dialog isOpen={!!job} onOpenChange={(o) => !o && onClose()} width={600}>
       {job && (
         <>
-          <DialogHeader title={job.title} subtitle={`${cleanCompany(job.company)} · posted ${job.posted}`} onOpenChange={onClose} />
+          <DialogHeader title={job.title} subtitle={`${cleanCompany(job.company)} · posted ${formatRelativeTime(job._createdAt, job.posted).toLowerCase()}`} onOpenChange={onClose} />
           <div className="slim-scroll max-h-[calc(70vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-3">
           <VStack gap={5}>
             <HStack gap={3} vAlign="center" wrap="wrap">

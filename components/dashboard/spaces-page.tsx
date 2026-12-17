@@ -34,6 +34,7 @@ import {
   PostDialog,
   SearchBox,
   errorOf,
+  formatRelativeTime,
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
@@ -192,7 +193,7 @@ export function SpacesPage() {
                                   ) : (
                                     p.spaceName || p.scope
                                   )}{" "}
-                                  · {p.time}
+                                  · {formatRelativeTime(p._createdAt, p.time)}
                                 </Meta>
                               </VStack>
                             </HStack>
@@ -339,6 +340,7 @@ function NewSpacePostDialog({
       title: f.title.trim(),
       body: f.body.trim(),
       time: "Just now",
+      _createdAt: new Date().toISOString(),
     });
     setF({
       scope: "Batch",

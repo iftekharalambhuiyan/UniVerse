@@ -38,6 +38,7 @@ import {
   PostDialog,
   SearchBox,
   errorOf,
+  formatRelativeTime,
   taka,
   uploadItemImage,
   usePaged,
@@ -181,8 +182,12 @@ export function AccommodationPage() {
   const apiWanted = useItemKind<Wanted>("wanted");
   const [open, setOpen] = useState(false);
 
-  const allOffers: (Listing & { _owner?: string })[] = isDemo ? [...mine.offers, ...listingsAll] : (apiListings.rows ?? []);
-  const allWanted: (Wanted & { _owner?: string })[] = isDemo ? [...mine.wanted, ...wantedAll] : (apiWanted.rows ?? []);
+  const allOffers: (Listing & { _owner?: string; _createdAt?: string })[] = isDemo
+    ? [...mine.offers, ...listingsAll]
+    : (apiListings.rows ?? []);
+  const allWanted: (Wanted & { _owner?: string; _createdAt?: string })[] = isDemo
+    ? [...mine.wanted, ...wantedAll]
+    : (apiWanted.rows ?? []);
   const offersLoading = !isDemo && apiListings.rows === null;
   const wantedLoading = !isDemo && apiWanted.rows === null;
   const myIds = new Set(
@@ -322,7 +327,7 @@ export function AccommodationPage() {
                         <HStack gap={2} vAlign="center">
                           <Avatar name={l.by} src={photoOf(l.by)} size="sm" />
                           <Meta>
-                            {l.by} · {l.time}
+                            {l.by} · {formatRelativeTime(l._createdAt, l.time)}
                           </Meta>
                         </HStack>
                         {myIds.has(l.id) ? (
@@ -376,7 +381,7 @@ export function AccommodationPage() {
                         <VStack gap={0}>
                           <Text type="body">{w.by}</Text>
                           <Meta>
-                            {w.university} · {w.time}
+                            {w.university} · {formatRelativeTime(w._createdAt, w.time)}
                           </Meta>
                         </VStack>
                       </HStack>
@@ -452,10 +457,11 @@ export function AccommodationPage() {
         university={profile.university}
         onPost={(post) => {
           if (isDemo) {
+            const _createdAt = new Date().toISOString();
             setMine((m) =>
               post.kind === "offer"
-                ? { ...m, offers: [post.listing, ...m.offers] }
-                : { ...m, wanted: [post.wanted, ...m.wanted] },
+                ? { ...m, offers: [{ ...post.listing, _createdAt } as Listing, ...m.offers] }
+                : { ...m, wanted: [{ ...post.wanted, _createdAt } as Wanted, ...m.wanted] },
             );
           } else if (post.kind === "offer") {
             void apiListings.create(post.listing);

@@ -33,6 +33,7 @@ import {
   PostDialog,
   SearchBox,
   errorOf,
+  formatRelativeTime,
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
@@ -60,10 +61,7 @@ const TABS = ["Posts", "Announcements", "Events"] as const;
 const TAB_KIND = { Announcements: "Notice", Events: "Event" } as const;
 
 /** Real timestamp when the server has one, else the seed text ("Yesterday") */
-const when = (p: SpacePost) =>
-  p._createdAt
-    ? new Date(p._createdAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
-    : p.time;
+const when = (p: SpacePost) => formatRelativeTime(p._createdAt, p.time);
 const DEMO_SPACES_EVENT = "universe:demo-spaces-changed";
 
 const subscribeDemo = (cb: () => void) => {
@@ -596,6 +594,7 @@ function NewSpaceAnnouncementDialog({
       title: f.title.trim(),
       body: f.body.trim(),
       time: "Just now",
+      _createdAt: new Date().toISOString(),
     });
     setF({
       scope: space.authority === "Department" ? "Department" : "University",

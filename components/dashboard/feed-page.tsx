@@ -11,7 +11,7 @@ import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
-import { FeaturePage, InlineLoader } from "@/components/dashboard/feature-ui";
+import { FeaturePage, InlineLoader, formatRelativeTime } from "@/components/dashboard/feature-ui";
 import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 import { api, apiUpload } from "@/lib/api";
 import { fetchCached, readCache, writeCache } from "@/lib/api-cache";
@@ -126,13 +126,7 @@ const INITIAL_DEMO_COMMENTS: Record<string, Comment[]> = {
     },
   ],
 };
-const ago = (iso: string) => {
-  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (m < 1) return "Just now";
-  if (m < 60) return `${m} min ago`;
-  if (m < 1440) return `${Math.round(m / 60)} h ago`;
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-};
+const ago = (iso: string) => formatRelativeTime(iso);
 const card = "feed-glass-card rounded-3xl border";
 
 const DEMO_POSTS_EVENT = "universe:demo-feed-changed";

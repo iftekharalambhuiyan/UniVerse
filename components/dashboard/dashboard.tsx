@@ -32,6 +32,7 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { AppFrame } from "@/components/dashboard/app-frame";
+import { formatRelativeTime } from "@/components/dashboard/feature-ui";
 import { DashboardPets } from "@/components/dashboard/dashboard-pets";
 import { MusicBar } from "@/components/dashboard/music-bar";
 import { InlineLoader } from "@/components/dashboard/feature-ui";
@@ -193,17 +194,6 @@ function Stat({
   );
 }
 
-function formatRelativeTime(iso: string) {
-  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return "Just now";
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} min ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr} h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  return diffDay === 1 ? "Yesterday" : `${diffDay} d ago`;
-}
-
 export function Dashboard() {
   const profile = useProfile();
   const me = useMe();
@@ -309,7 +299,7 @@ export function Dashboard() {
         title: p.title,
         price: `৳${p.price.toLocaleString("en-IN")}`,
         where: p.university,
-        time: p.posted < 24 ? `${p.posted} h ago` : `${Math.round(p.posted / 24)} d ago`,
+        time: formatRelativeTime(p._createdAt, p.posted < 24 ? `${p.posted} h ago` : `${Math.round(p.posted / 24)} d ago`),
         photo: p.image,
       }));
 

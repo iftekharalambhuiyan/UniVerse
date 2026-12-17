@@ -27,6 +27,7 @@ import {
   PostDialog,
   SearchBox,
   errorOf,
+  formatRelativeTime,
   taka,
   uploadItemImage,
   usePaged,
@@ -101,9 +102,9 @@ export function MarketplacePage() {
   const [mine, setMine] = useStored<Product[]>("market-mine", []);
   const apiProducts = useItemKind<Product>("marketplace");
   const router = useRouter();
-  const [open, setOpen] = useState<(Product & { _owner?: string }) | null>(null);
+  const [open, setOpen] = useState<(Product & { _owner?: string; _createdAt?: string }) | null>(null);
   const [selling, setSelling] = useState(false);
-  const all: (Product & { _owner?: string })[] = isDemo ? [...mine, ...productsAll] : (apiProducts.rows ?? []);
+  const all: (Product & { _owner?: string; _createdAt?: string })[] = isDemo ? [...mine, ...productsAll] : (apiProducts.rows ?? []);
   const loading = !isDemo && apiProducts.rows === null;
   const myIds = new Set(
     isDemo
@@ -144,6 +145,8 @@ export function MarketplacePage() {
         : search.filter((p) => p.category === c).length,
     ]),
   ) as Record<(typeof ALL)[number], number>;
+  const createdMs = (p: Product & { _createdAt?: string }) =>
+    p._createdAt ? new Date(p._createdAt).getTime() : Date.now() - p.posted * 3_600_000;
   const shown = search
     .filter((p) => cat === "All" || p.category === cat)
     .sort((a, b) =>
@@ -151,7 +154,7 @@ export function MarketplacePage() {
         ? a.price - b.price
         : sort === "high"
           ? b.price - a.price
-          : a.posted - b.posted,
+          : createdMs(b) - createdMs(a),
     );
   const pages = usePaged(shown, 12, `${q}|${cat}|${condition}|${sort}`);
 
@@ -229,7 +232,7 @@ export function MarketplacePage() {
                         {p.title}
                       </span>
                       <span className="text-[12px] text-secondary">
-                        {p.university} · {ago(p.posted)}
+                        {p.university} · {formatRelativeTime(p._createdAt, ago(p.posted))}
                       </span>
                     </span>
                   </button>
@@ -295,7 +298,7 @@ export function MarketplacePage() {
                   <Text type="body">{open.by}</Text>
                   <Meta>
                     Verified {open.university} student · posted{" "}
-                    {ago(open.posted).toLowerCase()}
+                    {formatRelativeTime(open._createdAt, ago(open.posted)).toLowerCase()}
                   </Meta>
                 </VStack>
               </HStack>
@@ -326,7 +329,7 @@ export function MarketplacePage() {
         university={profile.university}
         onPost={(p) => {
           if (isDemo) {
-            setMine((m) => [p, ...m]);
+            setMine((m) => [{ ...p, _createdAt: new Date().toISOString() } as Product, ...m]);
           } else {
             void apiProducts.create(p);
           }

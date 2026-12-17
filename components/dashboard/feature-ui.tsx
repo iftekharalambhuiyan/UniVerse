@@ -68,6 +68,29 @@ export function usePaged<T>(items: T[], size: number, reset: string, alwaysShow 
 
 export const taka = (n: number) => `৳${n.toLocaleString("en-IN")}`;
 
+/** Mainstream relative time formatter: "Just now", "5 min ago", "2 h ago", "Yesterday", "3 days ago", or "12 Dec" / "12 Dec 2025". */
+export function formatRelativeTime(iso?: string | null, fallback = "Just now"): string {
+  if (!iso) return fallback;
+  const date = new Date(iso);
+  const ms = date.getTime();
+  if (Number.isNaN(ms)) return fallback;
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 60) return "Just now";
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
 const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
   home: { icon: House, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   feed: { icon: Newspaper, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
