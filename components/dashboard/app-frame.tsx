@@ -445,7 +445,8 @@ export function AppFrame({
       <RecordingDock />
       <RealtimeBridge enabled={isDemo ? Boolean(clientSession) : Boolean(clientSession || apiAuthed)} />
       {/* centred, so the space beside the content is the same on the side-panel side and on the far right */}
-      <div className="relative z-10 flex w-full flex-1 justify-center">{children}</div>
+      {/* Home fits the screen on laptops and up: let this wrapper shrink to the viewport instead of growing with content */}
+      <div className="relative z-10 flex w-full flex-1 justify-center lg:has-[#home]:min-h-0">{children}</div>
     </AppShell>
   );
 }

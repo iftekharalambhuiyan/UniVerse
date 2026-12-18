@@ -109,7 +109,7 @@ type HomeData = {
 /** What an empty Home card shows: as tall as three filled rows, so the grid keeps its shape */
 function EmptyCard({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
   return (
-    <div className="flex min-h-[188px] flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+    <div className="flex min-h-[188px] flex-1 flex-col items-center justify-center gap-2 px-6 pb-8 text-center lg:min-h-0">
       <span className="grid size-11 place-items-center rounded-full bg-accent/12 text-accent">
         <Icon className="size-5" aria-hidden />
       </span>
@@ -158,7 +158,7 @@ function Panel({
             </VStack>
             {empty ? emptyAction : action}
           </HStack>
-          {empty ?? children}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{empty ?? children}</div>
         </VStack>
       </Card>
     </section>
@@ -313,7 +313,7 @@ export function Dashboard() {
     <AppFrame selected={current} onSelect={setCurrent} onDashboard>
       <div
         id="home"
-        className="flex min-h-full w-full flex-1 flex-col gap-4 px-5 pt-6 pb-1 sm:px-7 lg:px-8 lg:pt-9 lg:pb-1"
+        className="flex min-h-full w-full flex-1 flex-col gap-4 px-5 pt-6 pb-1 sm:px-7 lg:h-full lg:min-h-0 lg:px-8 lg:pt-7 lg:pb-1"
       >
         {/* Greeting */}
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-nowrap sm:justify-between sm:gap-3">
@@ -706,7 +706,7 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel
             id="space"
             eyebrow="Campus & clubs"
