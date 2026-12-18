@@ -18,6 +18,8 @@ import {
   CalendarDays,
   NotebookPen,
   MessageCircle,
+  Megaphone,
+  ShoppingBag,
   Sparkles,
   UserPlus,
   Users,
@@ -103,11 +105,16 @@ type HomeData = {
   marketplace: (Product & { _createdAt?: string })[];
 };
 
-function EmptyCard({ text }: { text: string }) {
+/** What an empty Home card shows: as tall as three filled rows, so the grid keeps its shape */
+function EmptyCard({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
   return (
-    <Text type="supporting" color="secondary">
-      {text}
-    </Text>
+    <li className="flex min-h-[188px] list-none flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/30 bg-accent/5 px-6 py-6 text-center">
+      <span className="grid size-11 place-items-center rounded-full bg-accent/12 text-accent">
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="text-[15px] font-semibold text-primary">{title}</span>
+      <span className="max-w-[30ch] text-[13px] leading-relaxed text-secondary">{text}</span>
+    </li>
   );
 }
 
@@ -703,7 +710,7 @@ export function Dashboard() {
               {homeLoading ? (
                 <InlineLoader label="Loading spaces updates…" />
               ) : !homeSpaces.length ? (
-                <EmptyCard text="Join a space to see its posts here." />
+                <EmptyCard icon={Megaphone} title="No space posts yet" text="Join a space to see its latest posts here." />
               ) : homeSpaces.map((p) => (
                 <ListItem
                   key={p.title}
@@ -737,7 +744,7 @@ export function Dashboard() {
               {homeLoading ? (
                 <InlineLoader label="Loading deadlines…" />
               ) : !homeDeadlines.length ? (
-                <EmptyCard text="No upcoming deadlines. Add one to keep track of it." />
+                <EmptyCard icon={CalendarClock} title="No upcoming deadlines" text="Add a deadline and the nearest ones will show up here." />
               ) : homeDeadlines.map((d) => (
                 <ListItem
                   key={d.title}
@@ -766,7 +773,7 @@ export function Dashboard() {
               {homeLoading ? (
                 <InlineLoader label="Loading notes…" />
               ) : !homeNotes.length ? (
-                <EmptyCard text="Your latest notes and PDFs will show up here." />
+                <EmptyCard icon={NotebookPen} title="No notes yet" text="Your latest notes and PDFs will show up here." />
               ) : homeNotes.map((n) => (
                 <ListItem
                   key={n.id}
@@ -794,7 +801,7 @@ export function Dashboard() {
               {homeLoading ? (
                 <InlineLoader label="Loading marketplace items…" />
               ) : !homeMarket.length ? (
-                <EmptyCard text="New listings from students will show up here." />
+                <EmptyCard icon={ShoppingBag} title="Nothing for sale yet" text="New listings from students will show up here." />
               ) : homeMarket.map((m) => (
                 <ListItem
                   key={m.title}
