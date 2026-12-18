@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { q } from "@/lib/server/db";
 import { body, ip, limit, route, str } from "@/lib/server/http";
 import { sendCode } from "@/lib/server/otp";
@@ -11,6 +12,14 @@ export const POST = route(async (req: Request) => {
     "SELECT email FROM users WHERE (email=$1 OR username=$1) AND verified_at IS NOT NULL AND suspended_at IS NULL",
     [id],
   );
-  // Same answer whether or not the account exists, so this can't be used to find accounts
-  if (u) await sendCode(u.email, null, "reset");
+  if (!u) return;
+  // per account too, so asking by email and by username doesn't double the emails
+  // silently skipped, not a 429: an error here would reveal that the account exists
+  try {
+    limit(`reset-acct:${u.email}`, 5, 60 * 60_000);
+  } catch {
+    return;
+  }
+  // Sent after the reply, and failures only logged: the answer and its timing are the same with or without an account
+  after(() => sendCode(u.email, null, "reset").catch((e) => console.error("[reset] send failed:", e)));
 });

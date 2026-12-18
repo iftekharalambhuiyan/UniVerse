@@ -14,9 +14,11 @@ export const POST = route(async (req: Request) => {
     "SELECT id, email FROM users WHERE (email=$1 OR username=$1) AND verified_at IS NOT NULL AND suspended_at IS NULL",
     [id],
   );
-  if (!u) fail(400, "That code has expired. Request a new one.");
-  // checkCode counts tries (5 per code) and deletes the code once it's used
-  await checkCode(u!.email, str(b.code, "code", 6));
+  const code = str(b.code, "code", 6);
+  // One message for no account, wrong code and expired code, so this can't be used to find accounts.
+  // checkCode counts tries (5 per code) and deletes the code once it's used.
+  const ok = u && (await checkCode(u.email, code, "reset").then(() => true, () => false));
+  if (!ok) fail(400, "That code is wrong or has expired. Check it or request a new one.");
   await q("UPDATE users SET password_hash=$2 WHERE id=$1", [u!.id, await hashPassword(password)]);
   await q("DELETE FROM sessions WHERE user_id=$1", [u!.id]);
 });

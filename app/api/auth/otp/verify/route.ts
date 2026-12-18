@@ -7,7 +7,7 @@ export const POST = route(async (req: Request) => {
   limit(`verify-ip:${ip(req)}`, 60, 15 * 60_000);
   const b = await body(req);
   const email = str(b.email, "email").toLowerCase();
-  const pending = await checkCode(email, str(b.code, "code", 6));
+  const pending = await checkCode(email, str(b.code, "code", 6), "verify");
   let u: { id: string } | undefined;
   if (pending) {
     try {
@@ -33,7 +33,8 @@ export const POST = route(async (req: Request) => {
       throw e;
     }
   } else {
-    [u] = await q<{ id: string }>("UPDATE users SET verified_at=now() WHERE email=$1 RETURNING id", [email]);
+    // only unverified accounts: a verify code never signs in an account that is already verified
+    [u] = await q<{ id: string }>("UPDATE users SET verified_at=now() WHERE email=$1 AND verified_at IS NULL RETURNING id", [email]);
   }
   if (!u) fail(400, "No account for that email.");
   emitBroadcastUpdate();

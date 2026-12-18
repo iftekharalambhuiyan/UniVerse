@@ -112,24 +112,25 @@ export type PendingSignup = {
 export async function sendCode(email: string, pending?: PendingSignup | null, purpose: CodePurpose = "verify") {
   const code = newCode();
   const sent = await q(
-    `INSERT INTO otp_codes (email, code_hash, attempts, expires_at, pending)
-     VALUES ($1, $2, 0, now() + interval '10 minutes', $3::jsonb)
+    `INSERT INTO otp_codes (email, code_hash, attempts, expires_at, pending, purpose)
+     VALUES ($1, $2, 0, now() + interval '10 minutes', $3::jsonb, $4)
      ON CONFLICT (email) DO UPDATE SET
        code_hash=$2,
+       purpose=$4,
        expires_at=now() + interval '10 minutes',
        pending=COALESCE($3::jsonb, otp_codes.pending),
        attempts = CASE WHEN otp_codes.expires_at < now() THEN 0 ELSE otp_codes.attempts END
      WHERE otp_codes.attempts < 5 OR otp_codes.expires_at < now() RETURNING 1`,
-    [email, hashCode(code), pending ? JSON.stringify(pending) : null],
+    [email, hashCode(code), pending ? JSON.stringify(pending) : null, purpose],
   );
   if (!sent.length) fail(429, "Too many wrong codes. Try again in 10 minutes.");
   await deliverOtpEmail(email, code, purpose);
 }
 
-export async function checkCode(email: string, code: string): Promise<PendingSignup | null> {
+export async function checkCode(email: string, code: string, purpose: CodePurpose = "verify"): Promise<PendingSignup | null> {
   const [o] = await q<{ code_hash: string; attempts: number; ok: boolean; pending: PendingSignup | null }>(
-    "UPDATE otp_codes SET attempts=attempts+1 WHERE email=$1 RETURNING code_hash, attempts, expires_at>now() AS ok, pending",
-    [email],
+    "UPDATE otp_codes SET attempts=attempts+1 WHERE email=$1 AND purpose=$2 RETURNING code_hash, attempts, expires_at>now() AS ok, pending",
+    [email, purpose],
   );
   if (!o || !o.ok || o.attempts > 5) fail(400, "That code has expired. Request a new one.");
   if (o.code_hash !== hashCode(code)) fail(400, "That code is wrong.");
