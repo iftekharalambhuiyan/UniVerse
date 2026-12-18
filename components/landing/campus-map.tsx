@@ -278,6 +278,9 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
     const m = map.current;
     if (!m?.getLayer("campus-focus")) return;
     m.setFilter("campus-focus", ["==", ["get", "short"], focus?.short ?? ""]);
+    // wheel zoom in close view stays between city and street level; country view has no limits
+    m.setMinZoom(focus ? 11 : null);
+    m.setMaxZoom(focus ? 18 : null);
     if (focus)
       m.flyTo({
         center: [focus.at[1], focus.at[0]],
@@ -288,8 +291,14 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       });
     else m.fitBounds(BANGLADESH, { padding: 32, duration: 1600 });
     // drag to look around a zoomed-in campus (hand cursor); the country view stays static so the page scrolls past it
-    if (focus) m.dragPan.enable();
-    else m.dragPan.disable();
+    // and wheel-zoom in close view; both stay off at country view
+    if (focus) {
+      m.dragPan.enable();
+      m.scrollZoom.enable();
+    } else {
+      m.dragPan.disable();
+      m.scrollZoom.disable();
+    }
     m.getCanvas().style.cursor = focus ? "grab" : "";
   }, [focus]);
 
@@ -719,6 +728,8 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         )}
       />
       <div
+        // close view: the wheel zooms the map instead of smooth-scrolling the page
+        data-lenis-prevent={focus ? "" : undefined}
         className={`relative h-[min(36rem,70svh)] w-full overflow-hidden ${ready ? "visible opacity-100" : "invisible opacity-0"}`}
       >
         {/* Inline: maplibre-gl.css (unlayered) would override a utility class back to position: relative */}

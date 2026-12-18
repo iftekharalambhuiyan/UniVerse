@@ -1,5 +1,6 @@
 // Keyed by lowercased short name. Campus photos in public/campus/<short>.webp, from Wikimedia Commons (free licences; most CC BY-SA, which require this credit).
-// No suitable free photo was found for NU and BUBT, so they have none.
+// Most are from Wikimedia Commons; a few (credited "© <university>") are from the university's own website.
+// Universities with no suitable photo have none.
 export const campusPhotos: Record<
   string,
   { artist: string; license: string; source: string }
@@ -322,5 +323,95 @@ export const campusPhotos: Record<
     artist: "Central University of Science and Technology",
     license: "© the university's website",
     source: "https://cust.edu.bd/",
+  },
+  iubat: {
+    artist: "আদিব এহসান",
+    license: "CC BY-SA 3.0",
+    source: "https://commons.wikimedia.org/wiki/File:Auditorium_%26_student_arena,_IUBAT.jpg",
+  },
+  seu: {
+    artist: "Md Joni Hossain",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Southeast_University_Building_Tejgaon_24.jpg",
+  },
+  gstu: {
+    artist: "Alphaa Noman",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Academic_Building_of_Gopalganj_Science_and_Technology_University_with_University_Buses.jpg",
+  },
+  iau: {
+    artist: "Mohaiminul Islam Fahad",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Islamic_Arabic_University_in_Dhaka,_Bangladesh.jpg",
+  },
+  varu: {
+    artist: "MONIRUZZAMAN DIPU",
+    license: "CC0",
+    source: "https://commons.wikimedia.org/wiki/File:VARENDRA_UNIVERSITY-01.jpg",
+  },
+  buft: {
+    artist: "Buftnews",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:BUFT-CAMPUS.jpg",
+  },
+  banu: {
+    artist: "IqbalHossain",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Bandarban_University_02.jpg",
+  },
+  sub: {
+    artist: "Ri7vi",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Stamford_University_Bangladesh_Campus_image_during_2017.jpg",
+  },
+  jstu: {
+    artist: "MaxRTXBOSS888",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Administrative_building_picture.jpg",
+  },
+  naou: {
+    artist: "Noble'Believer",
+    license: "CC0",
+    source: "https://commons.wikimedia.org/wiki/File:University_Academic_Building.jpg",
+  },
+  dcu: {
+    artist: "Syedsadi387681",
+    license: "CC BY 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Dhaka_Central_University_(Dhaka_College_Campus_Mosque).jpg",
+  },
+  ustc: {
+    artist: "Jeesanul",
+    license: "CC BY-SA 3.0",
+    source: "https://commons.wikimedia.org/wiki/File:AC_Building_%26_Central_Library.jpg",
+  },
+  preu: {
+    artist: "Iqsrb722",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Premier_university_campus_03.jpg",
+  },
+  uits: {
+    artist: "Dearmahmud",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:UITS_Image3.jpg",
+  },
+  adust: {
+    artist: "Mehediabedin",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:Atish_Dipankar_University_of_Science_and_Technology.jpg",
+  },
+  uct: {
+    artist: "Abdul Kaium Tito",
+    license: "CC BY 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:UCTC_Library.jpg",
+  },
+  ucsu: {
+    artist: "*angys*",
+    license: "CC BY-SA 4.0",
+    source: "https://commons.wikimedia.org/wiki/File:UCSI_main_gate_Taman_Connaught_(231105).jpg",
+  },
+  cstu: {
+    artist: "© Chandpur Science and Technology University",
+    license: "cstu.ac.bd",
+    source: "https://cstu.ac.bd/",
   },
 };
