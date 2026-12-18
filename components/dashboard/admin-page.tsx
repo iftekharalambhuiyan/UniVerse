@@ -93,7 +93,18 @@ type AdminUser = {
   interests: string[];
   district: string;
   suspended: boolean;
+  verified?: boolean;
   isAdmin?: boolean;
+  isStaff?: boolean;
+};
+
+type AdminUserStats = {
+  totalAccounts: number;
+  activeAccounts: number;
+  suspendedAccounts: number;
+  staffAccounts: number;
+  studentAccounts: number;
+  verifiedStudents: number;
 };
 
 type AdminApiResponse = {
@@ -108,6 +119,7 @@ type AdminApiResponse = {
     university: string;
     department: string;
     year: string;
+    verified?: boolean;
     avatarV: string | null;
     gender: string | null;
     skills?: string[] | null;
@@ -115,9 +127,18 @@ type AdminApiResponse = {
     hometown?: string | null;
     suspended: boolean;
     isAdmin?: boolean;
+    isStaff?: boolean;
   }[];
   byKind: Record<string, number>;
   counts?: { posts: number; connections: number; messages: number; workspaces: number };
+  userStats?: AdminUserStats;
+};
+
+const isStaffAccount = (u: { department?: string | null; year?: string | null; university?: string | null }) => {
+  const dept = (u.department ?? "").trim().toLowerCase();
+  const year = (u.year ?? "").trim().toLowerCase();
+  const uni = (u.university ?? "").trim().toLowerCase();
+  return dept === "administration" || year === "staff" || uni === "universe" || uni === "staff";
 };
 
 const VERIFY_FILTERS = ["Pending", "Approved", "Rejected", "All"] as const;
@@ -401,8 +422,11 @@ function BarList({ rows }: { rows: [string, number][] }) {
 }
 
 /** Half-ring gauge for a 0-100 value */
-function Gauge({ pct, small }: { pct: number; small?: boolean }) {
+function Gauge({ pct, small, emptyLabel }: { pct: number; small?: boolean; emptyLabel?: string }) {
   if (small) {
+    if (emptyLabel) {
+      return <span className="text-[15px] font-semibold leading-none text-secondary">{emptyLabel}</span>;
+    }
     return (
       <div className="flex items-center gap-2">
         <span className="text-[20px] font-semibold leading-none text-primary">{pct}%</span>
@@ -455,12 +479,19 @@ function Columns({ rows }: { rows: [string, number][] }) {
   const max = Math.max(1, ...rows.map((r) => r[1]));
   if (rows.length === 0) return <Meta>No data yet.</Meta>;
   return (
-    <div className="flex h-full min-h-40 items-end gap-2 sm:gap-3">
+    <div className="flex h-full min-h-44 items-end gap-2 sm:gap-3">
       {rows.map(([label, n]) => (
         <div key={label} title={`${label}: ${n}`} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
           <span className="text-[12px] font-medium tabular-nums text-primary">{n}</span>
-          <div className="flex h-28 w-full items-end">
-            <div className="w-full rounded-t-lg bg-accent-bg" style={{ height: `${Math.max(6, Math.round((n / max) * 100))}%` }} />
+          <div className="flex h-32 w-full items-end">
+            {n === 0 ? (
+              <div className="h-0.5 w-full rounded-full bg-border/70" />
+            ) : (
+              <div
+                className="w-full rounded-t-lg bg-accent-bg transition-[height]"
+                style={{ height: `${Math.max(4, Math.round((n / max) * 100))}%` }}
+              />
+            )}
           </div>
           <span className="w-full break-words text-center text-[11px] leading-tight text-secondary">
             {label.replace(" year", "")}
@@ -581,12 +612,15 @@ export function AdminPage() {
           interests: u.interests ?? [],
           district: u.hometown ?? "",
           suspended: u.suspended,
+          verified: u.verified,
           isAdmin: u.isAdmin,
+          isStaff: u.isStaff ?? isStaffAccount(u),
         }))
       : null,
   );
   const [byKind, setByKind] = useState<Record<string, number>>(() => cachedAdmin?.byKind ?? {});
   const [activity, setActivity] = useState<AdminApiResponse["counts"]>(() => cachedAdmin?.counts);
+  const [userStats, setUserStats] = useState<AdminUserStats | undefined>(() => cachedAdmin?.userStats);
   const [contentStatus, setContentStatus] = useState<ContentStatusFilter>(initialRoute.contentStatus);
   const [contentModule, setContentModule] = useState<ContentModuleFilter>(initialRoute.contentModule);
   const [contentQ, setContentQ] = useState("");
@@ -621,6 +655,7 @@ export function AdminPage() {
       setSpaces(d.spaces);
       setByKind(d.byKind);
       setActivity(d.counts);
+      setUserStats(d.userStats);
       setApiUsers(
         d.users.map((u) => ({
           id: u.username,
@@ -635,7 +670,9 @@ export function AdminPage() {
           interests: u.interests ?? [],
           district: u.hometown ?? "",
           suspended: u.suspended,
+          verified: u.verified,
           isAdmin: u.isAdmin,
+          isStaff: u.isStaff ?? isStaffAccount(u),
         })),
       );
       setSuspended(d.users.filter((u) => u.suspended).map((u) => u.username));
@@ -754,10 +791,21 @@ export function AdminPage() {
             interests: [],
             district: "",
             suspended: suspended.includes(s.username),
+            verified: true,
+            isStaff: isStaffAccount(s),
           }))
         : (apiUsers ?? []),
     [apiUsers, suspended],
   );
+
+  const studentUsers = useMemo(() => adminUsers.filter((u) => !u.isStaff), [adminUsers]);
+  const verifiedStudents = useMemo(
+    () => studentUsers.filter((u) => u.verified !== false && !suspended.includes(u.username)),
+    [studentUsers, suspended],
+  );
+  const verifiedStudentTotal = isDemo
+    ? verifiedStudents.length
+    : (userStats?.verifiedStudents ?? verifiedStudents.length);
 
   const activeAdminUsername = currentAdmin?.username ?? me?.username;
   const activeAdminName = currentAdmin?.name ?? me?.name ?? "Admin";
@@ -775,15 +823,15 @@ export function AdminPage() {
   const regularSpaces = spaces.filter((s) => !isOfficialSpace(s));
   const queueTotal = pendingVerifications.length + flaggedItems.length;
 
-  const countBy = (keyOf: (u: AdminUser) => string) => {
+  const countBy = (list: AdminUser[], keyOf: (u: AdminUser) => string) => {
     const m = new Map<string, number>();
-    for (const u of adminUsers) m.set(keyOf(u), (m.get(keyOf(u)) ?? 0) + 1);
+    for (const u of list) m.set(keyOf(u), (m.get(keyOf(u)) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
   const detailRows = (kind: string): DetailRow[] => {
     switch (kind) {
       case "Verified students":
-        return adminUsers.filter((u) => !u.suspended).map((u) => ({ key: u.id, title: u.name, avatar: u.avatar, sub: `${u.university} · ${deptName(canonicalDept(u.department))} · ${u.year}` }));
+        return verifiedStudents.map((u) => ({ key: u.id, title: u.name, avatar: u.avatar, sub: `${u.university} · ${deptName(canonicalDept(u.department))} · ${u.year}` }));
       case "Active spaces":
         return spaces.map((s) => ({ key: s.id, title: s.name, sub: `${isOfficialSpace(s) ? "Official" : "Regular"} · ${s.members} follower${s.members === 1 ? "" : "s"}` }));
       case "Campus listings":
@@ -794,7 +842,7 @@ export function AdminPage() {
           ...flaggedItems.map((m) => ({ key: m.id, title: m.title, sub: `Flagged ${m.module} · ${m.reason}` })),
         ];
       case "Universities":
-        return countBy((u) => u.university).map(([n, c]) => {
+        return countBy(studentUsers, (u) => u.university).map(([n, c]) => {
           const info = allUniversities.find((x) => x.short === n);
           const place = placeOf(n);
           return {
@@ -806,7 +854,7 @@ export function AdminPage() {
           };
         });
       case "Departments":
-        return countBy((u) => canonicalDept(u.department)).map(([canon, c]) => {
+        return countBy(studentUsers, (u) => canonicalDept(u.department)).map(([canon, c]) => {
           const abbr = canon.match(/\(([^)]+)\)/)?.[1];
           return {
             key: canon,
@@ -823,30 +871,48 @@ export function AdminPage() {
 
   const uniStats = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const s of adminUsers) {
+    for (const s of studentUsers) {
       counts.set(s.university, (counts.get(s.university) ?? 0) + 1);
     }
     return Array.from(counts.entries())
       .map(([uni, count]) => ({ uni, count }))
       .sort((a, b) => b.count - a.count);
-  }, [adminUsers]);
+  }, [studentUsers]);
 
-  const yearStats = useMemo(() => tally(adminUsers.map((u) => u.year), 6).sort((a, b) => a[0].localeCompare(b[0])), [adminUsers]);
-  const deptStats = useMemo(() => tally(adminUsers.map((u) => deptName(canonicalDept(u.department))), 6), [adminUsers]);
-  const skillStats = useMemo(() => tally(adminUsers.flatMap((u) => u.skills), 5), [adminUsers]);
-  const interestStats = useMemo(() => tally(adminUsers.flatMap((u) => u.interests), 5), [adminUsers]);
-  const districtStats = useMemo(() => tally(adminUsers.map((u) => u.district), 5), [adminUsers]);
+  const yearStats = useMemo(() => {
+    const baseOrder = ["1st year", "2nd year", "3rd year", "4th year", "Master's", "Alumni"];
+    const counts = new Map<string, number>(baseOrder.map((y) => [y, 0]));
+    for (const u of studentUsers) {
+      const y = (u.year ?? "").trim() || "Unknown";
+      counts.set(y, (counts.get(y) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).sort((a, b) => {
+      const ia = baseOrder.indexOf(a[0]);
+      const ib = baseOrder.indexOf(b[0]);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      if (a[0] === "Unknown") return 1;
+      if (b[0] === "Unknown") return -1;
+      return a[0].localeCompare(b[0]);
+    });
+  }, [studentUsers]);
+  const deptStats = useMemo(() => tally(studentUsers.map((u) => deptName(canonicalDept(u.department))), 5), [studentUsers]);
+  const skillStats = useMemo(() => tally(studentUsers.flatMap((u) => u.skills), 5), [studentUsers]);
+  const interestStats = useMemo(() => tally(studentUsers.flatMap((u) => u.interests), 5), [studentUsers]);
+  const districtStats = useMemo(() => tally(studentUsers.map((u) => u.district), 5), [studentUsers]);
+  const withDistrictCount = useMemo(() => studentUsers.filter((u) => u.district.trim()).length, [studentUsers]);
   const genderStats = useMemo(() => {
-    const n = (g: string) => adminUsers.filter((u) => u.gender === g).length;
+    const n = (g: string) => studentUsers.filter((u) => u.gender === g).length;
     const known = n("Male") + n("Female") + n("Other") + n("Prefer not to say");
     return [
       { label: "Male", value: n("Male"), color: "#3b82f6" },
       { label: "Female", value: n("Female"), color: "#ec4899" },
       { label: "Other", value: n("Other"), color: "#8b5cf6" },
       { label: "Prefer not to say", value: n("Prefer not to say"), color: "#94a3b8" },
-      { label: "Not provided", value: adminUsers.length - known, color: "#475569" },
+      { label: "Not provided", value: studentUsers.length - known, color: "#475569" },
     ].filter((x) => x.value > 0);
-  }, [adminUsers]);
+  }, [studentUsers]);
   const decided = verifications.filter((v) => v.status !== "pending").length;
   const approvedN = verifications.filter((v) => v.status === "approved").length;
   const avgFollowers = spaces.length ? Math.round(spaces.reduce((n, x) => n + (x.members ?? 0), 0) / spaces.length) : 0;
@@ -1024,13 +1090,19 @@ export function AdminPage() {
     );
   });
   const verifyCount = (st: string) => verifications.filter((v) => v.status === st).length;
-  const suspendedCount = adminUsers.filter((u) => suspended.includes(u.username)).length;
+  const suspendedCount = isDemo
+    ? adminUsers.filter((u) => suspended.includes(u.username)).length
+    : (userStats?.suspendedAccounts ?? adminUsers.filter((u) => suspended.includes(u.username)).length);
+  const totalAccountsCount = isDemo ? adminUsers.length : (userStats?.totalAccounts ?? adminUsers.length);
+  const activeAccountsCount = isDemo ? totalAccountsCount - suspendedCount : (userStats?.activeAccounts ?? totalAccountsCount - suspendedCount);
 
   const moduleStats = useMemo(() => {
     const m = new Map<string, number>();
-    for (const i of modItems) if (i.status !== "removed") m.set(i.module, (m.get(i.module) ?? 0) + 1);
+    for (const i of flaggedItems) m.set(i.module, (m.get(i.module) ?? 0) + 1);
     return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
-  }, [modItems]);
+  }, [flaggedItems]);
+  const clearedModCount = modItems.filter((m) => m.status === "approved").length;
+  const removedModCount = modItems.filter((m) => m.status === "removed").length;
 
   const sortedAudit = useMemo(() => {
     return [...audit].sort((a, b) => {
@@ -1210,7 +1282,7 @@ export function AdminPage() {
             <div className="grid shrink-0 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
-                  ["Verified students", adminUsers.filter((u) => !u.suspended).length, `${pendingVerifications.length} ID reviews pending`, <Users key="i" className="size-4 text-blue-500" aria-hidden />],
+                  ["Verified students", verifiedStudentTotal, `${pendingVerifications.length} ID reviews pending`, <Users key="i" className="size-4 text-blue-500" aria-hidden />],
                   ["Active spaces", spaces.length, `${officialSpaces.length} official · ${regularSpaces.length} regular`, <LayoutGrid key="i" className="size-4 text-emerald-500" aria-hidden />],
                   [
                     "Campus listings",
@@ -1218,7 +1290,7 @@ export function AdminPage() {
                     `${isDemo ? productsAll.length : (byKind.marketplace ?? 0)} market · ${isDemo ? lostFoundAll.length : (byKind["lost-found"] ?? 0)} lost & found · ${isDemo ? 8 : (byKind.jobs ?? 0)} jobs`,
                     <Activity key="i" className="size-4 text-violet-500" aria-hidden />,
                   ],
-                  ["Moderation queue", queueTotal, `${flaggedItems.length} flagged · ${suspended.length} suspended`, <ShieldAlert key="i" className="size-4 text-amber-500" aria-hidden />],
+                  ["Moderation queue", queueTotal, `${pendingVerifications.length} ID reviews · ${flaggedItems.length} flagged content`, <ShieldAlert key="i" className="size-4 text-amber-500" aria-hidden />],
                 ] as const
               ).map(([label, v, sub, icon]) => (
                 <button key={label} type="button" onClick={() => setDetail(label)} className="group block h-full w-full cursor-pointer rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
@@ -1273,7 +1345,7 @@ export function AdminPage() {
                   <StackBar
                     title="Accounts"
                     slices={[
-                      { label: "Active", value: adminUsers.length - suspendedCount, color: "#10b981" },
+                      { label: "Active", value: activeAccountsCount, color: "#10b981" },
                       { label: "Suspended", value: suspendedCount, color: "#ef4444" },
                     ]}
                   />
@@ -1372,10 +1444,14 @@ export function AdminPage() {
                 <Card padding={3} width="100%" className="h-full" variant="muted">
                   <div className="flex h-full flex-col justify-between gap-1.5">
                     <HStack hAlign="between" vAlign="center" gap={2}>
-                      <Meta>Approval rate</Meta>
+                      <Meta>{decided ? `Approval rate (${approvedN}/${decided})` : "Approval rate"}</Meta>
                       <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden />
                     </HStack>
-                    <Gauge small pct={decided ? Math.round((approvedN / decided) * 100) : 0} />
+                    <Gauge
+                      small
+                      pct={decided ? Math.round((approvedN / decided) * 100) : 0}
+                      emptyLabel={decided === 0 ? "No reviews" : undefined}
+                    />
                   </div>
                 </Card>
               </div>
@@ -1386,38 +1462,38 @@ export function AdminPage() {
         {tab === "students" && (
           <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-12">
             <div className="h-full lg:col-span-4">
-              <Panel title="By year of study" aside={<BarChart3 className="size-4 text-blue-500" aria-hidden />}>
+              <Panel title="By year of study" aside={<Meta>{studentUsers.length} students</Meta>}>
                 <Columns rows={yearStats} />
               </Panel>
             </div>
             <div className="h-full lg:col-span-4">
               <Panel title="Gender distribution" aside={<PieChart className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
-                <Donut stacked centre={String(adminUsers.length)} caption="students" slices={genderStats} />
+                <Donut stacked centre={String(studentUsers.length)} caption="students" slices={genderStats} />
               </Panel>
             </div>
             <div className="h-full sm:col-span-2 lg:col-span-4">
-              <Panel title="By university" aside={<Building2 className="size-4 text-emerald-500" aria-hidden />}>
+              <Panel title={uniStats.length > 5 ? "By university (Top 5)" : "By university"} aside={<Building2 className="size-4 text-emerald-500" aria-hidden />}>
                 <BarList rows={uniStats.slice(0, 5).map((u) => [u.uni, u.count])} />
               </Panel>
             </div>
             <div className="h-full lg:col-span-3">
-              <Panel title="Top departments" aside={<GraduationCap className="size-4 text-blue-500" aria-hidden />}>
-                <Ranked rows={deptStats.slice(0, 5)} of={adminUsers.length} />
+              <Panel title="Top 5 departments" aside={<GraduationCap className="size-4 text-blue-500" aria-hidden />}>
+                <Ranked rows={deptStats.slice(0, 5)} of={studentUsers.length} />
               </Panel>
             </div>
             <div className="h-full lg:col-span-3">
-              <Panel title="Skill distribution" aside={<Sparkles className="size-4 text-amber-500" aria-hidden />}>
+              <Panel title="Top 5 skills" aside={<Sparkles className="size-4 text-amber-500" aria-hidden />}>
                 <BarList rows={skillStats} />
               </Panel>
             </div>
             <div className="h-full lg:col-span-3">
-              <Panel title="Interest distribution" aside={<Heart className="size-4 text-rose-500" aria-hidden />}>
+              <Panel title="Top 5 interests" aside={<Heart className="size-4 text-rose-500" aria-hidden />}>
                 <BarList rows={interestStats} />
               </Panel>
             </div>
             <div className="h-full lg:col-span-3">
-              <Panel title="District distribution" aside={<MapPin className="size-4 text-emerald-500" aria-hidden />}>
-                <Ranked rows={districtStats} of={adminUsers.filter((u) => u.district).length} />
+              <Panel title="Top 5 districts" aside={<Meta>{withDistrictCount}/{studentUsers.length} set</Meta>}>
+                <Ranked rows={districtStats} of={withDistrictCount} />
               </Panel>
             </div>
           </div>
@@ -1439,8 +1515,11 @@ export function AdminPage() {
                 ]}
               />
             </Panel>
-            <Panel title="Queue by module" aside={<LayoutGrid className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
-              <Waffle rows={moduleStats} />
+            <Panel title="Flagged queue by module" aside={<Meta>{flaggedItems.length} outstanding</Meta>}>
+              <VStack gap={3}>
+                <Waffle rows={moduleStats} />
+                <Meta>Historical reviews: {clearedModCount} cleared · {removedModCount} removed</Meta>
+              </VStack>
             </Panel>
             <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>
               <div className="flex flex-col divide-y divide-border">

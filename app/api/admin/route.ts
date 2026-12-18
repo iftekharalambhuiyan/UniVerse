@@ -13,10 +13,17 @@ async function addAudit(run: TxRun, actor: string, action: string, target: strin
   );
 }
 
+function isStaffAccount(u: { department?: string | null; year?: string | null; university?: string | null }) {
+  const dept = (u.department ?? "").trim().toLowerCase();
+  const year = (u.year ?? "").trim().toLowerCase();
+  const uni = (u.university ?? "").trim().toLowerCase();
+  return dept === "administration" || year === "staff" || uni === "universe" || uni === "staff";
+}
+
 /** Platform-wide Admin metrics, queues, spaces, users, and audit logs from PostgreSQL */
 export const GET = route(async (req: NextRequest) => {
   const actor = await admin(req);
-  const [verifications, moderation, audit, spaces, users, itemCounts, [counts]] = await Promise.all([
+  const [verifications, moderation, audit, spaces, users, itemCounts, [counts], [userStats]] = await Promise.all([
     q(
       `SELECT id, name, username, university, department, year,
               student_id_no AS "studentIdNo", submitted_at AS "submittedAt", note, status
@@ -38,6 +45,7 @@ export const GET = route(async (req: NextRequest) => {
     ),
     q(
       `SELECT username, name, university, department, year,
+              (verified_at IS NOT NULL) AS verified,
               profile->>'avatarV' AS "avatarV",
               profile->>'gender' AS gender,
               profile->'skills' AS skills,
@@ -56,12 +64,31 @@ export const GET = route(async (req: NextRequest) => {
          (SELECT count(*)::int FROM messages) AS messages,
          (SELECT count(*)::int FROM workspaces) AS workspaces`,
     ),
+    q<{
+      totalAccounts: number;
+      activeAccounts: number;
+      suspendedAccounts: number;
+      staffAccounts: number;
+      studentAccounts: number;
+      verifiedStudents: number;
+    }>(
+      `SELECT
+         count(*)::int AS "totalAccounts",
+         count(*) FILTER (WHERE suspended_at IS NULL)::int AS "activeAccounts",
+         count(*) FILTER (WHERE suspended_at IS NOT NULL)::int AS "suspendedAccounts",
+         count(*) FILTER (WHERE lower(trim(department))='administration' OR lower(trim(year))='staff' OR lower(trim(university)) IN ('universe','staff'))::int AS "staffAccounts",
+         count(*) FILTER (WHERE NOT (lower(trim(department))='administration' OR lower(trim(year))='staff' OR lower(trim(university)) IN ('universe','staff')))::int AS "studentAccounts",
+         count(*) FILTER (WHERE verified_at IS NOT NULL AND suspended_at IS NULL AND NOT (lower(trim(department))='administration' OR lower(trim(year))='staff' OR lower(trim(university)) IN ('universe','staff')))::int AS "verifiedStudents"
+       FROM users
+       WHERE username <> 'universe_official'`,
+    ),
   ]);
 
   const byKind = Object.fromEntries(itemCounts.map((r) => [r.kind, r.n]));
-  const usersWithRole = (users as { username: string; [k: string]: unknown }[]).map((u) => ({
+  const usersWithRole = (users as { username: string; department?: string | null; year?: string | null; university?: string | null; [k: string]: unknown }[]).map((u) => ({
     ...u,
     isAdmin: isAdminUsername(u.username),
+    isStaff: isStaffAccount(u),
   }));
   return {
     currentAdmin: { username: actor.username, name: actor.name },
@@ -72,6 +99,7 @@ export const GET = route(async (req: NextRequest) => {
     users: usersWithRole,
     byKind,
     counts,
+    userStats,
   };
 });
 
