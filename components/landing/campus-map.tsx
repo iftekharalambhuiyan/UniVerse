@@ -12,11 +12,89 @@ import {
 import { mapUniversities as universities } from "@/components/landing/universities";
 import { animateNetwork } from "@/components/landing/network-energy";
 import { UniMark } from "@/components/landing/uni-mark";
-import { UniversityDialog } from "@/components/landing/university-dialog";
+import NextLink from "next/link";
+import { universityInfo } from "@/components/landing/universities";
+import { campusPhotos } from "@/components/landing/campus-photos";
 import { spread } from "@/components/landing/spread";
 import { useColorMode } from "@/components/theme-mode";
 
 type University = (typeof universities)[number];
+
+const PEEK_W = 256;
+
+/** Small card beside a campus dot: facts on hover; pinned (on click) it adds the website, the sign-up button and a close button */
+function CampusPeek({
+  u,
+  x,
+  y,
+  boxW,
+  onClose,
+}: {
+  u: University;
+  x: number;
+  y: number;
+  boxW: number;
+  onClose?: () => void;
+}) {
+  const info = universityInfo(u.short);
+  // the pinned card skips the photo so it fits above the centred campus on a zoomed map
+  const photo = !onClose && campusPhotos[u.short.toLowerCase()];
+  const left = Math.min(Math.max(x - PEEK_W / 2, 8), Math.max(8, boxW - PEEK_W - 8));
+  // above the dot unless there's no room for it there (height estimated: photo 96, text ~100, pinned links ~80)
+  const below = y - 14 - ((photo ? 96 : 0) + 100 + (onClose ? 80 : 0)) < 8;
+  const meta = [info?.kind, info?.city, info?.founded && `Est. ${info.founded}`].filter(Boolean).join(" · ");
+  return (
+    <div
+      role={onClose ? "dialog" : undefined}
+      aria-label={onClose ? u.name : undefined}
+      aria-hidden={onClose ? undefined : true}
+      className={`absolute z-20 overflow-hidden rounded-xl bg-surface text-left shadow-xl ring-1 ring-border ${onClose ? "" : "pointer-events-none"}`}
+      style={{ left, top: below ? y + 14 : y - 14, width: PEEK_W, transform: below ? undefined : "translateY(-100%)" }}
+    >
+      {photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- pre-sized webp
+        <img src={`/campus/${u.short.toLowerCase()}.webp`} alt="" className="h-24 w-full object-cover" />
+      )}
+      <div className="flex flex-col gap-2 p-3">
+        <div className="flex items-start gap-2.5">
+          <UniMark short={u.short} className="size-8 shrink-0 rounded-full p-1" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold leading-snug text-primary">{u.name}</p>
+            <p className="text-[12px] text-secondary">{meta ? `${u.short} · ${meta}` : u.short}</p>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-body hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </div>
+        {onClose && info?.web && (
+          <>
+            <a
+              href={`https://${info.web}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[13px] font-medium text-accent underline-offset-4 hover:underline"
+            >
+              {info.web}
+            </a>
+            <NextLink
+              href={`/auth/sign-up?university=${encodeURIComponent(u.short)}`}
+              className="inline-flex h-9 items-center justify-center rounded-full bg-accent-bg px-4 text-[13px] font-semibold text-on-accent transition-colors hover:bg-accent-bg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              Join with your {u.short} email
+            </NextLink>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 const BANGLADESH: [[number, number], [number, number]] = [
   [88.0, 20.6],
@@ -114,7 +192,20 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
   // The searched campus the map has flown to
   const [focus, setFocus] = useState<University>();
   const focusRef = useRef<University>(undefined);
-  const [hover, setHover] = useState<{ name: string; x: number; y: number }>();
+  const [hover, setHover] = useState<{ u: University; x: number; y: number; w: number }>();
+  // Where the pinned campus sits ([lng, lat]), and its screen point, re-projected whenever the map moves
+  const pinAt = useRef<[number, number]>(undefined);
+  const [pinPt, setPinPt] = useState<{ x: number; y: number; w: number }>();
+  const placePin = () => {
+    const m = map.current;
+    if (!m || !pinAt.current) return setPinPt(undefined);
+    const pt = m.project(pinAt.current);
+    setPinPt({ x: pt.x, y: pt.y, w: m.getContainer().clientWidth });
+  };
+  const pin = (at: [number, number]) => {
+    pinAt.current = at;
+    placePin();
+  };
   // Hidden until the mask has drawn, so neighbouring countries never flash in
   const [ready, setReady] = useState(false);
   const [zoomed, setZoomed] = useState(false);
@@ -141,6 +232,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         (selectedIndex + delta + universities.length) % universities.length
       ];
     setSelected(next);
+    pin([next.at[1], next.at[0]]);
     if (focus) setFocus(next);
   };
 
@@ -471,11 +563,14 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           setZoomed(true);
           setFocus(u);
           setSelected(u);
+          pin([u.at[1], u.at[0]]);
+          setHover(undefined);
         });
+        m.on("move", placePin);
         m.on("mousemove", dots, (e) => {
           const u = at(e.features?.[0]?.properties?.short);
           m.getCanvas().style.cursor = "pointer";
-          if (u) setHover({ name: u.name, x: e.point.x, y: e.point.y });
+          if (u) setHover({ u, x: e.point.x, y: e.point.y, w: m.getContainer().clientWidth });
         });
         m.on("mouseleave", dots, () => {
           m.getCanvas().style.cursor = "";
@@ -490,6 +585,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
       instance?.remove();
       map.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once; pin and placePin only touch refs and setters
   }, []);
 
   // Restyle existing map layers in place on light/dark toggle without reloading or 300ms WebGL fade lag
@@ -604,7 +700,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         >
           <Info className="size-4" aria-hidden />
         </a>
-        {focus && (
+        {focus && !(selected && pinPt) && (
           <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center px-4">
             <div className="flex max-w-full items-center gap-3 rounded-full border border-primary/10 bg-body/90 py-1.5 pl-5 pr-1.5 shadow-lg backdrop-blur">
               <span className="truncate text-[15px] font-medium text-primary">
@@ -612,7 +708,10 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
               </span>
               <button
                 type="button"
-                onClick={() => setSelected(focus)}
+                onClick={() => {
+                  setSelected(focus);
+                  pin([focus.at[1], focus.at[0]]);
+                }}
                 className="h-9 shrink-0 rounded-full bg-accent-bg px-4 text-[14px] font-semibold text-on-accent transition-colors hover:bg-accent-bg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 See details
@@ -629,17 +728,11 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
             </div>
           </div>
         )}
-        {hover && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[calc(100%+12px)] whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-[13px] font-medium text-surface shadow-lg"
-            style={{ left: hover.x, top: hover.y }}
-          >
-            {hover.name}
-          </span>
+        {hover && hover.u.short !== selected?.short && (
+          <CampusPeek u={hover.u} x={hover.x} y={hover.y} boxW={hover.w} />
         )}
-        {selected && (
-          <UniversityDialog inline u={selected} onClose={() => setSelected(undefined)} onStep={stepUniversity} />
+        {selected && pinPt && (
+          <CampusPeek u={selected} x={pinPt.x} y={pinPt.y} boxW={pinPt.w} onClose={() => setSelected(undefined)} />
         )}
       </div>
     </figure>
