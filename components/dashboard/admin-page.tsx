@@ -210,7 +210,7 @@ const ADMIN_TITLES: Record<AdminTab, string> = {
 /** A fixed-height dashboard card: title row, then content that fills the rest */
 function Panel({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card padding={5} width="100%" className="min-h-0 overflow-hidden lg:h-full">
+    <Card padding={5} width="100%" className="min-h-0 lg:h-full">
       <div className="flex h-full min-h-0 flex-col gap-3">
         <div className="flex shrink-0 items-center justify-between gap-2">
           <span className="text-[15px] font-semibold text-primary">{title}</span>
@@ -882,7 +882,7 @@ export function AdminPage() {
         content: flaggedItems.length,
       }}
     >
-      <div className="flex w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:h-[calc(100svh/var(--ui-zoom,1)-1.7rem)] lg:overflow-hidden lg:px-8 lg:py-6">
+      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
             <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-tight text-primary">
