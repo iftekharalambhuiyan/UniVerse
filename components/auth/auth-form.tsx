@@ -628,7 +628,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           size="md"
                           width="100%"
                           hasEntriesOnFocus
-                          maxMenuItems={38}
+                          maxMenuItems={allUniversities.length}
                           searchSource={search}
                           // The theme makes typeaheads tall for the landing search; here it matches the other fields
                           controlStyle={{ minHeight: "2.25rem" }}
