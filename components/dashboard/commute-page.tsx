@@ -2,9 +2,11 @@
 
 // Commute: regular groups looking for members, and one-off "leaving at" rides. Ask to join, or post your own.
 import { photoOf } from "@/lib/people";
+import { universities } from "@/components/landing/universities";
+import { UniMark } from "@/components/landing/uni-mark";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, Plus, Users } from "lucide-react";
+import { Clock, MapPin, Plus, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -58,12 +60,49 @@ const matches = (q: string, ...fields: string[]) =>
   !q.trim() ||
   fields.some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
 
+/** The university a place names, if any: "BUET", "SUST main gate", "Jahangirnagar University", "Dhaka University" (= University of Dhaka) */
+function uniAt(place: string) {
+  const p = place.toLowerCase();
+  const words = new Set(place.split(/[^A-Za-z]+/));
+  const ofX = p.match(/([a-z]+) university/)?.[1];
+  return universities.find(
+    (u) =>
+      words.has(u.short) ||
+      p.includes(u.name.toLowerCase()) ||
+      (ofX !== undefined && u.name.toLowerCase() === `university of ${ofX}`),
+  );
+}
+
+/** Costs typed as a bare number ("60", "60 tk") get the taka sign; anything worded is kept as written */
+function money(cost: string) {
+  const n = cost.trim().match(/^(?:tk\.?|taka|৳)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:tk\.?|taka|৳)?$/i)?.[1];
+  return n ? `৳${n}` : cost;
+}
+
+function Place({ label, place }: { label: string; place: string }) {
+  const u = uniAt(place);
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="w-10 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+        {label}
+      </span>
+      {u ? (
+        <UniMark short={u.short} className="size-6 shrink-0 rounded-md" />
+      ) : (
+        <MapPin aria-hidden className="size-6 shrink-0 p-1 text-secondary" />
+      )}
+      <span title={u?.name} className="min-w-0 truncate text-[17px] font-semibold leading-snug text-primary">
+        {place}
+      </span>
+    </span>
+  );
+}
+
 function Route({ from, to }: { from: string; to: string }) {
   return (
-    <span className="flex flex-wrap items-center gap-x-2 text-[17px] font-semibold leading-snug text-primary">
-      {from}
-      <ArrowRight className="size-4 text-secondary" aria-label="to" />
-      {to}
+    <span className="flex min-w-0 flex-col gap-1">
+      <Place label="From" place={from} />
+      <Place label="To" place={to} />
     </span>
   );
 }
@@ -362,7 +401,7 @@ export function CommutePage() {
                               </strong>{" "}
                               seats left
                             </Text>
-                            <Meta>{g.cost}</Meta>
+                            <Meta>{money(g.cost)}</Meta>
                           </VStack>
                         </HStack>
                         <JoinButton
@@ -370,7 +409,7 @@ export function CommutePage() {
                           onDetails={() =>
                             setDetail({
                               from: g.from, to: g.to, note: g.note,
-                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
+                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", money(g.cost)], ["Who", g.gender], ["University", g.university]],
                               people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !myIds.has(g.id) },
                             })
                           }
@@ -447,7 +486,7 @@ export function CommutePage() {
                             {r.by} · {r.university}
                           </Text>
                           <Meta>
-                            {r.mode} · {r.seatsLeft} seats · {r.cost}
+                            {r.mode} · {r.seatsLeft} seats · {money(r.cost)}
                           </Meta>
                         </VStack>
                       </HStack>
@@ -456,7 +495,7 @@ export function CommutePage() {
                         onDetails={() =>
                           setDetail({
                             from: r.from, to: r.to, note: r.note,
-                            rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", r.cost], ["Who", r.gender], ["University", r.university]],
+                            rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", money(r.cost)], ["Who", r.gender], ["University", r.university]],
                             people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
                           })
                         }
@@ -523,7 +562,7 @@ export function CommutePage() {
                         <Meta>
                           {g.seatsLeft} of {g.seats} seats left
                         </Meta>
-                        <Meta>{g.cost}</Meta>
+                        <Meta>{money(g.cost)}</Meta>
                         <Meta>{g.university}</Meta>
                       </HStack>
                       <button
@@ -550,7 +589,7 @@ export function CommutePage() {
                           onDetails={() =>
                             setDetail({
                               from: g.from, to: g.to, note: g.note,
-                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", g.cost], ["Who", g.gender], ["University", g.university]],
+                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", money(g.cost)], ["Who", g.gender], ["University", g.university]],
                               people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !isOwner },
                             })
                           }
@@ -617,7 +656,7 @@ export function CommutePage() {
                         <Meta>
                           {r.seatsLeft} {r.seatsLeft === 1 ? "seat" : "seats"} left
                         </Meta>
-                        <Meta>{r.cost}</Meta>
+                        <Meta>{money(r.cost)}</Meta>
                         <Meta>{r.university}</Meta>
                       </HStack>
                       <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
@@ -630,7 +669,7 @@ export function CommutePage() {
                           onDetails={() =>
                             setDetail({
                               from: r.from, to: r.to, note: r.note,
-                              rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", r.cost], ["Who", r.gender], ["University", r.university]],
+                              rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", money(r.cost)], ["Who", r.gender], ["University", r.university]],
                               people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
                             })
                           }
@@ -920,7 +959,7 @@ function RideDialog({
     const seats = Number(f.seats);
     const gender = f.gender as Gender;
     const note = f.note.trim() || "Message me if you're on this route.";
-    const cost = f.cost.trim() || "Split equally";
+    const cost = money(f.cost.trim()) || "Split equally";
     if (isGroup)
       onPost({
         kind: "group",

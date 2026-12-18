@@ -319,7 +319,7 @@ export function Dashboard() {
     <AppFrame selected={current} onSelect={setCurrent} onDashboard>
       <div
         id="home"
-        className="flex min-h-full w-full flex-1 flex-col gap-4 px-5 pt-6 pb-1 sm:px-7 lg:h-full lg:min-h-0 lg:gap-3 lg:px-8 lg:pt-6 lg:pb-0"
+        className="flex min-h-full w-full flex-1 flex-col gap-4 px-5 pt-6 pb-1 sm:px-7 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:gap-3 lg:px-8 lg:pt-6 lg:pb-0"
       >
         {/* Greeting */}
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-nowrap sm:justify-between sm:gap-3">
@@ -374,12 +374,14 @@ export function Dashboard() {
           </VStack>
             </div>
           </div>
-          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2 justify-self-end sm:gap-2.5">
+          {/* the open music player takes the profile chip's room instead of squeezing the greeting */}
+          <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-2 justify-self-end sm:gap-2.5 [&:has([data-music-open])_[data-profile-chip]]:hidden">
             <MusicBar />
             {/* One quiet chip until the profile is complete; the whole thing opens Settings */}
             {me && todo.length > 0 && (
               <NextLink
                 href="/settings"
+                data-profile-chip
                 title={`Next: ${todo[0]}`}
                 className="glass-pill hidden items-center sm:flex gap-2 rounded-full border border-border px-3 py-1 text-[12px] text-secondary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-accent"
               >
@@ -712,7 +714,7 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:mt-2 lg:min-h-0 lg:gap-x-3 lg:gap-y-5 lg:flex-1 lg:grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:mt-2 lg:gap-x-3 lg:gap-y-5 lg:flex-1 lg:grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel
             id="space"
             eyebrow="Campus & clubs"
