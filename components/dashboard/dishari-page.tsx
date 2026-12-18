@@ -107,15 +107,28 @@ export function DishariPage() {
       title="Dishari AI"
       description={`Ask about rules, fees and deadlines at ${university}. Every answer shows the page it came from.`}
       action={
-        thread.length > 0 && (
-          <Button
-            label="New chat"
-            variant="secondary"
-            icon={<RotateCcw className="size-4" aria-hidden />}
-            onClick={() => setThread([])}
-            isDisabled={thinking}
-          />
-        )
+        <span className="flex items-end gap-4">
+          {thread.length > 0 && (
+            <Button
+              label="New chat"
+              variant="secondary"
+              icon={<RotateCcw className="size-4" aria-hidden />}
+              onClick={() => setThread([])}
+              isDisabled={thinking}
+            />
+          )}
+          {/* Dishari's mascot; same cutout and idle animation as on the dashboard */}
+          <span className="dishari-robot-body inline-flex size-20 shrink-0 items-center justify-center sm:size-24">
+            {/* eslint-disable-next-line @next/next/no-img-element -- transparent 256px WebP mascot cutout */}
+            <img
+              src="/dishari-robot.webp?v=3"
+              alt=""
+              width={96}
+              height={96}
+              className="dishari-robot-tilt size-full object-contain drop-shadow-[0_8px_18px_rgba(37,99,235,0.3)]"
+            />
+          </span>
+        </span>
       }
     >
       <div className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-6">

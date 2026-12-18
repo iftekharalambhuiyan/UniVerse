@@ -20,7 +20,6 @@ import {
   PackageSearch,
   Share2,
   ShoppingBag,
-  Sparkles,
   Users,
   Wrench,
   X,
@@ -111,7 +110,6 @@ const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
   jobs: { icon: Briefcase, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   plans: { icon: Gem, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   chat: { icon: MessageCircle, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
-  dishari: { icon: Sparkles, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
 };
 
 /** A feature page inside the signed-in frame, with its title, one-line purpose and main action */
