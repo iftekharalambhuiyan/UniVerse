@@ -23,21 +23,33 @@ function escapeHtml(text: string) {
   });
 }
 
-function buildOtpMessage(email: string, code: string) {
-  const subject = "Your UniVerse BD verification code";
-  const text = `Your UniVerse BD verification code is ${code}.\n\nThis code expires in 10 minutes. If you didn't request this, you can safely ignore this email.`;
+export type CodePurpose = "verify" | "reset";
+
+function buildOtpMessage(email: string, code: string, purpose: CodePurpose = "verify") {
+  const reset = purpose === "reset";
+  const subject = reset ? "Reset your UniVerse BD password" : "Your UniVerse BD verification code";
+  const text = reset
+    ? `Your UniVerse BD password reset code is ${code}.\n\nThis code expires in 10 minutes. If you didn't ask to reset your password, ignore this email; your password stays the same.`
+    : `Your UniVerse BD verification code is ${code}.\n\nThis code expires in 10 minutes. If you didn't request this, you can safely ignore this email.`;
+  const heading = reset ? "Reset your password" : "Verify your university email";
+  const intro = reset
+    ? `Enter this 6-digit code on the sign-in page to choose a new password for <strong>${escapeHtml(email)}</strong>:`
+    : `Enter this 6-digit code to finish creating your account for <strong>${escapeHtml(email)}</strong>:`;
+  const footer = reset
+    ? "This code expires in 10 minutes. If you didn't ask to reset your password, ignore this email; your password stays the same."
+    : "This code expires in 10 minutes. If you didn't request it, you can safely ignore this email.";
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#0f172a;background:#ffffff">
   <p style="margin:0 0 12px;font-size:14px;font-weight:600;color:#1d4ed8">UniVerse BD</p>
-  <h1 style="margin:0 0 12px;font-size:20px;font-weight:600">Verify your university email</h1>
-  <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#475569">Enter this 6-digit code to finish creating your account for <strong>${escapeHtml(email)}</strong>:</p>
+  <h1 style="margin:0 0 12px;font-size:20px;font-weight:600">${heading}</h1>
+  <p style="margin:0 0 20px;font-size:15px;line-height:1.5;color:#475569">${intro}</p>
   <div style="margin:0 0 20px;padding:16px 20px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;text-align:center;font-size:32px;font-weight:700;letter-spacing:0.25em;color:#1d4ed8">${code}</div>
-  <p style="margin:0;font-size:13px;line-height:1.5;color:#64748b">This code expires in 10 minutes. If you didn't request it, you can safely ignore this email.</p>
+  <p style="margin:0;font-size:13px;line-height:1.5;color:#64748b">${footer}</p>
 </div>`;
   return { subject, text, html };
 }
 
-async function deliverOtpEmail(email: string, code: string) {
-  const { subject, text, html } = buildOtpMessage(email, code);
+async function deliverOtpEmail(email: string, code: string, purpose: CodePurpose) {
+  const { subject, text, html } = buildOtpMessage(email, code, purpose);
 
   // Prefer Gmail SMTP (App Password) when SMTP_PASS is configured, defaulting to universebdofficial@gmail.com
   const smtpUser = process.env.SMTP_USER?.trim() || DEFAULT_GMAIL_USER;
@@ -97,7 +109,7 @@ export type PendingSignup = {
 };
 
 // Failed tries carry over a resend until the code row expires, so resending never gives more than 5 guesses per 10 minutes.
-export async function sendCode(email: string, pending?: PendingSignup | null) {
+export async function sendCode(email: string, pending?: PendingSignup | null, purpose: CodePurpose = "verify") {
   const code = newCode();
   const sent = await q(
     `INSERT INTO otp_codes (email, code_hash, attempts, expires_at, pending)
@@ -111,7 +123,7 @@ export async function sendCode(email: string, pending?: PendingSignup | null) {
     [email, hashCode(code), pending ? JSON.stringify(pending) : null],
   );
   if (!sent.length) fail(429, "Too many wrong codes. Try again in 10 minutes.");
-  await deliverOtpEmail(email, code);
+  await deliverOtpEmail(email, code, purpose);
 }
 
 export async function checkCode(email: string, code: string): Promise<PendingSignup | null> {

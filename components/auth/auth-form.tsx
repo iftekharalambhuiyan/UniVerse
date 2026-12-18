@@ -34,6 +34,8 @@ import {
   hasDemoLogin,
   DEMO_LOGIN,
   requestCode,
+  requestReset,
+  confirmReset,
   signIn,
   signUp,
   verifyCode,
@@ -252,6 +254,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
   }, []);
   const [step, setStep] = useState<"form" | "code" | "done">("form");
   const [adminMode, setAdminMode] = useState(false);
+  // Forgot password, inside sign-in: ask for the account, then the emailed code and a new password
+  const [reset, setReset] = useState<null | "request" | "code">(null);
   const [pickedUniversity, setPickedUniversity] = useState<Uni | null>(null);
   const prefilledShort = useSyncExternalStore(
     () => () => {},
@@ -318,6 +322,31 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (mode === "sign-in" && reset === "request") {
+      if (!f.identifier.trim()) {
+        setErrors({ identifier: "Enter your email or username." });
+        return focusFirstError();
+      }
+      return run(async () => {
+        await requestReset(f.identifier.trim());
+        setReset("code");
+        setNotice("If that account exists, a 6-digit code is on its way to its registered email.");
+      });
+    }
+    if (mode === "sign-in" && reset === "code") {
+      const next: typeof errors = {};
+      if (!CODE.test(f.code)) next.code = "Enter the 6 digits from the email.";
+      if (f.password.length < MIN_PASSWORD) next.password = `Use at least ${MIN_PASSWORD} characters.`;
+      if (f.confirm !== f.password) next.confirm = "The passwords don't match.";
+      setErrors(next);
+      if (Object.keys(next).length) return focusFirstError();
+      return run(async () => {
+        await confirmReset(f.identifier.trim(), f.code, f.password);
+        setReset(null);
+        setF((prev) => ({ ...prev, code: "", password: "", confirm: "" }));
+        setNotice("Password changed. Sign in with your new password.");
+      });
+    }
     if (mode === "sign-in") {
       const next: typeof errors = {};
       if (!f.identifier.trim())
@@ -561,8 +590,63 @@ export function AuthForm({ mode }: { mode: Mode }) {
             ) : (
               <form onSubmit={submit} noValidate>
                 <VStack gap={3} hAlign="stretch">
-                  {mode === "sign-in" ? (
+                  {mode === "sign-in" && reset ? (
                     <VStack gap={4}>
+                      <Text type="supporting" color="secondary">
+                        {reset === "request"
+                          ? "Enter your email or username. We'll email a reset code to the address registered on your account."
+                          : notice}
+                      </Text>
+                      {reset === "request" ? (
+                        <TextInput
+                          label="Email or username"
+                          autoComplete="username"
+                          autoCapitalize="none"
+                          hasSpellCheck={false}
+                          value={f.identifier}
+                          onChange={set("identifier")}
+                          size="lg"
+                          isRequired
+                          status={status("identifier")}
+                        />
+                      ) : (
+                        <>
+                          <TextInput
+                            label="6-digit code"
+                            autoComplete="one-time-code"
+                            inputMode="numeric"
+                            value={f.code}
+                            onChange={(v) => set("code")(v.replace(/\D/g, "").slice(0, 6))}
+                            size="lg"
+                            isRequired
+                            status={status("code")}
+                          />
+                          <TextInput
+                            label="New password"
+                            type="password"
+                            autoComplete="new-password"
+                            value={f.password}
+                            onChange={set("password")}
+                            size="lg"
+                            isRequired
+                            status={status("password")}
+                          />
+                          <TextInput
+                            label="Confirm new password"
+                            type="password"
+                            autoComplete="new-password"
+                            value={f.confirm}
+                            onChange={set("confirm")}
+                            size="lg"
+                            isRequired
+                            status={status("confirm")}
+                          />
+                        </>
+                      )}
+                    </VStack>
+                  ) : mode === "sign-in" ? (
+                    <VStack gap={4}>
+                      {notice && <Banner status="success" title={notice} />}
                       <TextInput
                         label={adminMode ? "Admin username" : "Email or username"}
                         autoComplete="username"
@@ -584,6 +668,19 @@ export function AuthForm({ mode }: { mode: Mode }) {
                         isRequired
                         status={status("password")}
                       />
+                      {!adminMode && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReset("request");
+                            setErrors({});
+                            setNotice("");
+                          }}
+                          className="-mt-2 self-end text-[13px] font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          Forgot password?
+                        </button>
+                      )}
                     </VStack>
                   ) : step === "form" ? (
                     <>
@@ -747,7 +844,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
                       type="submit"
                       label={
                         mode === "sign-in"
-                          ? adminMode ? "Admin sign in" : "Sign in"
+                          ? reset === "request"
+                            ? "Send reset code"
+                            : reset === "code"
+                              ? "Reset password"
+                              : adminMode ? "Admin sign in" : "Sign in"
                           : step === "form"
                             ? "Create account"
                             : "Verify"
@@ -796,7 +897,38 @@ export function AuthForm({ mode }: { mode: Mode }) {
                         </Text>
                       </VStack>
                     )}
-                    {mode === "sign-in" && (
+                    {mode === "sign-in" && reset && (
+                      <VStack gap={2} hAlign="center">
+                        {reset === "code" && (
+                          <Link
+                            href="#"
+                            type="supporting"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              run(async () => {
+                                await requestReset(f.identifier.trim());
+                                setNotice("A new code is on its way, if that account exists.");
+                              });
+                            }}
+                          >
+                            Send a new code
+                          </Link>
+                        )}
+                        <Link
+                          href="#"
+                          type="supporting"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setReset(null);
+                            setErrors({});
+                            setNotice("");
+                          }}
+                        >
+                          Back to sign in
+                        </Link>
+                      </VStack>
+                    )}
+                    {mode === "sign-in" && !reset && (
                       <button
                         type="button"
                         onClick={() => {
@@ -809,7 +941,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                         {adminMode ? "Back to student sign in" : "Sign in as admin"}
                       </button>
                     )}
-                    {hasDemoLogin && mode === "sign-in" && !adminMode && (
+                    {hasDemoLogin && mode === "sign-in" && !adminMode && !reset && (
                       <>
                         <span className="flex items-center gap-3 text-[12px] text-secondary">
                           <span aria-hidden className="h-px flex-1 bg-border" />

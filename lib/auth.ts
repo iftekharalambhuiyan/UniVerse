@@ -87,6 +87,12 @@ export const requestCode = (email: string) =>
 export const verifyCode = (email: string, code: string) =>
   post("/auth/otp/verify", { email, code });
 
+/** Emails a password-reset code to the account's registered address (same reply if there is no account) */
+export const requestReset = (identifier: string) => post("/auth/reset/request", { identifier });
+
+export const confirmReset = (identifier: string, code: string, password: string) =>
+  post("/auth/reset/confirm", { identifier, code, password });
+
 /** identifier is an email address or a username */
 export const signIn = (
   identifier: string,
