@@ -231,7 +231,7 @@ function Donut({ slices, centre, caption, stacked }: { slices: Slice[]; centre: 
   const total = slices.reduce((n, x) => n + x.value, 0);
   let acc = 0;
   return (
-    <div className={`flex h-full flex-wrap items-center justify-center gap-4 py-1 ${stacked ? "sm:justify-start" : "sm:justify-start"}`}>
+    <div className="flex h-full flex-wrap items-center justify-center gap-4 py-1">
       <div className={`relative shrink-0 ${stacked ? "size-32" : "size-32"}`}>
         <svg viewBox="0 0 36 36" className="size-full -rotate-90" role="img" aria-label={caption}>
           <circle cx="18" cy="18" r="15.915" fill="none" stroke="currentColor" strokeWidth="4" className="text-border/60" />
