@@ -546,10 +546,10 @@ export function SettingsPage() {
 
         {active === "security" && (
           <>
-            <SettingsCard title="Change password" description="Use one you don't use anywhere else. We never ask for it by email.">
+            <SettingsCard title="Change Password" description="Use one you don't use anywhere else. We never ask for it by email.">
               <PasswordForm />
             </SettingsCard>
-            <SettingsCard title="Sign-in details" description="What you use to sign in, and how your account is verified.">
+            <SettingsCard title="Sign-In Details" description="What you use to sign in, and how your account is verified.">
               <Rows>
                 <SettingRow label="Email" description="Your verified student email. It can't be changed here.">
                   <Text type="body">{me?.email ?? "your university email"}</Text>
@@ -599,7 +599,7 @@ export function SettingsPage() {
 
         {active === "privacy" && (
           <>
-            <SettingsCard title="Who can see your profile" description="Your phone number and address are never shown to anyone, whatever you choose here.">
+            <SettingsCard title="Who Can See Your Profile" description="Your phone number and address are never shown to anyone, whatever you choose here.">
               <RadioList
                 label="Profile visibility"
                 isLabelHidden
@@ -623,7 +623,7 @@ export function SettingsPage() {
                 />
               </RadioList>
             </SettingsCard>
-            <SettingsCard title="Finding you" description="Choose how easily other students can find and contact you.">
+            <SettingsCard title="Finding You" description="Choose how easily other students can find and contact you.">
               <Rows>
                 {toggle("Show me in Find Peers", "Teams looking for your skills can find you and send requests", prefs.inFindPeers, (v) => update({ inFindPeers: v }))}
                 {toggle("Allow students to message me", "Turn off and nobody can start a chat with you; chats you already have stay", prefs.allowMessages, (v) => update({ allowMessages: v }))}
@@ -649,7 +649,7 @@ export function SettingsPage() {
                 ))}
               </Rows>
             </SettingsCard>
-            <SettingsCard title="Email summary" description="What you missed, in one email, instead of one email each time.">
+            <SettingsCard title="Email Summary" description="What you missed, in one email, instead of one email each time.">
               <SettingRow label="How often">
                 <SegmentedControl
                   label="Email summary"
@@ -679,7 +679,7 @@ export function SettingsPage() {
               </SegmentedControl>
             </SettingsCard>
             <SettingsCard
-              title="Dashboard pets"
+              title="Dashboard Pets"
               description="Choose companions that stroll in the empty space below your dashboard and take naps occasionally. Click a pet on Home to wake it or put it to sleep."
             >
               <div className="flex flex-col gap-3">
@@ -749,7 +749,7 @@ export function SettingsPage() {
 
         {active === "account" && (
           <>
-            <SettingsCard title="Your data" description="Everything UniVerse stores about you, in one file.">
+            <SettingsCard title="Your Data" description="Everything UniVerse stores about you, in one file.">
               <SettingRow label="Download my data" description="Your profile, posts, messages and connections as JSON. Photo and CV are listed, not included.">
                 {isDemo ? (
                   <Button label="Download" variant="secondary" onClick={() => showToast({ body: "Downloads open when the API is connected." })} />
@@ -791,7 +791,7 @@ export function SettingsPage() {
                 </SettingRow>
               </Rows>
             </SettingsCard>
-            <SettingsCard title="Delete account" description="Removes your profile, posts, messages and listings for good." tone="danger">
+            <SettingsCard title="Delete Account" description="Removes your profile, posts, messages and listings for good." tone="danger">
               <SettingRow label="Delete my account" description="You will be asked for your password.">
                 <DeleteAccount />
               </SettingRow>

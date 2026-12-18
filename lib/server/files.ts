@@ -6,6 +6,7 @@ import { fail, limit, me } from "./http";
 // when there are many users, and scan CVs for malware.
 export const KINDS = {
   avatar: { max: 2 * 1024 * 1024, label: "photo", types: ["image/png", "image/jpeg", "image/webp"] },
+  idcard: { max: 5 * 1024 * 1024, label: "ID card", types: ["image/png", "image/jpeg", "image/webp"] },
   cv: { max: 5 * 1024 * 1024, label: "CV", types: ["application/pdf"] },
 } as const;
 export type FileKind = keyof typeof KINDS;
@@ -43,7 +44,12 @@ export async function saveUpload(req: NextRequest, kind: FileKind) {
      ON CONFLICT (owner_id, kind) DO UPDATE SET mime=$3, data=$4, created_at=now()`,
     [u.id, kind, mime, data],
   );
-  const patch = kind === "avatar" ? { avatarV: Date.now() } : { cvName: baseName(f.name), cvSize: data.length, cvV: Date.now() };
+  const patch =
+    kind === "avatar"
+      ? { avatarV: Date.now() }
+      : kind === "idcard"
+        ? { idCardV: Date.now() }
+        : { cvName: baseName(f.name), cvSize: data.length, cvV: Date.now() };
   const [row] = await q<{ profile: unknown }>("UPDATE users SET profile = profile || $2::jsonb WHERE id=$1 RETURNING profile", [u.id, JSON.stringify(patch)]);
   return row.profile;
 }
@@ -51,7 +57,12 @@ export async function saveUpload(req: NextRequest, kind: FileKind) {
 export async function removeUpload(req: NextRequest, kind: FileKind) {
   const u = await me(req);
   await q("DELETE FROM files WHERE owner_id=$1 AND kind=$2", [u.id, kind]);
-  const keys = kind === "avatar" ? ["avatarV"] : ["cvName", "cvSize", "cvV"];
+  const keys =
+    kind === "avatar"
+      ? ["avatarV"]
+      : kind === "idcard"
+        ? ["idCardV"]
+        : ["cvName", "cvSize", "cvV"];
   const [row] = await q<{ profile: unknown }>(`UPDATE users SET profile = profile - $2::text[] WHERE id=$1 RETURNING profile`, [u.id, keys]);
   return row.profile;
 }

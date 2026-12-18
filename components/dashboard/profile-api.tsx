@@ -30,7 +30,7 @@ import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "
 import { interestIcon, skillIcon, type TagIcon } from "@/components/dashboard/profile-icons";
 
 const DEMO_EXTRA_KEY = "universe:demo-profile-extra";
-type DemoExtra = Extra & { demoAvatar?: string };
+type DemoExtra = Extra & { demoAvatar?: string; demoIdCard?: string };
 const readDemoExtra = (): DemoExtra => {
   if (typeof window === "undefined") return {};
   try {
@@ -164,10 +164,12 @@ export function ApiProfileForm() {
   const [previewMode, setPreviewMode] = useState<"peer" | "recruiter">("peer");
   const [crop, setCrop] = useState<File | null>(null);
   const [pickedDemoAvatar, setPickedDemoAvatar] = useState<string | undefined>(undefined);
+  const [pickedDemoIdCard, setPickedDemoIdCard] = useState<string | undefined>(undefined);
   const [demoCvUrl, setDemoCvUrl] = useState<string | null>(null);
   const [showCvPreview, setShowCvPreview] = useState(true);
   const [nameParts, setNameParts] = useState<[string, string] | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const idCardInput = useRef<HTMLInputElement>(null);
   const cvInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -230,6 +232,9 @@ export function ApiProfileForm() {
   const demoAvatar =
     pickedDemoAvatar ??
     (demoExtraRaw ? (JSON.parse(demoExtraRaw) as DemoExtra).demoAvatar : undefined);
+  const demoIdCard =
+    pickedDemoIdCard ??
+    (demoExtraRaw ? (JSON.parse(demoExtraRaw) as DemoExtra).demoIdCard : undefined);
   if (!me || !f) return <Text type="supporting" color="secondary">{error || "Loading your profile…"}</Text>;
 
   const [firstName, lastName] = nameParts ?? splitName(f.name);
@@ -247,8 +252,8 @@ export function ApiProfileForm() {
 
   // Server-side profile fields changed by an upload or the CV switch: keep the form's edits, take the server's file info
   const takeServer = (profile: Extra) => {
-    setMe((m) => m && { ...m, profile: { ...m.profile, avatarV: profile.avatarV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
-    setF((x) => x && { ...x, profile: { ...x.profile, avatarV: profile.avatarV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
+    setMe((m) => m && { ...m, profile: { ...m.profile, avatarV: profile.avatarV, idCardV: profile.idCardV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
+    setF((x) => x && { ...x, profile: { ...x.profile, avatarV: profile.avatarV, idCardV: profile.idCardV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
   };
 
   const pickPhoto = (file: File | undefined) => {
@@ -257,19 +262,26 @@ export function ApiProfileForm() {
     if (file.size > 25 * 1048576) return showToast({ body: "That photo is too big to open (max 25 MB)." });
     setCrop(file); // the cropper shrinks it to a small square before upload
   };
-  const upload = async (kind: "avatar" | "cv", file: File | undefined) => {
+  const upload = async (kind: "avatar" | "idcard" | "cv", file: File | undefined) => {
     if (!file) return;
-    if (kind === "avatar" && !PHOTO_TYPES.includes(file.type)) return showToast({ body: "Use a PNG, JPEG or WebP photo." });
+    if ((kind === "avatar" || kind === "idcard") && !PHOTO_TYPES.includes(file.type)) return showToast({ body: "Use a PNG, JPEG or WebP photo." });
     if (kind === "cv" && file.type !== "application/pdf") return showToast({ body: "Upload your CV as a PDF." });
-    if (file.size > (kind === "avatar" ? 2 : 5) * 1048576) return showToast({ body: `That file is too big (max ${kind === "avatar" ? 2 : 5} MB).` });
+    const maxMb = kind === "avatar" ? 2 : 5;
+    if (file.size > maxMb * 1048576) return showToast({ body: `That file is too big (max ${maxMb} MB).` });
     if (isDemo) {
-      if (kind === "avatar") {
+      if (kind === "avatar" || kind === "idcard") {
         const reader = new FileReader();
         reader.onload = () => {
           const url = typeof reader.result === "string" ? reader.result : undefined;
-          setDemoAvatar(url);
-          writeDemoExtra({ ...readDemoExtra(), demoAvatar: url });
-          showToast({ body: "Photo updated." });
+          if (kind === "avatar") {
+            setDemoAvatar(url);
+            writeDemoExtra({ ...readDemoExtra(), demoAvatar: url });
+            showToast({ body: "Photo updated." });
+          } else {
+            setPickedDemoIdCard(url);
+            writeDemoExtra({ ...readDemoExtra(), demoIdCard: url });
+            showToast({ body: "ID card uploaded." });
+          }
         };
         reader.readAsDataURL(file);
       } else {
@@ -295,17 +307,21 @@ export function ApiProfileForm() {
       if (!res.ok) throw new Error(data?.detail ?? "Upload failed. Try again.");
       takeServer(data);
       if (kind === "cv") setShowCvPreview(true);
-      showToast({ body: kind === "avatar" ? "Photo updated." : "CV uploaded." });
+      showToast({ body: kind === "avatar" ? "Photo updated." : kind === "idcard" ? "ID card uploaded." : "CV uploaded." });
     } catch (e) {
       showToast({ body: (e as Error).message });
     }
   };
-  const remove = async (kind: "avatar" | "cv") => {
+  const remove = async (kind: "avatar" | "idcard" | "cv") => {
     if (isDemo) {
       const cur = readDemoExtra();
       if (kind === "avatar") {
         setDemoAvatar(undefined);
         delete cur.demoAvatar;
+        writeDemoExtra(cur);
+      } else if (kind === "idcard") {
+        setPickedDemoIdCard(undefined);
+        delete cur.demoIdCard;
         writeDemoExtra(cur);
       } else {
         if (demoCvUrl) {
@@ -319,12 +335,12 @@ export function ApiProfileForm() {
         setMe((m) => m && { ...m, profile: { ...m.profile, cvName: undefined, cvSize: undefined, cvPublic: false } });
         setF((x) => x && { ...x, profile: { ...x.profile, cvName: undefined, cvSize: undefined, cvPublic: false } });
       }
-      showToast({ body: kind === "avatar" ? "Photo removed." : "CV removed." });
+      showToast({ body: kind === "avatar" ? "Photo removed." : kind === "idcard" ? "ID card removed." : "CV removed." });
       return;
     }
     try {
       takeServer(await api<Extra>(`/me/${kind}`, { method: "DELETE" }));
-      showToast({ body: kind === "avatar" ? "Photo removed." : "CV removed." });
+      showToast({ body: kind === "avatar" ? "Photo removed." : kind === "idcard" ? "ID card removed." : "CV removed." });
     } catch (e) {
       showToast({ body: (e as Error).message });
     }
@@ -373,6 +389,12 @@ export function ApiProfileForm() {
       setBusy(false);
     }
   };
+
+  const idCardPhoto = isDemo
+    ? demoIdCard
+    : p.idCardV
+      ? `${API}/files/${encodeURIComponent(me.username)}/idcard?v=${p.idCardV}`
+      : undefined;
 
   const photo = isDemo
     ? demoAvatar
@@ -725,7 +747,7 @@ export function ApiProfileForm() {
         </VStack>
       </Card>
 
-      <Group title="Profile photo" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
+      <Group title="Profile Photo" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <HStack gap={4} vAlign="center">
             <Avatar name={f.name} src={photo} size={96} />
@@ -738,28 +760,85 @@ export function ApiProfileForm() {
             </VStack>
             <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
           </HStack>
-          <button
-            type="button"
-            onClick={() => {
-              setPreviewMode("peer");
-              setPreviewOpen(true);
-            }}
-            aria-label="Preview how peers and recruiters see your profile"
-            title="Preview as Peer / Recruiter"
-            className="glass-pill group inline-flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-left transition-all hover:border-blue-500/50 hover:bg-blue-500/18 focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-sm transition-transform group-hover:scale-105">
-              <Eye className="size-5" aria-hidden />
-            </span>
-            <span className="hidden sm:block">
-              <span className="block text-[14px] font-semibold leading-tight text-primary">
-                Preview profile
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-muted/35 p-2.5">
+              <button
+                type="button"
+                onClick={() => idCardInput.current?.click()}
+                aria-label={idCardPhoto ? "Replace university ID card" : "Upload university ID card"}
+                title={idCardPhoto ? "Click to replace ID card" : "Click to upload university ID card"}
+                className="group relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-dashed border-blue-500/40 bg-surface/80 text-center transition-colors hover:border-blue-500 hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                {idCardPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={idCardPhoto}
+                    alt="University ID card"
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <span className="flex flex-col items-center gap-1 px-1 text-[11px] font-medium text-secondary group-hover:text-primary">
+                    <Upload className="size-4 text-blue-500" aria-hidden />
+                    <span>ID Card</span>
+                  </span>
+                )}
+              </button>
+              <div className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold text-primary">Student ID Card</span>
+                <span className="text-[11px] text-secondary">Private verification photo</span>
+                <div className="flex items-center gap-1.5 pt-0.5">
+                  <Button
+                    label={idCardPhoto ? "Replace" : "Upload"}
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => idCardInput.current?.click()}
+                  />
+                  {idCardPhoto && (
+                    <Button
+                      label="Remove"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => remove("idcard")}
+                    />
+                  )}
+                </div>
+              </div>
+              <input
+                ref={idCardInput}
+                type="file"
+                accept={PHOTO_TYPES.join(",")}
+                hidden
+                onChange={(e) => {
+                  upload("idcard", e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPreviewMode("peer");
+                setPreviewOpen(true);
+              }}
+              aria-label="Preview how peers and recruiters see your profile"
+              title="Preview as Peer / Recruiter"
+              className="glass-pill group inline-flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-left transition-all hover:border-blue-500/50 hover:bg-blue-500/18 focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-sm transition-transform group-hover:scale-105">
+                <Eye className="size-5" aria-hidden />
               </span>
-              <span className="block text-[12px] leading-tight text-secondary">
-                Peer &amp; Recruiter POV
+              <span className="hidden sm:block">
+                <span className="block text-[14px] font-semibold leading-tight text-primary">
+                  Preview profile
+                </span>
+                <span className="block text-[12px] leading-tight text-secondary">
+                  Peer &amp; Recruiter POV
+                </span>
               </span>
-            </span>
-          </button>
+            </button>
+          </div>
         </div>
       </Group>
 
@@ -774,18 +853,18 @@ export function ApiProfileForm() {
         </div>
       </Group>
 
-      <Group title="About you" description="A short introduction other students see first.">
+      <Group title="About You" description="A short introduction other students see first.">
         <TextInput label="Headline" description="One line under your name, like “CSE student · Robotics club”." value={p.headline ?? ""} onChange={(v) => setP({ headline: v.slice(0, 120) })} isOptional width="100%" />
         <TextArea label="About" rows={4} maxLength={500} value={p.bio ?? ""} onChange={(v) => setP({ bio: v })} isOptional width="100%" />
       </Group>
 
-      <Group title="Skills and interests" description="Teams in Find Peers search by these. Press Enter to add a word.">
+      <Group title="Skills And Interests" description="Teams in Find Peers search by these. Press Enter to add a word.">
         <Words label="Skills" hint="Up to 20, for example Python, Figma, PCB design." value={p.skills ?? []} onChange={(skills) => setP({ skills })} max={20} suggestions={SKILL_OPTIONS} iconFor={skillIcon} />
         <Words label="Interests" hint="Up to 10." value={p.interests ?? []} onChange={(interests) => setP({ interests })} max={10} suggestions={INTEREST_OPTIONS} iconFor={interestIcon} />
         <Words label="Languages" hint="Up to 8, for example Bangla, English." value={p.languages ?? []} onChange={(languages) => setP({ languages })} max={8} suggestions={LANGUAGE_OPTIONS} />
       </Group>
 
-      <Group title="Looking for" description="Pick everything you would say yes to.">
+      <Group title="Looking For" description="Pick everything you would say yes to.">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Looking for">
           {LOOKING_FOR.map((o) => {
             const on = (p.lookingFor ?? []).includes(o);

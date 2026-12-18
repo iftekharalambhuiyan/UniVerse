@@ -74,7 +74,7 @@ function getNowSnapshot() {
   const now = new Date();
   const h = now.getHours();
   const hello =
-    h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+    h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening";
   const day = now.toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
@@ -765,7 +765,7 @@ export function Dashboard() {
           <Panel
             id="commute"
             eyebrow="Commute"
-            title="Your ride groups"
+            title="Your Ride Groups"
             action={
               <Button label="See all rides" size="sm" variant="primary" href="/commute" />
             }
@@ -805,7 +805,7 @@ export function Dashboard() {
           <Panel
             id="market"
             eyebrow="Marketplace"
-            title="New near you"
+            title="New Near You"
             action={
               <Button label="See all" size="sm" variant="primary" href="/marketplace" />
             }
