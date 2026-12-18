@@ -139,7 +139,7 @@ const ADMIN_NAMES: Record<AdminTab, string> = {
   users: "Users & Access",
 };
 
-type DetailRow = { key: string; title: string; sub: string; avatar?: string; logo?: string; facets?: Record<string, string> };
+type DetailRow = { key: string; title: string; sub: string; keywords?: string; avatar?: string; logo?: string; facets?: Record<string, string> };
 
 /** Pop-up list behind an Overview box, with search */
 function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow[]; onClose: () => void }) {
@@ -149,7 +149,7 @@ function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow
   const needle = q.trim().toLowerCase();
   const shown = rows.filter(
     (r) =>
-      (!needle || `${r.title} ${r.sub}`.toLowerCase().includes(needle)) &&
+      (!needle || `${r.title} ${r.sub} ${r.keywords ?? ""}`.toLowerCase().includes(needle)) &&
       facetNames.every((f) => !pick[f] || r.facets?.[f] === pick[f]),
   );
   return (
@@ -177,7 +177,9 @@ function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow
         )}
         <div className="slim-scroll flex max-h-[calc(55vh/var(--ui-zoom,1))] flex-col divide-y divide-border overflow-y-auto overscroll-contain">
           {shown.length === 0 ? (
-            <Text type="supporting" color="secondary">Nothing matches {`"${q}"`}.</Text>
+            <Text type="supporting" color="secondary">
+              {q.trim() ? `Nothing matches "${q.trim()}".` : "No items match the selected filters."}
+            </Text>
           ) : (
             shown.map((r) => (
               <div key={r.key} className="flex items-center gap-3 py-2.5">
@@ -615,7 +617,15 @@ export function AdminPage() {
           };
         });
       case "Departments":
-        return countBy((u) => deptName(canonicalDept(u.department))).map(([n, c]) => ({ key: n, title: n, sub: `${c} student${c === 1 ? "" : "s"}` }));
+        return countBy((u) => canonicalDept(u.department)).map(([canon, c]) => {
+          const abbr = canon.match(/\(([^)]+)\)/)?.[1];
+          return {
+            key: canon,
+            title: deptName(canon),
+            sub: `${abbr ? `${abbr} · ` : ""}${c} student${c === 1 ? "" : "s"}`,
+            keywords: canon,
+          };
+        });
       default:
         return [];
     }
