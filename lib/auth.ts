@@ -88,5 +88,8 @@ export const verifyCode = (email: string, code: string) =>
   post("/auth/otp/verify", { email, code });
 
 /** identifier is an email address or a username */
-export const signIn = (identifier: string, password: string) =>
-  post("/auth/sign-in", { identifier, password });
+export const signIn = (
+  identifier: string,
+  password: string,
+  portal: "student" | "admin" = "student",
+) => post("/auth/sign-in", { identifier, password, portal });

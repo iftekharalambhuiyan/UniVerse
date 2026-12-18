@@ -7,6 +7,7 @@ const DUMMY = hashPassword("no such account");
 export const POST = route(async (req: Request) => {
   const b = await body(req);
   const id = str(b.identifier, "email or username").toLowerCase();
+  const portal = b.portal === "admin" ? "admin" : "student";
   limit(`in:${id}`, 10, 15 * 60_000);
   limit(`in-ip:${ip(req)}`, 100, 15 * 60_000);
   const [u] = await q<{
@@ -30,6 +31,12 @@ export const POST = route(async (req: Request) => {
   if (!(await checkPassword(str(b.password, "password"), u?.password_hash ?? (await DUMMY))) || !u)
     fail(401, "Wrong email, username or password.");
   if (!u.verified_at) fail(403, "Verify your university email first.");
+  if (portal === "student" && isAdminUsername(u.username)) {
+    fail(403, "Admin accounts cannot sign in as a student. Use “Sign in as admin”.");
+  }
+  if (portal === "admin" && !isAdminUsername(u.username)) {
+    fail(403, "Only admin accounts can sign in here.");
+  }
   if (u.suspended_at) {
     if (isAdminUsername(u.username)) {
       await q("UPDATE users SET suspended_at = NULL WHERE id=$1", [u.id]);

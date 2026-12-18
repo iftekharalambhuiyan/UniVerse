@@ -327,7 +327,14 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (Object.keys(next).length) return focusFirstError();
       return run(async () => {
         const id = f.identifier.trim();
-        const res = (await signIn(id, f.password)) as { me?: Me } | undefined;
+        if (isDemo && !adminMode && ["tanvir_01", "universe_admin"].includes(id.toLowerCase())) {
+          throw new Error("Admin accounts cannot sign in as a student. Use “Sign in as admin”.");
+        }
+        const res = (await signIn(
+          id,
+          f.password,
+          adminMode ? "admin" : "student",
+        )) as { me?: Me } | undefined;
         if (isDemo) {
           saveProfile(resolveDemoSignIn(id));
         } else {
