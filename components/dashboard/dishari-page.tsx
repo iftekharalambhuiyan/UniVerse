@@ -7,13 +7,17 @@ import { Button } from "@astryxdesign/core/Button";
 import { LogoMark } from "@/components/landing/wordmark";
 import { FeaturePage } from "@/components/dashboard/feature-ui";
 import { useProfile } from "@/components/dashboard/profile-store";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
 
-type Source = { doc: string; page: number; quote: string };
+type Source = { doc: string; page: number; quote: string; url?: string };
 type Message =
   | { from: "you"; text: string }
-  | { from: "dishari"; text: string; source?: Source };
+  | { from: "dishari"; text: string; sources?: Source[]; sample?: boolean };
 
-// shortcut: illustrative answers for the suggested questions, not any real university's policy; replace with the Dishari API (answers from the university's own documents)
+// Demo mode only: illustrative answers, not any real university's policy. Signed-in students get /api/dishari.
 const answers: Record<string, { text: string; source: Source }> = {
   "What happens if I miss the course registration deadline?": {
     text: "You can still register in the late registration week, with a late fee of ৳1,000. After that week you need your head of department's approval and a written application to the registrar.",
@@ -57,7 +61,7 @@ const suggestions = Object.keys(answers);
 function reply(question: string): Message {
   const hit = answers[question];
   return hit
-    ? { from: "dishari", ...hit }
+    ? { from: "dishari", text: hit.text, sources: [hit.source], sample: true }
     : {
         from: "dishari",
         text: "I can't answer that one yet. I only answer from your university's own documents, and they aren't connected here yet. Try one of the suggested questions.",
@@ -82,10 +86,17 @@ export function DishariPage() {
     setThread((t) => [...t, { from: "you", text: q }]);
     setQuestion("");
     setThinking(true);
-    setTimeout(() => {
-      setThread((t) => [...t, reply(q)]);
-      setThinking(false);
-    }, 900);
+    if (isDemo) {
+      setTimeout(() => {
+        setThread((t) => [...t, reply(q)]);
+        setThinking(false);
+      }, 900);
+      return;
+    }
+    api<{ text: string; sources: Source[] }>("/dishari", { method: "POST", body: { question: q } })
+      .then((r) => setThread((t) => [...t, { from: "dishari", text: r.text, sources: r.sources }]))
+      .catch((err) => setThread((t) => [...t, { from: "dishari", text: (err as Error).message }]))
+      .finally(() => setThinking(false));
   };
 
   return (
@@ -149,11 +160,15 @@ export function DishariPage() {
                 <li key={i} className="flex gap-3.5">
                   <LogoMark className="mt-0.5 size-7 shrink-0" />
                   <div className="flex min-w-0 flex-col gap-3">
-                    <p className="text-pretty text-[16px] leading-relaxed text-primary">
-                      {m.text}
-                    </p>
-                    {m.source && (
-                      <blockquote className="glass-pill flex flex-col gap-2.5 rounded-2xl border border-border p-4">
+                    {/* Model output: react-markdown never renders raw HTML, so this is safe */}
+                    <div className="text-pretty text-[16px] leading-relaxed text-primary [&_a]:underline [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+*]:mt-2 [&_strong]:font-semibold [&_table]:my-2 [&_table]:w-full [&_table]:text-[14px] [&_td]:border-t [&_td]:border-border [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.text}</ReactMarkdown>
+                    </div>
+                    {m.sources?.map((source) => (
+                      <blockquote
+                        key={`${source.doc}-${source.page}`}
+                        className="glass-pill flex flex-col gap-2.5 rounded-2xl border border-border p-4"
+                      >
                         <p className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
                           <span className="flex items-center gap-2 font-medium text-primary">
                             <FileText
@@ -161,20 +176,31 @@ export function DishariPage() {
                               strokeWidth={1.5}
                               aria-hidden
                             />
-                            {m.source.doc}
-                            <span className="font-normal text-secondary">
-                              · sample
+                            {source.url ? (
+                              <a href={source.url} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                                {source.doc}
+                              </a>
+                            ) : (
+                              source.doc
+                            )}
+                            {m.sample && (
+                              <span className="font-normal text-secondary">
+                                · sample
+                              </span>
+                            )}
+                          </span>
+                          {/* web pages have no page numbers */}
+                          {(!source.url || /\.pdf$/i.test(source.url)) && (
+                            <span className="rounded-full bg-official/10 px-2.5 py-0.5 font-medium text-official">
+                              Page {source.page}
                             </span>
-                          </span>
-                          <span className="rounded-full bg-official/10 px-2.5 py-0.5 font-medium text-official">
-                            Page {m.source.page}
-                          </span>
+                          )}
                         </p>
                         <p className="text-[14px] leading-relaxed text-secondary">
-                          &ldquo;{m.source.quote}&rdquo;
+                          &ldquo;{source.quote}&rdquo;
                         </p>
                       </blockquote>
-                    )}
+                    ))}
                   </div>
                 </li>
               ),

@@ -298,6 +298,22 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, created_at DESC);
+-- Dishari AI: university documents split into chunks, embedded with gemini-embedding-001 (768 dims)
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE IF NOT EXISTS doc_chunks (
+  id bigserial PRIMARY KEY,
+  university text NOT NULL,
+  doc text NOT NULL,
+  url text NOT NULL,
+  page int NOT NULL DEFAULT 1,
+  chunk_no int NOT NULL,
+  content text NOT NULL,
+  embedding vector(768) NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (university, url, page, chunk_no)
+);
+CREATE INDEX IF NOT EXISTS doc_chunks_embedding ON doc_chunks USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS doc_chunks_university ON doc_chunks (university);
 `;
 
 async function ensureReady(db: DbRunner) {
@@ -311,7 +327,8 @@ async function ensureReady(db: DbRunner) {
            AND to_regclass('public.chat_group_members') IS NOT NULL
            AND to_regclass('public.chat_group_messages') IS NOT NULL
            AND to_regclass('public.item_images') IS NOT NULL
-           AND to_regclass('public.post_poll_votes') IS NOT NULL) AS "hasAllTables"`,
+           AND to_regclass('public.post_poll_votes') IS NOT NULL
+           AND to_regclass('public.doc_chunks') IS NOT NULL) AS "hasAllTables"`,
     );
     hasBaseData = Boolean(rows[0]?.hasBase);
     if (rows[0]?.hasBase && rows[0]?.hasAllTables) {

@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts",
     "db:seed": "jiti scripts/seed.ts",
-    "postinstall": "node -e \"const fs=require('fs');fs.mkdirSync('public/maplibre',{recursive:true});for(const f of ['maplibre-gl-worker.mjs','maplibre-gl-shared.mjs'])fs.copyFileSync('node_modules/maplibre-gl/dist/'+f,'public/maplibre/'+f)\""
+    "postinstall": "node -e \"const fs=require('fs');fs.mkdirSync('public/maplibre',{recursive:true});for(const f of ['maplibre-gl-worker.mjs','maplibre-gl-shared.mjs'])fs.copyFileSync('node_modules/maplibre-gl/dist/'+f,'public/maplibre/'+f)\"",
+    "docs:ingest": "jiti scripts/ingest-docs.ts"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.18",
@@ -32,6 +33,8 @@
     "radix-ui": "^1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "resend": "^6.42.0",
     "sharp": "^0.35.6",
     "tailwind-merge": "^3.7.3"
