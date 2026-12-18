@@ -115,24 +115,29 @@ export type CrossFilter = ReturnType<typeof useCrossFilter>;
 export function FilterBar({ f, total, noun, labels }: { f: CrossFilter; total: number; noun: string; labels: Record<string, string> }) {
   const entries = Object.entries(f.sel);
   return (
-    <div className="sticky top-0 z-20 -mx-1 flex min-h-10 flex-wrap items-center gap-2 rounded-xl bg-body/70 px-1 py-1.5 text-[13px] backdrop-blur">
-      <span className="text-secondary">
-        {entries.length
-          ? `Showing ${fmt(f.filtered.length)} of ${fmt(total)} ${noun}`
-          : `${fmt(total)} ${noun}. Click any bar, slice or tile to filter every chart.`}
-      </span>
-      {entries.map(([k, v]) => (
-        <button
-          key={k}
-          type="button"
-          onClick={() => f.pick(k)(v)}
-          aria-label={`Remove filter ${labels[k] ?? k}: ${show(v)}`}
-          className="inline-flex items-center gap-1 rounded-full bg-accent-bg/20 px-2.5 py-1 font-medium text-primary ring-1 ring-accent-bg/40 transition-colors hover:bg-accent-bg/30"
-        >
-          <span className="text-secondary">{labels[k] ?? k}:</span> {show(v)}
-          <X className="size-3" aria-hidden />
-        </button>
-      ))}
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 font-medium text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/12 dark:text-blue-300">
+          {entries.length
+            ? `Showing ${fmt(f.filtered.length)} of ${fmt(total)} ${noun}`
+            : `${fmt(total)} ${noun}`}
+        </span>
+        {entries.length === 0 && (
+          <span className="text-secondary/80">Click any chart to filter</span>
+        )}
+        {entries.map(([k, v]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => f.pick(k)(v)}
+            aria-label={`Remove filter ${labels[k] ?? k}: ${show(v)}`}
+            className="inline-flex items-center gap-1 rounded-full bg-accent-bg/20 px-2.5 py-0.5 font-medium text-primary ring-1 ring-accent-bg/40 transition-colors hover:bg-accent-bg/30"
+          >
+            <span className="text-secondary">{labels[k] ?? k}:</span> {show(v)}
+            <X className="size-3" aria-hidden />
+          </button>
+        ))}
+      </div>
       {entries.length > 1 && <Button label="Clear all" size="sm" variant="ghost" onClick={f.clear} />}
     </div>
   );
@@ -239,8 +244,8 @@ export function HBars({ data, active, onPick, unit, rank }: { data: Datum[]; act
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 36, bottom: 0, left: 0 }} barCategoryGap={4} onClick={pickLabel(onPick)}>
         <XAxis type="number" hide />
         <YAxis type="category" dataKey="name" width={118} tick={axisTick} tickLine={false} axisLine={false} interval={0} tickFormatter={(v: string) => short(v)} />
-        <Tooltip cursor={{ fill: "currentColor", fillOpacity: 0.06 }} content={<Tip unit={unit} />} />
-        <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={20} className="cursor-pointer">
+        <Tooltip cursor={false} content={<Tip unit={unit} />} />
+        <Bar dataKey="value" isAnimationActive={false} radius={[0, 4, 4, 0]} maxBarSize={20} className="cursor-pointer outline-none">
           <LabelList dataKey="value" position="right" fill="currentColor" fontSize={11} />
           {data.map((d, i) => (
             <Cell key={d.name} fill={rank ? color(rank, d.name, i) : color(undefined, d.name, 0)} fillOpacity={dim(active, d.name)} />
@@ -261,8 +266,8 @@ export function Columns({ data, active, onPick, unit, tick }: { data: Datum[]; a
         <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.08} />
         <XAxis dataKey="name" tick={axisTick} tickLine={false} axisLine={false} interval="preserveStartEnd" tickFormatter={tick ?? ((v: string) => short(v, 10))} />
         <YAxis hide allowDecimals={false} />
-        <Tooltip cursor={{ fill: "currentColor", fillOpacity: 0.06 }} content={<Tip unit={unit} />} />
-        <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={36} className="cursor-pointer">
+        <Tooltip cursor={false} content={<Tip unit={unit} />} />
+        <Bar dataKey="value" isAnimationActive={false} radius={[4, 4, 0, 0]} maxBarSize={36} className="cursor-pointer outline-none">
           {data.map((d) => (
             <Cell key={d.name} fill={color(undefined, d.name, 0)} fillOpacity={dim(active, d.name)} />
           ))}
@@ -303,9 +308,9 @@ export function AreaTrend({
         <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.08} />
         <XAxis dataKey="name" tick={axisTick} tickLine={false} axisLine={false} minTickGap={24} tickFormatter={show} />
         <YAxis width={32} tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} />
-        <Tooltip cursor={{ stroke: "currentColor", strokeOpacity: 0.3 }} content={<Tip unit={unit} />} />
+        <Tooltip cursor={{ stroke: "rgba(96,165,250,0.4)", strokeWidth: 1 }} content={<Tip unit={unit} />} />
         {active && <ReferenceLine x={active} stroke={c} strokeDasharray="4 3" />}
-        <Area type="monotone" dataKey="value" stroke={c} strokeWidth={2} fill={`url(#${id})`} activeDot={{ r: 5, strokeWidth: 2 }} />
+        <Area type="monotone" isAnimationActive={false} dataKey="value" stroke={c} strokeWidth={2} fill={`url(#${id})`} activeDot={{ r: 5, strokeWidth: 2 }} />
         {brush && (
           <Brush
             dataKey="name"
@@ -337,6 +342,7 @@ export function Donut({ data, active, onPick, unit, rank, centre, pie = false }:
               data={data}
               dataKey="value"
               nameKey="name"
+              isAnimationActive={false}
               innerRadius={pie ? 0 : "62%"}
               outerRadius="92%"
               paddingAngle={pie ? 1 : 2}
@@ -432,7 +438,7 @@ export function RadialBars({ data, active, onPick, unit, rank }: { data: Datum[]
         <ResponsiveContainer width="100%" height="100%">
           <RadialBarChart data={rows} innerRadius="22%" outerRadius="100%" startAngle={90} endAngle={-270} barSize={10}>
             <Tooltip content={<Tip unit={unit} />} />
-            <RadialBar dataKey="value" background={{ fill: "currentColor", fillOpacity: 0.07 }} cornerRadius={6} onClick={(d) => onPick?.(String((d as { name?: string }).name))} className="cursor-pointer">
+            <RadialBar dataKey="value" isAnimationActive={false} background={{ fill: "currentColor", fillOpacity: 0.07 }} cornerRadius={6} onClick={(d) => onPick?.(String((d as { name?: string }).name))} className="cursor-pointer outline-none">
               {rows.map((d) => (
                 <Cell key={d.name} fill={d.fill} fillOpacity={dim(active, d.name)} />
               ))}
@@ -484,8 +490,8 @@ export function ScatterPlot({ points, yLabel, yFmt }: { points: Point[]; yLabel:
         <XAxis type="number" dataKey="x" domain={["dataMin", "dataMax"]} tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(v: number) => new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} />
         <YAxis type="number" dataKey="y" name={yLabel} width={56} tick={axisTick} tickLine={false} axisLine={false} tickFormatter={yFmt} />
         <ZAxis range={[70, 70]} />
-        <Tooltip cursor={{ strokeOpacity: 0.3 }} content={<PointTip yFmt={yFmt} />} />
-        <Scatter data={points} fill={isDark ? DARK[0] : LIGHT[0]} fillOpacity={0.8} stroke="var(--color-background-card, #13203d)" strokeWidth={2} />
+        <Tooltip cursor={false} content={<PointTip yFmt={yFmt} />} />
+        <Scatter data={points} isAnimationActive={false} fill={isDark ? DARK[0] : LIGHT[0]} fillOpacity={0.8} stroke="none" />
       </ScatterChart>
     </ResponsiveContainer>
   );
@@ -499,7 +505,7 @@ export function FunnelStages({ data, onPick, unit }: { data: Datum[]; onPick?: P
     <ResponsiveContainer width="100%" height="100%">
       <FunnelChart margin={{ top: 4, right: 110, bottom: 4, left: 4 }}>
         <Tooltip content={<Tip unit={unit} />} />
-        <Funnel data={data.map((d, i) => ({ ...d, fill: color(undefined, d.name, i) }))} dataKey="value" nameKey="name" isAnimationActive onClick={(d) => onPick?.(String((d as { name?: string }).name))} className="cursor-pointer" stroke="none">
+        <Funnel data={data.map((d, i) => ({ ...d, fill: color(undefined, d.name, i) }))} dataKey="value" nameKey="name" isAnimationActive={false} onClick={(d) => onPick?.(String((d as { name?: string }).name))} className="cursor-pointer outline-none" stroke="none">
           <LabelList position="right" dataKey="name" fill="currentColor" fontSize={12} />
           <LabelList position="center" dataKey="value" fill="#fff" fontSize={13} fontWeight={600} />
         </Funnel>

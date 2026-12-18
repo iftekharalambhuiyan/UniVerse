@@ -79,6 +79,16 @@ html[data-resolved-theme="dark"] .campus-map-blend {
   mix-blend-mode: screen;
 }
 
+.recharts-wrapper,
+.recharts-wrapper svg,
+.recharts-wrapper *,
+.recharts-surface:focus,
+.recharts-sector:focus,
+.recharts-rectangle:focus,
+.recharts-bar-rectangle:focus {
+  outline: none !important;
+}
+
 /* ---- Motion system (inspired by editorial landing pages): loader, masked lines, scroll reveals ---- */
 
 /* Intro loader: only when JS runs; GPU-composited slide up once html.ready is set */
