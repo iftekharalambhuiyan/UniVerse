@@ -39,6 +39,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@astryxdesign/core/Toast";
 import { allUniversities } from "@/components/landing/universities";
 import { UniMark } from "@/components/landing/uni-mark";
@@ -1643,51 +1644,59 @@ export function AdminPage() {
 
         {tab === "content" && (
           <VStack gap={4}>
-            <SearchBox
-              label="Search moderation queue"
-              placeholder="Search flagged posts, listings, authors, or reasons…"
-              value={contentQ}
-              onChange={setContentQ}
-            />
-            <VStack gap={2}>
-              <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                <Chips
-                  options={CONTENT_STATUS_FILTERS}
-                  value={contentStatus}
-                  onChange={(v) => {
-                    setContentStatus(v);
-                    pushRoute(currentRouteState({ tab: "content", contentStatus: v }));
-                  }}
-                  counts={{
-                    All: activeModItems.filter((m) => contentModule === "All" || m.module === contentModule).length,
-                    Flagged: activeModItems.filter((m) => matchContentStatus(m, "Flagged") && (contentModule === "All" || m.module === contentModule)).length,
-                    Approved: activeModItems.filter((m) => matchContentStatus(m, "Approved") && (contentModule === "All" || m.module === contentModule)).length,
-                  }}
-                />
-                {(contentStatus !== "All" || contentModule !== "All" || contentQ.trim()) && (
-                  <Button
-                    label="Clear filters"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setContentQ("");
-                      setContentStatus("All");
-                      setContentModule("All");
-                      pushRoute(currentRouteState({ tab: "content", contentStatus: "All", contentModule: "All" }));
-                    }}
-                  />
-                )}
-              </HStack>
-              <Chips
-                options={CONTENT_MODULES}
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
+              <SearchBox
+                label="Search moderation queue"
+                placeholder="Search flagged posts, listings, authors, or reasons…"
+                value={contentQ}
+                onChange={setContentQ}
+              />
+              <Selector
+                label="Content type"
+                isLabelHidden
+                options={CONTENT_MODULES.map((mod) => ({
+                  value: mod,
+                  label:
+                    mod === "All"
+                      ? `All types (${contentModuleCounts.All})`
+                      : `${mod} (${contentModuleCounts[mod]})`,
+                }))}
                 value={contentModule}
                 onChange={(v) => {
-                  setContentModule(v);
-                  pushRoute(currentRouteState({ tab: "content", contentModule: v }));
+                  const next = (v ?? "All") as ContentModuleFilter;
+                  setContentModule(next);
+                  pushRoute(currentRouteState({ tab: "content", contentModule: next }));
                 }}
-                counts={contentModuleCounts}
               />
-            </VStack>
+            </div>
+            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+              <Chips
+                options={CONTENT_STATUS_FILTERS}
+                value={contentStatus}
+                onChange={(v) => {
+                  setContentStatus(v);
+                  pushRoute(currentRouteState({ tab: "content", contentStatus: v }));
+                }}
+                counts={{
+                  All: activeModItems.filter((m) => contentModule === "All" || m.module === contentModule).length,
+                  Flagged: activeModItems.filter((m) => matchContentStatus(m, "Flagged") && (contentModule === "All" || m.module === contentModule)).length,
+                  Approved: activeModItems.filter((m) => matchContentStatus(m, "Approved") && (contentModule === "All" || m.module === contentModule)).length,
+                }}
+              />
+              {(contentStatus !== "All" || contentModule !== "All" || contentQ.trim()) && (
+                <Button
+                  label="Clear filters"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setContentQ("");
+                    setContentStatus("All");
+                    setContentModule("All");
+                    pushRoute(currentRouteState({ tab: "content", contentStatus: "All", contentModule: "All" }));
+                  }}
+                />
+              )}
+            </HStack>
             {activeModItems.length === 0 ? (
               <Empty
                 title="Queue is clear"
