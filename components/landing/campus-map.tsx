@@ -638,11 +638,10 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
             {hover.name}
           </span>
         )}
+        {selected && (
+          <UniversityDialog inline u={selected} onClose={() => setSelected(undefined)} onStep={stepUniversity} />
+        )}
       </div>
-
-      {selected && (
-        <UniversityDialog u={selected} onClose={() => setSelected(undefined)} onStep={stepUniversity} />
-      )}
     </figure>
   );
 }

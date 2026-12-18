@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -9,40 +9,69 @@ import { campusPhotos } from "@/components/landing/campus-photos";
 import { UniMark } from "@/components/landing/uni-mark";
 import { lenis } from "@/components/motion/motion-root";
 
-/** The details popup for one university, shared by the map and the logo wall. Arrows to the neighbours show when onStep is given. */
-export function UniversityDialog({
-  u,
-  onClose,
-  onStep,
-}: {
-  u: { short: string; name: string };
-  onClose: () => void;
-  onStep?: (delta: -1 | 1) => void;
-}) {
-  const router = useRouter();
-  const info = universityInfo(u.short);
+/** Full-page modal: page scroll stops while it's open */
+function ModalFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     lenis?.stop();
     return () => {
       lenis?.start();
     };
   }, []);
-  if (!info) return null;
   return (
-          <Dialog
-            isOpen
-            onOpenChange={(open) => !open && onClose()}
-            width={480}
-            padding={0}
-            className="overflow-visible!"
-          >
+    <Dialog isOpen onOpenChange={(open) => !open && onClose()} width={480} padding={0} className="overflow-visible!">
+      {children}
+    </Dialog>
+  );
+}
+
+/** Popup inside the nearest positioned parent (the map), over a dimmed backdrop; Escape or a backdrop click closes it */
+function InlineFrame({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div
+      className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[inherit] bg-black/45 p-3 backdrop-blur-[2px] sm:p-4"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-label={label}
+        className="relative flex max-h-full w-full max-w-[480px] flex-col rounded-2xl bg-surface shadow-2xl ring-1 ring-border"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** The details popup for one university, shared by the map and the logo wall. Arrows to the neighbours show when onStep is given; inline keeps it inside the map. */
+export function UniversityDialog({
+  u,
+  onClose,
+  onStep,
+  inline,
+}: {
+  u: { short: string; name: string };
+  onClose: () => void;
+  onStep?: (delta: -1 | 1) => void;
+  inline?: boolean;
+}) {
+  const router = useRouter();
+  const info = universityInfo(u.short);
+  if (!info) return null;
+  const Frame = inline ? InlineFrame : ModalFrame;
+  return (
+          <Frame label={u.name} onClose={onClose}>
             {onStep && (
               <>
                 <button
                   type="button"
                   onClick={() => onStep(-1)}
                   aria-label="Previous university"
-                  className="absolute top-1/2 -left-3 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-lg ring-1 ring-border transition-[transform,background-color] duration-150 hover:scale-105 hover:bg-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 sm:-left-15 sm:size-11"
+                  className={`absolute top-1/2 -left-3 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-lg ring-1 ring-border transition-[transform,background-color] duration-150 hover:scale-105 hover:bg-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95${inline ? "" : " sm:-left-15 sm:size-11"}`}
                 >
                   <ChevronLeft className="size-5" strokeWidth={2} aria-hidden />
                 </button>
@@ -50,7 +79,7 @@ export function UniversityDialog({
                   type="button"
                   onClick={() => onStep(1)}
                   aria-label="Next university"
-                  className="absolute top-1/2 -right-3 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-lg ring-1 ring-border transition-[transform,background-color] duration-150 hover:scale-105 hover:bg-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 sm:-right-15 sm:size-11"
+                  className={`absolute top-1/2 -right-3 z-20 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-surface text-primary shadow-lg ring-1 ring-border transition-[transform,background-color] duration-150 hover:scale-105 hover:bg-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95${inline ? "" : " sm:-right-15 sm:size-11"}`}
                 >
                   <ChevronRight className="size-5" strokeWidth={2} aria-hidden />
                 </button>
@@ -58,7 +87,7 @@ export function UniversityDialog({
             )}
             <div
               data-lenis-prevent
-              className="slim-scroll max-h-[85vh] overflow-y-auto overscroll-contain rounded-[inherit]"
+              className="slim-scroll max-h-[85vh] min-h-0 overflow-y-auto overscroll-contain rounded-[inherit]"
             >
               {campusPhotos[u.short.toLowerCase()] && (
               <figure className="relative">
@@ -150,6 +179,6 @@ export function UniversityDialog({
               )}
             </div>
             </div>
-          </Dialog>
+          </Frame>
   );
 }
