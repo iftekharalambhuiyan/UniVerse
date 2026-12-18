@@ -785,7 +785,7 @@ export function ApiProfileForm() {
           />
         }
       >
-        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="flex flex-wrap items-center gap-8">
           <HStack gap={4} vAlign="center">
             <Avatar name={f.name} src={photo} size={96} />
             <VStack gap={2}>
@@ -798,32 +798,29 @@ export function ApiProfileForm() {
             <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
           </HStack>
 
-          {/* Student ID: compact side-by-side Front & Back card slots aligned next to the profile photo */}
-          <div className="flex flex-col gap-2.5 rounded-2xl border border-border/80 bg-muted/30 p-3.5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[13px] font-semibold text-primary">Student ID Card</span>
-              <span className="text-[11px] text-secondary">Private · Verification only</span>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+          {/* Student ID: liquid glass blue Front & Back slots right after the profile photo upload */}
+          <div className="flex flex-col gap-2.5">
+            <span className="text-[13.5px] font-semibold text-primary">Student ID Card</span>
+            <div className="flex flex-wrap items-start gap-3.5">
               <div className="flex flex-col gap-1.5">
                 <button
                   type="button"
                   onClick={() => idCardInput.current?.click()}
                   aria-label={idCardPhoto ? "Replace front of university ID card" : "Upload front of university ID card"}
-                  className="group relative grid aspect-[85.6/54] w-full min-w-[7.5rem] sm:w-32 place-items-center overflow-hidden rounded-xl border border-dashed border-blue-500/35 bg-surface/75 transition-colors hover:border-blue-500 hover:bg-blue-500/8 focus-visible:outline-2 focus-visible:outline-accent"
+                  className="group relative grid aspect-[85.6/54] w-40 sm:w-44 place-items-center overflow-hidden rounded-2xl border border-blue-400/45 bg-gradient-to-br from-blue-500/16 via-blue-400/10 to-sky-400/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_8px_24px_-12px_rgba(37,99,235,0.35)] backdrop-blur-md transition-all hover:border-blue-500/70 hover:from-blue-500/24 hover:via-blue-400/16 hover:to-sky-400/20 focus-visible:outline-2 focus-visible:outline-accent dark:border-blue-400/35 dark:from-blue-500/22 dark:via-blue-500/10 dark:to-blue-600/16 dark:shadow-[inset_0_1px_0_rgba(147,197,253,0.25),0_10px_28px_-12px_rgba(37,99,235,0.45)]"
                 >
                   {idCardPhoto ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={idCardPhoto} alt="University ID card, front" className="size-full object-cover" />
                   ) : (
-                    <span className="flex flex-col items-center gap-1 text-[11.5px] font-medium text-secondary transition-colors group-hover:text-primary">
-                      <Upload className="size-4 text-blue-500" aria-hidden />
+                    <span className="flex flex-col items-center gap-1.5 text-[12.5px] font-semibold text-blue-700 transition-colors group-hover:text-blue-800 dark:text-blue-200 dark:group-hover:text-white">
+                      <Upload className="size-5 text-blue-600 dark:text-blue-300" aria-hidden />
                       <span>Front</span>
                     </span>
                   )}
                 </button>
                 {idCardPhoto && (
-                  <div className="flex items-center justify-between px-0.5 text-[11px]">
+                  <div className="flex items-center justify-between px-1 text-[11.5px]">
                     <span className="font-medium text-secondary">Front</span>
                     <button
                       type="button"
@@ -851,20 +848,20 @@ export function ApiProfileForm() {
                   type="button"
                   onClick={() => idCardBackInput.current?.click()}
                   aria-label={idCardBackPhoto ? "Replace back of university ID card" : "Upload back of university ID card"}
-                  className="group relative grid aspect-[85.6/54] w-full min-w-[7.5rem] sm:w-32 place-items-center overflow-hidden rounded-xl border border-dashed border-blue-500/35 bg-surface/75 transition-colors hover:border-blue-500 hover:bg-blue-500/8 focus-visible:outline-2 focus-visible:outline-accent"
+                  className="group relative grid aspect-[85.6/54] w-40 sm:w-44 place-items-center overflow-hidden rounded-2xl border border-blue-400/45 bg-gradient-to-br from-blue-500/16 via-blue-400/10 to-sky-400/14 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_8px_24px_-12px_rgba(37,99,235,0.35)] backdrop-blur-md transition-all hover:border-blue-500/70 hover:from-blue-500/24 hover:via-blue-400/16 hover:to-sky-400/20 focus-visible:outline-2 focus-visible:outline-accent dark:border-blue-400/35 dark:from-blue-500/22 dark:via-blue-500/10 dark:to-blue-600/16 dark:shadow-[inset_0_1px_0_rgba(147,197,253,0.25),0_10px_28px_-12px_rgba(37,99,235,0.45)]"
                 >
                   {idCardBackPhoto ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={idCardBackPhoto} alt="University ID card, back" className="size-full object-cover" />
                   ) : (
-                    <span className="flex flex-col items-center gap-1 text-[11.5px] font-medium text-secondary transition-colors group-hover:text-primary">
-                      <Upload className="size-4 text-blue-500" aria-hidden />
+                    <span className="flex flex-col items-center gap-1.5 text-[12.5px] font-semibold text-blue-700 transition-colors group-hover:text-blue-800 dark:text-blue-200 dark:group-hover:text-white">
+                      <Upload className="size-5 text-blue-600 dark:text-blue-300" aria-hidden />
                       <span>Back</span>
                     </span>
                   )}
                 </button>
                 {idCardBackPhoto && (
-                  <div className="flex items-center justify-between px-0.5 text-[11px]">
+                  <div className="flex items-center justify-between px-1 text-[11.5px]">
                     <span className="font-medium text-secondary">Back</span>
                     <button
                       type="button"
