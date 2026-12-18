@@ -212,7 +212,7 @@ const ADMIN_TITLES: Record<AdminTab, string> = {
 /** A fixed-height dashboard card: title row, then content that fills the rest */
 function Panel({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <Card padding={5} width="100%" className="min-h-0 lg:h-full">
+    <Card padding={5} width="100%" className="h-full min-h-0">
       <div className="flex h-full min-h-0 flex-col gap-3">
         <div className="flex shrink-0 items-center justify-between gap-2">
           <span className="text-[15px] font-semibold text-primary">{title}</span>
@@ -231,8 +231,8 @@ function Donut({ slices, centre, caption, stacked }: { slices: Slice[]; centre: 
   const total = slices.reduce((n, x) => n + x.value, 0);
   let acc = 0;
   return (
-    <div className={stacked ? "flex flex-col items-center justify-center gap-4 py-1" : "flex flex-wrap items-center justify-center gap-5 sm:justify-start"}>
-      <div className={`relative shrink-0 ${stacked ? "size-32 sm:size-36" : "size-32"}`}>
+    <div className={`flex h-full flex-wrap items-center justify-center gap-4 py-1 ${stacked ? "sm:justify-start" : "sm:justify-start"}`}>
+      <div className={`relative shrink-0 ${stacked ? "size-32" : "size-32"}`}>
         <svg viewBox="0 0 36 36" className="size-full -rotate-90" role="img" aria-label={caption}>
           <circle cx="18" cy="18" r="15.915" fill="none" stroke="currentColor" strokeWidth="4" className="text-border/60" />
           {total > 0 &&
@@ -262,7 +262,7 @@ function Donut({ slices, centre, caption, stacked }: { slices: Slice[]; centre: 
           </div>
         </div>
       </div>
-      <div className={stacked ? "flex flex-wrap justify-center gap-x-4 gap-y-1.5" : "flex min-w-36 flex-1 flex-col gap-1.5"}>
+      <div className="flex min-w-32 flex-1 flex-col gap-1.5">
         {slices.map((x) => (
           <div key={x.label} className="flex items-center justify-between gap-3 text-[13px]">
             <span className="flex items-center gap-2 text-secondary">
@@ -352,7 +352,7 @@ function Columns({ rows }: { rows: [string, number][] }) {
   const max = Math.max(1, ...rows.map((r) => r[1]));
   if (rows.length === 0) return <Meta>No data yet.</Meta>;
   return (
-    <div className="flex min-h-40 items-end gap-2 sm:gap-3">
+    <div className="flex h-full min-h-40 items-end gap-2 sm:gap-3">
       {rows.map(([label, n]) => (
         <div key={label} title={`${label}: ${n}`} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
           <span className="text-[12px] font-medium tabular-nums text-primary">{n}</span>
@@ -1106,38 +1106,38 @@ export function AdminPage() {
         )}
 
         {tab === "students" && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="lg:col-span-4">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="h-full lg:col-span-4">
               <Panel title="By year of study" aside={<BarChart3 className="size-4 text-blue-500" aria-hidden />}>
                 <Columns rows={yearStats} />
               </Panel>
             </div>
-            <div className="lg:col-span-4">
+            <div className="h-full lg:col-span-4">
               <Panel title="Gender distribution" aside={<PieChart className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
                 <Donut stacked centre={String(adminUsers.length)} caption="students" slices={genderStats} />
               </Panel>
             </div>
-            <div className="lg:col-span-4">
+            <div className="h-full sm:col-span-2 lg:col-span-4">
               <Panel title="By university" aside={<Building2 className="size-4 text-emerald-500" aria-hidden />}>
                 <BarList rows={uniStats.slice(0, 5).map((u) => [u.uni, u.count])} />
               </Panel>
             </div>
-            <div className="lg:col-span-3">
+            <div className="h-full lg:col-span-3">
               <Panel title="Top departments" aside={<GraduationCap className="size-4 text-blue-500" aria-hidden />}>
                 <Ranked rows={deptStats.slice(0, 5)} of={adminUsers.length} />
               </Panel>
             </div>
-            <div className="lg:col-span-3">
+            <div className="h-full lg:col-span-3">
               <Panel title="Skill distribution" aside={<Sparkles className="size-4 text-amber-500" aria-hidden />}>
                 <BarList rows={skillStats} />
               </Panel>
             </div>
-            <div className="lg:col-span-3">
+            <div className="h-full lg:col-span-3">
               <Panel title="Interest distribution" aside={<Heart className="size-4 text-rose-500" aria-hidden />}>
                 <BarList rows={interestStats} />
               </Panel>
             </div>
-            <div className="lg:col-span-3">
+            <div className="h-full lg:col-span-3">
               <Panel title="District distribution" aside={<MapPin className="size-4 text-emerald-500" aria-hidden />}>
                 <Ranked rows={districtStats} of={adminUsers.filter((u) => u.district).length} />
               </Panel>
