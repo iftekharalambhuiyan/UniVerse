@@ -20,9 +20,13 @@ import { useColorMode } from "@/components/theme-mode";
 
 type University = (typeof universities)[number];
 
-const PEEK_W = 256;
+const PEEK_W = 288;
 
-/** Small card beside a campus dot: facts on hover; pinned (on click) it adds the website, the sign-up button and a close button */
+/** Frosted "liquid glass" surface: translucent, blurred and saturated, with a light top edge */
+const GLASS =
+  "bg-white/60 text-primary ring-1 ring-white/60 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_16px_40px_rgb(15_23_42/0.18)] dark:bg-slate-900/45 dark:ring-white/15 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_16px_40px_rgb(0_0_0/0.45)]";
+
+/** Card beside a campus dot: photo, facts and a short summary on hover; pinned (on click) it adds the full summary, website, sign-up and close */
 function CampusPeek({
   u,
   x,
@@ -37,58 +41,80 @@ function CampusPeek({
   onClose?: () => void;
 }) {
   const info = universityInfo(u.short);
-  // the pinned card skips the photo so it fits above the centred campus on a zoomed map
+  // the pinned card skips the photo so it fits above the campus on a zoomed map
   const photo = !onClose && campusPhotos[u.short.toLowerCase()];
   const left = Math.min(Math.max(x - PEEK_W / 2, 8), Math.max(8, boxW - PEEK_W - 8));
-  // above the dot unless there's no room for it there (height estimated: photo 96, text ~100, pinned links ~80)
-  const below = y - 14 - ((photo ? 96 : 0) + 100 + (onClose ? 80 : 0)) < 8;
-  const meta = [info?.kind, info?.city, info?.founded && `Est. ${info.founded}`].filter(Boolean).join(" · ");
+  // above the dot unless there's no room for it there (rough heights: photo 104, header 60, facts 64, summary 40-80, pinned links 84)
+  const est = (photo ? 104 : 0) + 60 + 64 + (onClose ? 80 + 84 : 40);
+  const below = y - 14 - est < 8;
+  const facts = [
+    ["Type", info?.kind],
+    ["Campus", info?.city],
+    ["Founded", info?.founded],
+  ].filter((f): f is [string, string | number] => Boolean(f[1]));
   return (
     <div
       role={onClose ? "dialog" : undefined}
       aria-label={onClose ? u.name : undefined}
       aria-hidden={onClose ? undefined : true}
-      className={`absolute z-20 overflow-hidden rounded-xl bg-surface text-left shadow-xl ring-1 ring-border ${onClose ? "" : "pointer-events-none"}`}
+      className={`absolute z-20 overflow-hidden rounded-2xl text-left ${GLASS} ${onClose ? "" : "pointer-events-none"}`}
       style={{ left, top: below ? y + 14 : y - 14, width: PEEK_W, transform: below ? undefined : "translateY(-100%)" }}
     >
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element -- pre-sized webp
-        <img src={`/campus/${u.short.toLowerCase()}.webp`} alt="" className="h-24 w-full object-cover" />
+        <img src={`/campus/${u.short.toLowerCase()}.webp`} alt="" className="h-26 w-full object-cover" />
       )}
-      <div className="flex flex-col gap-2 p-3">
+      <div className="flex flex-col gap-2.5 p-3.5">
         <div className="flex items-start gap-2.5">
-          <UniMark short={u.short} className="size-8 shrink-0 rounded-full p-1" />
+          <UniMark short={u.short} className="size-9 shrink-0 rounded-full bg-white/70 p-1" />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold leading-snug text-primary">{u.name}</p>
-            <p className="text-[12px] text-secondary">{meta ? `${u.short} · ${meta}` : u.short}</p>
+            <p className="text-[12px] text-secondary">{u.short}</p>
           </div>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-body hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
+              className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-full text-secondary transition-colors hover:bg-white/20 hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
             >
               <X className="size-4" aria-hidden />
             </button>
           )}
         </div>
-        {onClose && info?.web && (
+        {facts.length > 0 && (
+          <dl className="grid grid-cols-3 gap-1.5">
+            {facts.map(([k, v]) => (
+              <div key={k} className="min-w-0 rounded-lg bg-white/25 px-2 py-1.5 dark:bg-white/8">
+                <dt className="text-[10px] font-medium uppercase tracking-wide text-secondary">{k}</dt>
+                <dd className="truncate text-[12px] font-semibold text-primary">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {info?.summary && (
+          <p className={`text-[12.5px] leading-relaxed text-secondary ${onClose ? "" : "line-clamp-2"}`}>{info.summary}</p>
+        )}
+        {onClose && (
           <>
-            <a
-              href={`https://${info.web}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[13px] font-medium text-accent underline-offset-4 hover:underline"
-            >
-              {info.web}
-            </a>
-            <NextLink
-              href={`/auth/sign-up?university=${encodeURIComponent(u.short)}`}
-              className="inline-flex h-9 items-center justify-center rounded-full bg-accent-bg px-4 text-[13px] font-semibold text-on-accent transition-colors hover:bg-accent-bg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              Join with your {u.short} email
-            </NextLink>
+            {info?.web && (
+              <a
+                href={`https://${info.web}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[13px] font-medium text-accent underline-offset-4 hover:underline"
+              >
+                {info.web}
+              </a>
+            )}
+            {info?.web && (
+              <NextLink
+                href={`/auth/sign-up?university=${encodeURIComponent(u.short)}`}
+                className="inline-flex h-9 items-center justify-center rounded-full bg-accent-bg px-4 text-[13px] font-semibold text-on-accent transition-colors hover:bg-accent-bg/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                Join with your {u.short} email
+              </NextLink>
+            )}
           </>
         )}
       </div>
@@ -257,8 +283,14 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         center: [focus.at[1], focus.at[0]],
         zoom: STREET,
         duration: 2400,
+        // campus sits low in the frame so its card fits above it
+        offset: [0, 90],
       });
     else m.fitBounds(BANGLADESH, { padding: 32, duration: 1600 });
+    // drag to look around a zoomed-in campus (hand cursor); the country view stays static so the page scrolls past it
+    if (focus) m.dragPan.enable();
+    else m.dragPan.disable();
+    m.getCanvas().style.cursor = focus ? "grab" : "";
   }, [focus]);
 
   useEffect(() => {
@@ -572,8 +604,10 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
           m.getCanvas().style.cursor = "pointer";
           if (u) setHover({ u, x: e.point.x, y: e.point.y, w: m.getContainer().clientWidth });
         });
+        m.on("dragstart", () => (m.getCanvas().style.cursor = "grabbing"));
+        m.on("dragend", () => (m.getCanvas().style.cursor = m.dragPan.isEnabled() ? "grab" : ""));
         m.on("mouseleave", dots, () => {
-          m.getCanvas().style.cursor = "";
+          m.getCanvas().style.cursor = m.dragPan.isEnabled() ? "grab" : "";
           setHover(undefined);
         });
       });
@@ -685,7 +719,7 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         )}
       />
       <div
-        className={`relative h-[min(36rem,70svh)] w-full ${ready ? "visible opacity-100" : "invisible opacity-0"}`}
+        className={`relative h-[min(36rem,70svh)] w-full overflow-hidden ${ready ? "visible opacity-100" : "invisible opacity-0"}`}
       >
         {/* Inline: maplibre-gl.css (unlayered) would override a utility class back to position: relative */}
         <div ref={box} className="campus-map-blend" style={{ position: "absolute", inset: 0 }} />
