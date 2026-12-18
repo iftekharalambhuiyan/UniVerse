@@ -104,7 +104,7 @@ function Place({ label, place }: { label: string; place: string }) {
 function Route({ from, to }: { from: string; to: string }) {
   return (
     // side by side when the card is wide enough, stacked (arrow pointing down) when it is narrow
-    <span className="grid grid-cols-1 gap-2 rounded-2xl border border-border bg-wash/60 px-4 py-3 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @sm:items-start @sm:gap-3">
+    <span className="grid grid-cols-1 gap-2 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @sm:items-start @sm:gap-3">
       <Place label="From" place={from} />
       <span aria-hidden className="grid size-7 place-items-center rounded-full bg-blue-500/12 text-blue-600 dark:text-blue-400 @sm:mt-5">
         <ArrowRight className="size-3.5 rotate-90 @sm:rotate-0" />
@@ -117,9 +117,25 @@ function Route({ from, to }: { from: string; to: string }) {
 /** One small fact about a ride (transport, seats, cost…) as an icon chip */
 function Fact({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-[12px] font-medium text-secondary">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-500/12 px-2.5 py-1 text-[12px] font-medium text-primary dark:bg-white/10">
       <Icon className="size-3.5 shrink-0" aria-hidden />
       {children}
+    </span>
+  );
+}
+
+const TONES = {
+  blue: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+  green: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  yellow: "bg-amber-500/18 text-amber-700 dark:text-amber-300",
+  purple: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
+};
+
+/** A status pill (Your post, Owner, Female only…) in the same row and shape as the facts */
+function Tag({ label, tone }: { label: string; tone: keyof typeof TONES }) {
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ${TONES[tone]}`}>
+      {label}
     </span>
   );
 }
@@ -138,21 +154,19 @@ function RideCard(props: {
   return (
     <Card padding={5} width="100%" height="100%">
       <div className="@container flex h-full flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 text-[12px] font-semibold text-accent">
-            <Clock className="size-3.5" aria-hidden />
-            {props.when}
-          </span>
-          <HStack gap={1.5} wrap="wrap" hAlign="end">
-            {props.badges}
-          </HStack>
-        </div>
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/12 px-2.5 py-1 text-[12px] font-semibold text-accent">
+          <Clock className="size-3.5" aria-hidden />
+          {props.when}
+        </span>
         <Route from={props.from} to={props.to} />
-        <div className="flex flex-wrap gap-2">{props.facts}</div>
+        <div className="flex flex-wrap gap-2">
+          {props.badges}
+          {props.facts}
+        </div>
         {props.note && (
           <p className="line-clamp-2 text-[14px] leading-relaxed text-secondary">{props.note}</p>
         )}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
           {props.person}
           {props.actions}
         </div>
@@ -421,7 +435,7 @@ export function CommutePage() {
       <Fact icon={Wallet}>{money(r.cost)}</Fact>
     </>
   );
-  const genderBadge = (g: Gender) => g !== "Anyone" && <Badge label={g} variant="purple" />;
+  const genderBadge = (g: Gender) => g !== "Anyone" && <Tag label={g} tone="purple" />;
 
   return (
     <FeaturePage
@@ -486,7 +500,7 @@ export function CommutePage() {
                     when={g.time}
                     badges={
                       <>
-                        {myIds.has(g.id) && <Badge label="Your post" variant="blue" />}
+                        {myIds.has(g.id) && <Tag label="Your post" tone="blue" />}
                         {genderBadge(g.gender)}
                       </>
                     }
@@ -518,7 +532,7 @@ export function CommutePage() {
                   when={r.when}
                   badges={
                     <>
-                      {myIds.has(r.id) && <Badge label="Your post" variant="blue" />}
+                      {myIds.has(r.id) && <Tag label="Your post" tone="blue" />}
                       {genderBadge(r.gender)}
                     </>
                   }
@@ -552,10 +566,10 @@ export function CommutePage() {
                     when={g.time}
                     badges={
                       <>
-                        <Badge
+                        <Tag
                           label={isOwner ? "Owner" : isPending ? "Requested" : "Member"}
-                          variant={isOwner ? "blue" : isPending ? "yellow" : "green"}
-                        />
+                          tone={isOwner ? "blue" : isPending ? "yellow" : "green"}
+                          />
                         {genderBadge(g.gender)}
                       </>
                     }
@@ -588,7 +602,7 @@ export function CommutePage() {
                     when={r.when}
                     badges={
                       <>
-                        <Badge label={isOwner ? "Posted" : "Requested"} variant={isOwner ? "blue" : "green"} />
+                        <Tag label={isOwner ? "Posted" : "Requested"} tone={isOwner ? "blue" : "green"} />
                         {genderBadge(r.gender)}
                       </>
                     }
