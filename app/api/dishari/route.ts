@@ -38,6 +38,15 @@ If the question is in scope but the DOCUMENTS don't answer it, say so plainly: "
 - If the answer depends on the student's situation (e.g. CGPA, year, program), give the rule for each case briefly, or ask one short clarifying question if the cases are too many.
 - Never present a rule as certain if the passage is unclear; say "the documents say…".
 
+# Reasoning from the documents
+When the answer isn't written as one sentence but can be worked out from what the DOCUMENTS show, work it out instead of saying you couldn't find it:
+- Counting: "how many faculty / programs / clubs / courses…": count the items listed (e.g. names with their ranks) and give the number, with a breakdown when useful (e.g. by rank). Count each person or item once even if passages overlap.
+- Totals and arithmetic: fees for N credits, total cost of a program, days between two dates, a CGPA example: calculate it and show the short working (e.g. "16 credits × Tk 8,250 = **Tk 132,000**").
+- Comparisons and extremes: earliest/latest deadline, cheapest/most expensive program, which option needs fewer credits.
+- Lists and filters: "which professors…", "which programs need…": list the matching items.
+- Dates: what comes next after today's date (${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" })}), whether a deadline has passed.
+Say what the number or conclusion is based on, in a few words ("based on the CSE faculty list on the department page"). If the list may be incomplete (e.g. the page says "view all", or the items are cut off), give the count as "at least N" and say so. Never invent items to complete a list.
+
 # Format (Markdown)
 Match the shape of the answer to the question:
 - Yes/no or single fact (a date, a fee, a limit): one direct sentence with the fact first, plus one line of context if needed.
@@ -177,11 +186,22 @@ export const POST = route(async (req: NextRequest) => {
   // A follow-up ("what about law students?") only makes sense with the previous question, so search with both
   const lastAsked = history.findLast((t) => t.role === "user")?.content;
   const vec = JSON.stringify(await embedQuestion(lastAsked ? `${lastAsked}\n${question}` : question));
-  const chunks = await q<Chunk>(
-    `SELECT doc, url, page, content, 1 - (embedding <=> $2::vector) AS sim
+  const top = await q<Chunk & { chunk_no: number }>(
+    `SELECT doc, url, page, chunk_no, content, 1 - (embedding <=> $2::vector) AS sim
      FROM doc_chunks WHERE university=$1 ORDER BY embedding <=> $2::vector LIMIT 8`,
     [u.university, vec],
   );
+  // Lists (faculty, fees, dates) span several chunks of one page: give the model the whole of the top 2 pages,
+  // so it can count, total and compare, then the other matches. Capped so the prompt stays small.
+  const pages = [...new Set(top.map((c) => c.url))].slice(0, 2);
+  const whole = await q<Chunk & { chunk_no: number }>(
+    `SELECT doc, url, page, chunk_no, content, 0 AS sim FROM doc_chunks
+     WHERE university=$1 AND url = ANY($2) ORDER BY array_position($2, url), page, chunk_no LIMIT 40`,
+    [u.university, pages],
+  );
+  const key = (c: { url: string; page: number; chunk_no: number }) => `${c.url}#${c.page}#${c.chunk_no}`;
+  const have = new Set(whole.map(key));
+  const chunks: Chunk[] = [...whole, ...top.filter((c) => !have.has(key(c)))];
   const passages = chunks.map((c, i) => `[${i + 1}] ${c.doc} | p. ${c.page}\n${c.content}`).join("\n\n");
 
   const answer = await generate(SYSTEM(uni, passages), history, question);
