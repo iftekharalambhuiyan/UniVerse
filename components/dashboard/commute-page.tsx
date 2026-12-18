@@ -6,7 +6,7 @@ import { universities } from "@/components/landing/universities";
 import { UniMark } from "@/components/landing/uni-mark";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, Car, Clock, GraduationCap, MapPin, Wallet, type LucideIcon, Plus, Users } from "lucide-react";
+import { ArrowRight, Car, Clock, MapPin, Wallet, type LucideIcon, Plus, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Button } from "@astryxdesign/core/Button";
@@ -80,18 +80,18 @@ function money(cost: string) {
 function Place({ label, place }: { label: string; place: string }) {
   const u = uniAt(place);
   return (
-    <span className="flex min-w-0 flex-col gap-1">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-        {label}
-      </span>
-      <span className="flex min-w-0 items-center gap-2">
-        {u ? (
-          <UniMark short={u.short} className="size-7 shrink-0 rounded-lg" />
-        ) : (
-          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-            <MapPin className="size-4" />
-          </span>
-        )}
+    <span className="flex min-w-0 items-center gap-2.5">
+      {u ? (
+        <UniMark short={u.short} className="size-7 shrink-0 rounded-lg" />
+      ) : (
+        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+          <MapPin className="size-4" />
+        </span>
+      )}
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[11px] font-semibold uppercase leading-4 tracking-wider text-blue-600 dark:text-blue-400">
+          {label}
+        </span>
         <span title={u?.name ?? place} className="line-clamp-2 min-w-0 text-[16px] font-semibold leading-snug text-primary">
           {place}
         </span>
@@ -103,11 +103,11 @@ function Place({ label, place }: { label: string; place: string }) {
 /** From and To side by side in a soft panel, an arrow between them */
 function Route({ from, to }: { from: string; to: string }) {
   return (
-    // side by side when the card is wide enough, stacked (arrow pointing down) when it is narrow
-    <span className="grid grid-cols-1 gap-2 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @sm:items-start @sm:gap-3">
+    // side by side with an arrow when the card is wide enough; stacked with a dashed line joining the two icons when narrow
+    <span className="relative grid grid-cols-1 gap-3 before:absolute before:bottom-[34px] before:left-[13px] before:top-[34px] before:border-l-2 before:border-dashed before:border-blue-500/35 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @sm:items-center @sm:gap-3 @sm:before:hidden">
       <Place label="From" place={from} />
-      <span aria-hidden className="grid size-7 place-items-center rounded-full bg-blue-500/12 text-blue-600 dark:text-blue-400 @sm:mt-5">
-        <ArrowRight className="size-3.5 rotate-90 @sm:rotate-0" />
+      <span aria-hidden className="hidden size-7 place-items-center rounded-full bg-blue-500/12 text-blue-600 @sm:grid dark:text-blue-400">
+        <ArrowRight className="size-3.5" />
       </span>
       <Place label="To" place={to} />
     </span>
@@ -142,7 +142,9 @@ function Tag({ label, tone }: { label: string; tone: keyof typeof TONES }) {
 
 /** The shared card for groups and rides: when + badges, route, facts, note, then person and actions */
 function RideCard(props: {
-  when: string;
+  /** departure time; days for a regular group */
+  departs: string;
+  days?: string;
   badges: ReactNode;
   from: string;
   to: string;
@@ -154,9 +156,15 @@ function RideCard(props: {
   return (
     <Card padding={5} width="100%" height="100%">
       <div className="@container flex h-full flex-col gap-4">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/12 px-2.5 py-1 text-[12px] font-semibold text-accent">
-          <Clock className="size-3.5" aria-hidden />
-          {props.when}
+        <span className="flex flex-col gap-0.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+            <Clock className="size-3" aria-hidden />
+            Departs
+          </span>
+          <span className="text-[20px] font-semibold leading-tight text-primary">
+            {props.departs}
+            {props.days && <span className="text-[14px] font-medium text-secondary"> · {props.days}</span>}
+          </span>
         </span>
         <Route from={props.from} to={props.to} />
         <div className="flex flex-wrap gap-2">
@@ -419,13 +427,11 @@ export function CommutePage() {
       </span>
     </button>
   );
-  const groupFacts = (g: (typeof allGroups)[number], showUni: boolean) => (
+  const groupFacts = (g: (typeof allGroups)[number]) => (
     <>
-      <Fact icon={CalendarDays}>{g.days}</Fact>
       <Fact icon={Car}>{g.mode}</Fact>
       <Fact icon={Users}>{g.seatsLeft} of {g.seats} seats left</Fact>
       <Fact icon={Wallet}>{money(g.cost)}</Fact>
-      {showUni && <Fact icon={GraduationCap}>{g.university}</Fact>}
     </>
   );
   const rideFacts = (r: (typeof allRides)[number]) => (
@@ -497,7 +503,8 @@ export function CommutePage() {
                 {groupPages.page.map((g) => (
                   <RideCard
                     key={g.id}
-                    when={g.time}
+                    departs={g.time}
+                    days={g.days}
                     badges={
                       <>
                         {myIds.has(g.id) && <Tag label="Your post" tone="blue" />}
@@ -506,7 +513,7 @@ export function CommutePage() {
                     }
                     from={g.from}
                     to={g.to}
-                    facts={groupFacts(g, false)}
+                    facts={groupFacts(g)}
                     note={g.note}
                     person={personButton(creatorOf(g), g._owner, `${g.university} · ${g.members.length} ${g.members.length === 1 ? "member" : "members"}`)}
                     actions={groupActions(g)}
@@ -529,7 +536,7 @@ export function CommutePage() {
               {ridePages.page.map((r) => (
                 <RideCard
                   key={r.id}
-                  when={r.when}
+                  departs={r.when}
                   badges={
                     <>
                       {myIds.has(r.id) && <Tag label="Your post" tone="blue" />}
@@ -563,7 +570,8 @@ export function CommutePage() {
                 return (
                   <RideCard
                     key={g.id}
-                    when={g.time}
+                    departs={g.time}
+                    days={g.days}
                     badges={
                       <>
                         <Tag
@@ -575,8 +583,8 @@ export function CommutePage() {
                     }
                     from={g.from}
                     to={g.to}
-                    facts={groupFacts(g, true)}
-                    person={personButton(creatorOf(g), g._owner, `Created this group · ${g.members.length} ${g.members.length === 1 ? "member" : "members"}`)}
+                    facts={groupFacts(g)}
+                    person={personButton(creatorOf(g), g._owner, `${g.university} · ${g.members.length} ${g.members.length === 1 ? "member" : "members"}`)}
                     actions={groupActions(g)}
                   />
                 );
@@ -599,7 +607,7 @@ export function CommutePage() {
                 return (
                   <RideCard
                     key={r.id}
-                    when={r.when}
+                    departs={r.when}
                     badges={
                       <>
                         <Tag label={isOwner ? "Posted" : "Requested"} tone={isOwner ? "blue" : "green"} />
