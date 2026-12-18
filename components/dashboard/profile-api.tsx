@@ -30,7 +30,10 @@ import { INTEREST_OPTIONS, LANGUAGE_OPTIONS, LOOKING_FOR, SKILL_OPTIONS } from "
 import { interestIcon, skillIcon, type TagIcon } from "@/components/dashboard/profile-icons";
 
 const DEMO_EXTRA_KEY = "universe:demo-profile-extra";
-type DemoExtra = Extra & { demoAvatar?: string; demoIdCard?: string };
+type FileKind = "avatar" | "idcard" | "idcardback" | "cv";
+const UPLOADED: Record<FileKind, string> = { avatar: "Photo updated.", idcard: "ID card front uploaded.", idcardback: "ID card back uploaded.", cv: "CV uploaded." };
+const REMOVED: Record<FileKind, string> = { avatar: "Photo removed.", idcard: "ID card front removed.", idcardback: "ID card back removed.", cv: "CV removed." };
+type DemoExtra = Extra & { demoAvatar?: string; demoIdCard?: string; demoIdCardBack?: string };
 const readDemoExtra = (): DemoExtra => {
   if (typeof window === "undefined") return {};
   try {
@@ -165,11 +168,13 @@ export function ApiProfileForm() {
   const [crop, setCrop] = useState<File | null>(null);
   const [pickedDemoAvatar, setPickedDemoAvatar] = useState<string | undefined>(undefined);
   const [pickedDemoIdCard, setPickedDemoIdCard] = useState<string | undefined>(undefined);
+  const [pickedDemoIdCardBack, setPickedDemoIdCardBack] = useState<string | undefined>(undefined);
   const [demoCvUrl, setDemoCvUrl] = useState<string | null>(null);
   const [showCvPreview, setShowCvPreview] = useState(true);
   const [nameParts, setNameParts] = useState<[string, string] | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const idCardInput = useRef<HTMLInputElement>(null);
+  const idCardBackInput = useRef<HTMLInputElement>(null);
   const cvInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -235,6 +240,9 @@ export function ApiProfileForm() {
   const demoIdCard =
     pickedDemoIdCard ??
     (demoExtraRaw ? (JSON.parse(demoExtraRaw) as DemoExtra).demoIdCard : undefined);
+  const demoIdCardBack =
+    pickedDemoIdCardBack ??
+    (demoExtraRaw ? (JSON.parse(demoExtraRaw) as DemoExtra).demoIdCardBack : undefined);
   if (!me || !f) return <Text type="supporting" color="secondary">{error || "Loading your profile…"}</Text>;
 
   const [firstName, lastName] = nameParts ?? splitName(f.name);
@@ -252,8 +260,8 @@ export function ApiProfileForm() {
 
   // Server-side profile fields changed by an upload or the CV switch: keep the form's edits, take the server's file info
   const takeServer = (profile: Extra) => {
-    setMe((m) => m && { ...m, profile: { ...m.profile, avatarV: profile.avatarV, idCardV: profile.idCardV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
-    setF((x) => x && { ...x, profile: { ...x.profile, avatarV: profile.avatarV, idCardV: profile.idCardV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
+    setMe((m) => m && { ...m, profile: { ...m.profile, avatarV: profile.avatarV, idCardV: profile.idCardV, idCardBackV: profile.idCardBackV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
+    setF((x) => x && { ...x, profile: { ...x.profile, avatarV: profile.avatarV, idCardV: profile.idCardV, idCardBackV: profile.idCardBackV, cvName: profile.cvName, cvSize: profile.cvSize, cvV: profile.cvV, cvPublic: profile.cvPublic } });
   };
 
   const pickPhoto = (file: File | undefined) => {
@@ -262,14 +270,14 @@ export function ApiProfileForm() {
     if (file.size > 25 * 1048576) return showToast({ body: "That photo is too big to open (max 25 MB)." });
     setCrop(file); // the cropper shrinks it to a small square before upload
   };
-  const upload = async (kind: "avatar" | "idcard" | "cv", file: File | undefined) => {
+  const upload = async (kind: FileKind, file: File | undefined) => {
     if (!file) return;
-    if ((kind === "avatar" || kind === "idcard") && !PHOTO_TYPES.includes(file.type)) return showToast({ body: "Use a PNG, JPEG or WebP photo." });
+    if ((kind === "avatar" || kind === "idcard" || kind === "idcardback") && !PHOTO_TYPES.includes(file.type)) return showToast({ body: "Use a PNG, JPEG or WebP photo." });
     if (kind === "cv" && file.type !== "application/pdf") return showToast({ body: "Upload your CV as a PDF." });
     const maxMb = kind === "avatar" ? 2 : 5;
     if (file.size > maxMb * 1048576) return showToast({ body: `That file is too big (max ${maxMb} MB).` });
     if (isDemo) {
-      if (kind === "avatar" || kind === "idcard") {
+      if (kind === "avatar" || kind === "idcard" || kind === "idcardback") {
         const reader = new FileReader();
         reader.onload = () => {
           const url = typeof reader.result === "string" ? reader.result : undefined;
@@ -277,10 +285,14 @@ export function ApiProfileForm() {
             setDemoAvatar(url);
             writeDemoExtra({ ...readDemoExtra(), demoAvatar: url });
             showToast({ body: "Photo updated." });
-          } else {
+          } else if (kind === "idcard") {
             setPickedDemoIdCard(url);
             writeDemoExtra({ ...readDemoExtra(), demoIdCard: url });
-            showToast({ body: "ID card uploaded." });
+            showToast({ body: "ID card front uploaded." });
+          } else {
+            setPickedDemoIdCardBack(url);
+            writeDemoExtra({ ...readDemoExtra(), demoIdCardBack: url });
+            showToast({ body: "ID card back uploaded." });
           }
         };
         reader.readAsDataURL(file);
@@ -307,12 +319,12 @@ export function ApiProfileForm() {
       if (!res.ok) throw new Error(data?.detail ?? "Upload failed. Try again.");
       takeServer(data);
       if (kind === "cv") setShowCvPreview(true);
-      showToast({ body: kind === "avatar" ? "Photo updated." : kind === "idcard" ? "ID card uploaded." : "CV uploaded." });
+      showToast({ body: UPLOADED[kind] });
     } catch (e) {
       showToast({ body: (e as Error).message });
     }
   };
-  const remove = async (kind: "avatar" | "idcard" | "cv") => {
+  const remove = async (kind: FileKind) => {
     if (isDemo) {
       const cur = readDemoExtra();
       if (kind === "avatar") {
@@ -322,6 +334,10 @@ export function ApiProfileForm() {
       } else if (kind === "idcard") {
         setPickedDemoIdCard(undefined);
         delete cur.demoIdCard;
+        writeDemoExtra(cur);
+      } else if (kind === "idcardback") {
+        setPickedDemoIdCardBack(undefined);
+        delete cur.demoIdCardBack;
         writeDemoExtra(cur);
       } else {
         if (demoCvUrl) {
@@ -335,12 +351,12 @@ export function ApiProfileForm() {
         setMe((m) => m && { ...m, profile: { ...m.profile, cvName: undefined, cvSize: undefined, cvPublic: false } });
         setF((x) => x && { ...x, profile: { ...x.profile, cvName: undefined, cvSize: undefined, cvPublic: false } });
       }
-      showToast({ body: kind === "avatar" ? "Photo removed." : kind === "idcard" ? "ID card removed." : "CV removed." });
+      showToast({ body: REMOVED[kind] });
       return;
     }
     try {
       takeServer(await api<Extra>(`/me/${kind}`, { method: "DELETE" }));
-      showToast({ body: kind === "avatar" ? "Photo removed." : kind === "idcard" ? "ID card removed." : "CV removed." });
+      showToast({ body: REMOVED[kind] });
     } catch (e) {
       showToast({ body: (e as Error).message });
     }
@@ -394,6 +410,11 @@ export function ApiProfileForm() {
     ? demoIdCard
     : p.idCardV
       ? `${API}/files/${encodeURIComponent(me.username)}/idcard?v=${p.idCardV}`
+      : undefined;
+  const idCardBackPhoto = isDemo
+    ? demoIdCardBack
+    : p.idCardBackV
+      ? `${API}/files/${encodeURIComponent(me.username)}/idcardback?v=${p.idCardBackV}`
       : undefined;
 
   const photo = isDemo
@@ -777,39 +798,72 @@ export function ApiProfileForm() {
             <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
           </HStack>
 
-          {/* Student ID: a card-shaped thumbnail, kept private */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => idCardInput.current?.click()}
-              aria-label={idCardPhoto ? "Replace university ID card" : "Upload university ID card"}
-              className="group grid aspect-[85.6/54] w-36 shrink-0 place-items-center overflow-hidden rounded-lg border border-dashed border-border bg-body/40 transition-colors hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              {idCardPhoto ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={idCardPhoto} alt="University ID card" className="size-full object-cover" />
-              ) : (
-                <Upload className="size-4 text-secondary transition-colors group-hover:text-accent" aria-hidden />
-              )}
-            </button>
+          {/* Student ID: card-shaped thumbnails for the front and back, kept private */}
+          <div className="flex flex-col gap-2">
             <VStack gap={0.5}>
               <Text type="label">Student ID card</Text>
-              <Text type="supporting" color="secondary">Private. Only used to verify you.</Text>
-              <HStack gap={1}>
-                <Button label={idCardPhoto ? "Replace" : "Upload"} size="sm" variant="ghost" onClick={() => idCardInput.current?.click()} />
-                {idCardPhoto && <Button label="Remove" size="sm" variant="ghost" onClick={() => remove("idcard")} />}
-              </HStack>
+              <Text type="supporting" color="secondary">Private. Only used to verify you. Click a side to upload or replace it.</Text>
             </VStack>
-            <input
-              ref={idCardInput}
-              type="file"
-              accept={PHOTO_TYPES.join(",")}
-              hidden
-              onChange={(e) => {
-                upload("idcard", e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => idCardInput.current?.click()}
+                  aria-label={idCardPhoto ? "Replace front of university ID card" : "Upload front of university ID card"}
+                  className="group grid aspect-[85.6/54] w-32 shrink-0 place-items-center overflow-hidden rounded-lg border border-dashed border-border bg-body/40 transition-colors hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {idCardPhoto ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={idCardPhoto} alt="University ID card, front" className="size-full object-cover" />
+                  ) : (
+                    <Upload className="size-4 text-secondary transition-colors group-hover:text-accent" aria-hidden />
+                  )}
+                </button>
+                <HStack gap={1} vAlign="center" className="h-8">
+                  <Text type="supporting" color="secondary">Front</Text>
+                  {idCardPhoto && <Button label="Remove" size="sm" variant="ghost" onClick={() => remove("idcard")} />}
+                </HStack>
+                <input
+                  ref={idCardInput}
+                  type="file"
+                  accept={PHOTO_TYPES.join(",")}
+                  hidden
+                  onChange={(e) => {
+                    upload("idcard", e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => idCardBackInput.current?.click()}
+                  aria-label={idCardBackPhoto ? "Replace back of university ID card" : "Upload back of university ID card"}
+                  className="group grid aspect-[85.6/54] w-32 shrink-0 place-items-center overflow-hidden rounded-lg border border-dashed border-border bg-body/40 transition-colors hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {idCardBackPhoto ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={idCardBackPhoto} alt="University ID card, back" className="size-full object-cover" />
+                  ) : (
+                    <Upload className="size-4 text-secondary transition-colors group-hover:text-accent" aria-hidden />
+                  )}
+                </button>
+                <HStack gap={1} vAlign="center" className="h-8">
+                  <Text type="supporting" color="secondary">Back</Text>
+                  {idCardBackPhoto && <Button label="Remove" size="sm" variant="ghost" onClick={() => remove("idcardback")} />}
+                </HStack>
+                <input
+                  ref={idCardBackInput}
+                  type="file"
+                  accept={PHOTO_TYPES.join(",")}
+                  hidden
+                  onChange={(e) => {
+                    upload("idcardback", e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </Group>

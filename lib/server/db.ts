@@ -115,7 +115,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS profile jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at timestamptz;
 CREATE TABLE IF NOT EXISTS files (
   owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind text NOT NULL CHECK (kind IN ('avatar','cv')),
+  kind text NOT NULL CHECK (kind IN ('avatar','cv','idcard','idcardback')),
   mime text NOT NULL,
   data bytea NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -239,6 +239,9 @@ CREATE TABLE IF NOT EXISTS spaces (
   created_by uuid REFERENCES users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- both sides of the student ID card are uploads too
+ALTER TABLE files DROP CONSTRAINT IF EXISTS files_kind_check;
+ALTER TABLE files ADD CONSTRAINT files_kind_check CHECK (kind IN ('avatar','cv','idcard','idcardback'));
 ALTER TABLE spaces DROP CONSTRAINT IF EXISTS spaces_kind_check;
 ALTER TABLE spaces ADD CONSTRAINT spaces_kind_check CHECK (kind IN ('club','group','community','official'));
 ALTER TABLE spaces ADD COLUMN IF NOT EXISTS official boolean NOT NULL DEFAULT false;

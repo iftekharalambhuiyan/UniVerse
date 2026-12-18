@@ -7,6 +7,7 @@ import { fail, limit, me } from "./http";
 export const KINDS = {
   avatar: { max: 2 * 1024 * 1024, label: "photo", types: ["image/png", "image/jpeg", "image/webp"] },
   idcard: { max: 5 * 1024 * 1024, label: "ID card", types: ["image/png", "image/jpeg", "image/webp"] },
+  idcardback: { max: 5 * 1024 * 1024, label: "ID card back", types: ["image/png", "image/jpeg", "image/webp"] },
   cv: { max: 5 * 1024 * 1024, label: "CV", types: ["application/pdf"] },
 } as const;
 export type FileKind = keyof typeof KINDS;
@@ -49,6 +50,8 @@ export async function saveUpload(req: NextRequest, kind: FileKind) {
       ? { avatarV: Date.now() }
       : kind === "idcard"
         ? { idCardV: Date.now() }
+        : kind === "idcardback"
+          ? { idCardBackV: Date.now() }
         : { cvName: baseName(f.name), cvSize: data.length, cvV: Date.now() };
   const [row] = await q<{ profile: unknown }>("UPDATE users SET profile = profile || $2::jsonb WHERE id=$1 RETURNING profile", [u.id, JSON.stringify(patch)]);
   return row.profile;
@@ -62,6 +65,8 @@ export async function removeUpload(req: NextRequest, kind: FileKind) {
       ? ["avatarV"]
       : kind === "idcard"
         ? ["idCardV"]
+        : kind === "idcardback"
+          ? ["idCardBackV"]
         : ["cvName", "cvSize", "cvV"];
   const [row] = await q<{ profile: unknown }>(`UPDATE users SET profile = profile - $2::text[] WHERE id=$1 RETURNING profile`, [u.id, keys]);
   return row.profile;

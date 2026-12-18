@@ -20,7 +20,7 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
   if (
     !f ||
     (kind === "cv" && f.owner_id !== viewer.id && !f.shared) ||
-    (kind === "idcard" && f.owner_id !== viewer.id && !isAdminUsername(viewer.username))
+    ((kind === "idcard" || kind === "idcardback") && f.owner_id !== viewer.id && !isAdminUsername(viewer.username))
   )
     fail(404, "Not found.");
   const inline = req.nextUrl.searchParams.get("inline") === "1";
