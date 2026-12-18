@@ -108,7 +108,7 @@ type HomeData = {
 /** What an empty Home card shows: as tall as three filled rows, so the grid keeps its shape */
 function EmptyCard({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
   return (
-    <li className="flex min-h-[188px] list-none flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/30 bg-accent/5 px-6 py-6 text-center">
+    <li className="flex min-h-[188px] list-none flex-col items-center justify-center gap-2 px-6 py-6 text-center">
       <span className="grid size-11 place-items-center rounded-full bg-accent/12 text-accent">
         <Icon className="size-5" aria-hidden />
       </span>
