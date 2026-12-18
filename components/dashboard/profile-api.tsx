@@ -50,9 +50,9 @@ const writeDemoExtra = (next: DemoExtra) => {
 const PHOTO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const API = process.env.NEXT_PUBLIC_API_URL;
 
-function Group({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+function Group({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <SettingsCard title={title} description={description}>
+    <SettingsCard title={title} description={description} action={action}>
       {children}
     </SettingsCard>
   );
@@ -377,7 +377,7 @@ export function ApiProfileForm() {
         showToast({ body: "Profile saved." });
         return;
       }
-      const saved = await api<Me>("/me", { method: "PATCH", body: { name: f.name, department: f.department, year: f.year, profile: body } });
+      const saved = await api<Me>("/me", { method: "PATCH", body: { name: f.name, username: f.username, department: f.department, year: f.year, profile: body } });
       setMe(saved);
       setF(saved);
       setNameParts(null);
@@ -747,8 +747,24 @@ export function ApiProfileForm() {
         </VStack>
       </Card>
 
-      <Group title="Profile" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <Group
+        title="Profile"
+        description="Shown next to your name on your dashboard, in chats and in Find Peers."
+        action={
+          <Button
+            label="Preview"
+            size="sm"
+            variant="ghost"
+            icon={<Eye className="size-4" />}
+            tooltip="See your profile the way peers and recruiters do"
+            onClick={() => {
+              setPreviewMode("peer");
+              setPreviewOpen(true);
+            }}
+          />
+        }
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
           <HStack gap={4} vAlign="center">
             <Avatar name={f.name} src={photo} size={96} />
             <VStack gap={2}>
@@ -761,83 +777,39 @@ export function ApiProfileForm() {
             <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(",")} hidden onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
           </HStack>
 
+          {/* Student ID: a card-shaped thumbnail, kept private */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-3 rounded-2xl border border-border/80 bg-muted/35 p-2.5">
-              <button
-                type="button"
-                onClick={() => idCardInput.current?.click()}
-                aria-label={idCardPhoto ? "Replace university ID card" : "Upload university ID card"}
-                title={idCardPhoto ? "Click to replace ID card" : "Click to upload university ID card"}
-                className="group relative grid aspect-[85.6/54] w-32 shrink-0 place-items-center overflow-hidden rounded-lg border-2 border-dashed border-blue-500/40 bg-surface/80 text-center transition-colors hover:border-blue-500 hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                {idCardPhoto ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={idCardPhoto}
-                    alt="University ID card"
-                    className="size-full object-cover"
-                  />
-                ) : (
-                  <span className="flex flex-col items-center gap-1 px-1 text-[11px] font-medium text-secondary group-hover:text-primary">
-                    <Upload className="size-4 text-blue-500" aria-hidden />
-                    <span>ID Card</span>
-                  </span>
-                )}
-              </button>
-              <div className="flex flex-col gap-1">
-                <span className="text-[12px] font-semibold text-primary">Student ID Card</span>
-                <span className="text-[11px] text-secondary">Private verification photo</span>
-                <div className="flex items-center gap-1.5 pt-0.5">
-                  <Button
-                    label={idCardPhoto ? "Replace" : "Upload"}
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => idCardInput.current?.click()}
-                  />
-                  {idCardPhoto && (
-                    <Button
-                      label="Remove"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => remove("idcard")}
-                    />
-                  )}
-                </div>
-              </div>
-              <input
-                ref={idCardInput}
-                type="file"
-                accept={PHOTO_TYPES.join(",")}
-                hidden
-                onChange={(e) => {
-                  upload("idcard", e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-            </div>
-
             <button
               type="button"
-              onClick={() => {
-                setPreviewMode("peer");
-                setPreviewOpen(true);
-              }}
-              aria-label="Preview how peers and recruiters see your profile"
-              title="Preview as Peer / Recruiter"
-              className="glass-pill group inline-flex items-center gap-3 rounded-2xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-left transition-all hover:border-blue-500/50 hover:bg-blue-500/18 focus-visible:outline-2 focus-visible:outline-accent"
+              onClick={() => idCardInput.current?.click()}
+              aria-label={idCardPhoto ? "Replace university ID card" : "Upload university ID card"}
+              className="group grid aspect-[85.6/54] w-36 shrink-0 place-items-center overflow-hidden rounded-lg border border-dashed border-border bg-body/40 transition-colors hover:border-accent hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent"
             >
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-600 text-white shadow-sm transition-transform group-hover:scale-105">
-                <Eye className="size-5" aria-hidden />
-              </span>
-              <span className="hidden sm:block">
-                <span className="block text-[14px] font-semibold leading-tight text-primary">
-                  Preview profile
-                </span>
-                <span className="block text-[12px] leading-tight text-secondary">
-                  Peer &amp; Recruiter POV
-                </span>
-              </span>
+              {idCardPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={idCardPhoto} alt="University ID card" className="size-full object-cover" />
+              ) : (
+                <Upload className="size-4 text-secondary transition-colors group-hover:text-accent" aria-hidden />
+              )}
             </button>
+            <VStack gap={0.5}>
+              <Text type="label">Student ID card</Text>
+              <Text type="supporting" color="secondary">Private. Only used to verify you.</Text>
+              <HStack gap={1}>
+                <Button label={idCardPhoto ? "Replace" : "Upload"} size="sm" variant="ghost" onClick={() => idCardInput.current?.click()} />
+                {idCardPhoto && <Button label="Remove" size="sm" variant="ghost" onClick={() => remove("idcard")} />}
+              </HStack>
+            </VStack>
+            <input
+              ref={idCardInput}
+              type="file"
+              accept={PHOTO_TYPES.join(",")}
+              hidden
+              onChange={(e) => {
+                upload("idcard", e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
           </div>
         </div>
       </Group>
@@ -846,7 +818,13 @@ export function ApiProfileForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput label="First name" value={firstName} onChange={(v) => setNamePart(0, v)} autoComplete="given-name" />
           <TextInput label="Last name" value={lastName} onChange={(v) => setNamePart(1, v)} autoComplete="family-name" />
-          <TextInput label="Username" value={f.username} onChange={() => {}} isReadOnly description="Your username can't be changed." />
+          <TextInput
+            label="Username"
+            value={f.username}
+            onChange={(v) => setF({ ...f, username: v.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 20) })}
+            autoComplete="username"
+            description="3 to 20 lowercase letters, numbers, dots or underscores. It must not be taken."
+          />
           <Selector label="Department" options={departments} hasSearch searchPlaceholder="Search departments" value={f.department || undefined} onChange={(v) => setF({ ...f, department: v ?? "" })} />
           <Selector label="Year of study" options={YEARS} value={f.year || undefined} onChange={(v) => setF({ ...f, year: v ?? "" })} />
           <TextInput label="Hometown" value={p.hometown ?? ""} onChange={(v) => setP({ hometown: v.slice(0, 60) })} isOptional />

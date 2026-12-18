@@ -2,7 +2,7 @@
 
 // Building blocks for the Settings page: a titled card, and a list of rows inside it.
 import type { ReactNode } from "react";
-import { VStack } from "@astryxdesign/core/Layout";
+import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading, Text } from "@astryxdesign/core/Text";
 
@@ -11,10 +11,13 @@ export function SettingsCard({
   description,
   children,
   tone,
+  action,
 }: {
   title: string;
   description?: string;
   children: ReactNode;
+  /** Sits in the card's top-right corner */
+  action?: ReactNode;
   /** "danger" outlines the card in red for destructive actions */
   tone?: "danger";
 }) {
@@ -22,16 +25,19 @@ export function SettingsCard({
     <section aria-label={title} className={tone === "danger" ? "rounded-[var(--radius-card,1rem)] ring-1 ring-red-500/40" : undefined}>
       <Card padding={6} width="100%">
         <VStack gap={5}>
-          <VStack gap={1}>
-            <Heading level={3} accessibilityLevel={2}>
-              {title}
-            </Heading>
-            {description && (
-              <Text type="supporting" color="secondary">
-                {description}
-              </Text>
-            )}
-          </VStack>
+          <HStack hAlign="between" vAlign="start" gap={3}>
+            <VStack gap={1}>
+              <Heading level={3} accessibilityLevel={2}>
+                {title}
+              </Heading>
+              {description && (
+                <Text type="supporting" color="secondary">
+                  {description}
+                </Text>
+              )}
+            </VStack>
+            {action}
+          </HStack>
           {children}
         </VStack>
       </Card>
