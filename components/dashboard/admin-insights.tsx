@@ -65,7 +65,7 @@ const lastDays = (n: number) =>
     d.setDate(d.getDate() - (n - 1 - i));
     return d.toLocaleDateString("en-CA");
   });
-const toData = (rows: { day: string; n: number }[]): Datum[] => rows.map((r) => ({ name: r.day, value: r.n }));
+const toData = (rows?: { day: string; n: number }[]): Datum[] => (rows ?? []).map((r) => ({ name: r.day, value: r.n }));
 
 /** Price buckets: labels in order, and the label for one amount */
 function bands(edges: number[]) {
@@ -172,16 +172,18 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
   const [hour, setHour] = useState<number | undefined>();
   const [range, setRange] = useState<[number, number] | null>(null);
   if (!a) return null;
+  const heat = Array.isArray(a.heat) ? a.heat : [];
+  const daily = Array.isArray(a.daily) ? a.daily : [];
   const regs = toData(a.registrations);
-  const [from, to] = range ?? [0, regs.length - 1];
+  const [from, to] = range ?? [0, Math.max(0, regs.length - 1)];
   const inRange = regs.slice(from, to + 1).reduce((n, d) => n + d.value, 0);
   const byHour: Datum[] = Array.from({ length: 24 }, (_, h) => ({
     name: hourName(h),
-    value: a.heat.filter((c) => c.h === h && (day === undefined || c.d === day)).reduce((n, c) => n + c.n, 0),
+    value: heat.filter((c) => c.h === h && (day === undefined || c.d === day)).reduce((n, c) => n + c.n, 0),
   }));
   const byDay: Datum[] = WEEK.map((w, d) => ({
     name: w,
-    value: a.heat.filter((c) => c.d === d && (hour === undefined || c.h === hour)).reduce((n, c) => n + c.n, 0),
+    value: heat.filter((c) => c.d === d && (hour === undefined || c.h === hour)).reduce((n, c) => n + c.n, 0),
   }));
   const peak = byHour.reduce((m, d) => (d.value > m.value ? d : m), byHour[0]);
   const sess = a.sessions;
@@ -194,7 +196,7 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
       >
         <AreaTrend data={regs} unit="new accounts" brush onRange={(f, t) => setRange([f, t])} />
       </ChartCard>
-      <ChartCard title="Average usage time" sub="Estimated from activity in the last 30 days" data={toData(a.daily)}>
+      <ChartCard title="Average usage time" sub="Estimated from activity in the last 30 days" data={toData(daily)}>
         <div className="flex h-full flex-col gap-3">
           <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
             <span className="flex flex-col">
@@ -210,7 +212,7 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
             </span>
           </div>
           <div className="min-h-0 flex-1">
-            <AreaTrend data={toData(a.daily)} unit="active students" />
+            <AreaTrend data={toData(daily)} unit="active students" />
           </div>
           <span className="text-[11px] leading-snug">Daily active students. Actions less than 30 minutes apart count as one session.</span>
         </div>
@@ -221,7 +223,7 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
         className="md:col-span-2"
         height={230}
       >
-        <Heatmap cells={a.heat} day={day} hour={hour} onDay={setDay} onHour={setHour} />
+        <Heatmap cells={heat} day={day} hour={hour} onDay={setDay} onHour={setHour} />
       </ChartCard>
       <ChartCard title="Actions by hour" sub={day !== undefined ? `${WEEK[day]} only · click to filter the weekdays` : "Click an hour to filter the weekdays"} data={byHour}>
         <Columns data={byHour} active={hour !== undefined ? hourName(hour) : undefined} onPick={(n) => {

@@ -525,7 +525,8 @@ export function Heatmap({
   const { isDark } = useColorMode();
   const c = isDark ? DARK[0] : LIGHT[0];
   const [hover, setHover] = useState<{ d: number; h: number } | null>(null);
-  const grid = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => cells.find((x) => x.d === d && x.h === h)?.n ?? 0));
+  const safeCells = Array.isArray(cells) ? cells : [];
+  const grid = Array.from({ length: 7 }, (_, d) => Array.from({ length: 24 }, (_, h) => safeCells.find((x) => x.d === d && x.h === h)?.n ?? 0));
   const max = Math.max(1, ...grid.flat());
   const on = (d: number, h: number) => (day === undefined || day === d) && (hour === undefined || hour === h);
   const readout = hover;
