@@ -29,7 +29,7 @@ export const GET = route(async (req: NextRequest) => {
        COALESCE((SELECT json_agg(x.data || jsonb_build_object('_createdAt', x.created_at) ORDER BY x.created_at DESC)
                  FROM (SELECT i.data, i.created_at FROM items i
                        WHERE i.kind='marketplace' AND i.owner_id<>$1
-                       ORDER BY i.created_at DESC LIMIT 2) x), '[]'::json) AS marketplace`,
+                       ORDER BY i.created_at DESC LIMIT 3) x), '[]'::json) AS marketplace`,
     [id],
   );
   return row;
