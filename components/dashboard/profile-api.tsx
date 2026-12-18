@@ -799,8 +799,11 @@ export function ApiProfileForm() {
           </HStack>
 
           {/* Student ID: liquid glass blue Front & Back slots right after the profile photo upload */}
-          <div className="flex flex-col gap-2.5">
-            <span className="text-[13.5px] font-semibold text-primary">Student ID Card</span>
+          <div className="flex flex-col items-center gap-2.5">
+            <span className="inline-flex items-center justify-center gap-1.5 text-center text-[13.5px] font-semibold text-primary">
+              <Upload className="size-4 text-blue-500" aria-hidden />
+              <span>Upload Student ID Card</span>
+            </span>
             <div className="flex flex-wrap items-start gap-3.5">
               <div className="flex flex-col gap-1.5">
                 <button
