@@ -7,7 +7,7 @@ import type { BoopFace as BoopFaceElement } from "boopface";
 import type {} from "boopface/react"; // JSX types for the <boop-face> tag
 
 const GLAZE_BLUE = 102;
-const CLICK_REACTIONS = ["love", "bounce", "smug", "surprise"] as const;
+const CLICK_REACTIONS = ["bounce", "smug", "surprise", "dizzy"] as const;
 
 // Served from /boopface (scripts/copy-boopface.mjs); the bundler must not follow this import
 const load = () => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ "/boopface/boopface.js" as string);

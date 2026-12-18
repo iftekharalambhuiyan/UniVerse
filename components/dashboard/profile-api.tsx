@@ -747,7 +747,7 @@ export function ApiProfileForm() {
         </VStack>
       </Card>
 
-      <Group title="Profile Photo" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
+      <Group title="Profile" description="Shown next to your name on your dashboard, in chats and in Find Peers.">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <HStack gap={4} vAlign="center">
             <Avatar name={f.name} src={photo} size={96} />
@@ -768,7 +768,7 @@ export function ApiProfileForm() {
                 onClick={() => idCardInput.current?.click()}
                 aria-label={idCardPhoto ? "Replace university ID card" : "Upload university ID card"}
                 title={idCardPhoto ? "Click to replace ID card" : "Click to upload university ID card"}
-                className="group relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-dashed border-blue-500/40 bg-surface/80 text-center transition-colors hover:border-blue-500 hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-accent"
+                className="group relative grid aspect-[85.6/54] w-32 shrink-0 place-items-center overflow-hidden rounded-lg border-2 border-dashed border-blue-500/40 bg-surface/80 text-center transition-colors hover:border-blue-500 hover:bg-blue-500/10 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {idCardPhoto ? (
                   // eslint-disable-next-line @next/next/no-img-element
