@@ -162,7 +162,7 @@ function Panel({
             {empty ? emptyAction : action}
           </HStack>
           {/* laptops: rows that don't fit wrap into a hidden second column, so a short screen drops a row instead of scrolling */}
-          <div className="flex min-h-0 flex-1 flex-col lg:overflow-hidden lg:[&>ul]:h-full lg:[&>ul]:flex-wrap lg:[&>ul>li]:w-full">
+          <div className={`${empty ? "" : "pt-3 "}flex min-h-0 flex-1 flex-col lg:overflow-hidden lg:[&>ul]:h-full lg:[&>ul]:flex-wrap lg:[&>ul>li]:w-full`}>
             {empty ?? children}
           </div>
         </VStack>
