@@ -5,6 +5,7 @@ import NextLink from "next/link";
 import {
   Activity,
   AlertCircle,
+  ArrowUpRight,
   BadgeCheck,
   BarChart3,
   Building2,
@@ -296,13 +297,24 @@ function BarList({ rows }: { rows: [string, number][] }) {
 
 /** Half-ring gauge for a 0-100 value */
 function Gauge({ pct, small }: { pct: number; small?: boolean }) {
+  if (small) {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="text-[20px] font-semibold leading-none text-primary">{pct}%</span>
+        <svg viewBox="0 0 36 20" className="h-4 w-7 shrink-0" role="img" aria-label={`${pct}%`}>
+          <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-border/60" />
+          <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="#10b981" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} />
+        </svg>
+      </div>
+    );
+  }
   return (
-    <div className={`relative shrink-0 overflow-hidden ${small ? "h-7 w-12" : "h-14 w-24"}`}>
+    <div className="relative h-14 w-24 shrink-0 overflow-hidden">
       <svg viewBox="0 0 36 20" className="w-full" role="img" aria-label={`${pct}%`}>
         <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-border/60" />
         <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="#10b981" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} />
       </svg>
-      <span className={`absolute inset-x-0 bottom-0 text-center font-semibold leading-none text-primary ${small ? "text-[11px]" : "text-[18px]"}`}>{pct}%</span>
+      <span className="absolute inset-x-0 bottom-0 text-center text-[18px] font-semibold leading-none text-primary">{pct}%</span>
     </div>
   );
 }
@@ -905,7 +917,7 @@ export function AdminPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-4">
         {tab === "overview" && (
           <>
-            <div className="grid shrink-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid shrink-0 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
                   ["Verified students", adminUsers.filter((u) => !u.suspended).length, `${pendingVerifications.length} ID reviews pending`, <Users key="i" className="size-4 text-blue-500" aria-hidden />],
@@ -919,24 +931,27 @@ export function AdminPage() {
                   ["Moderation queue", queueTotal, `${flaggedItems.length} flagged · ${suspended.length} suspended`, <ShieldAlert key="i" className="size-4 text-amber-500" aria-hidden />],
                 ] as const
               ).map(([label, v, sub, icon]) => (
-                <button key={label} type="button" onClick={() => setDetail(label)} className="block w-full rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
-                <Card padding={4} width="100%">
-                  <VStack gap={1}>
+                <button key={label} type="button" onClick={() => setDetail(label)} className="group block h-full w-full cursor-pointer rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
+                <Card padding={4} width="100%" className="h-full">
+                  <div className="flex h-full flex-col justify-between gap-1">
                     <HStack hAlign="between" vAlign="center">
                       <Text type="supporting" color="secondary">{label}</Text>
-                      {icon}
+                      <span className="inline-flex items-center gap-1">
+                        {icon}
+                        <ArrowUpRight className="size-3.5 text-secondary/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
+                      </span>
                     </HStack>
                     <span className="text-[26px] font-semibold leading-none tracking-tight text-primary">{v}</span>
-                    <Meta>{sub}</Meta>
-                  </VStack>
+                    <span title={sub} className="line-clamp-1 text-[13px] text-secondary">{sub}</span>
+                  </div>
                 </Card>
                 </button>
               ))}
             </div>
 
-            <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-3">
               <Panel title="Needs attention" aside={<AlertCircle className="size-4 text-amber-500" aria-hidden />}>
-                <div className="flex h-full flex-col gap-2.5">
+                <div className="flex flex-col gap-2.5">
                   {(
                     [
                       ["verifications", "ID verifications to review", pendingVerifications.length, <BadgeCheck key="i" className="size-4 shrink-0 text-blue-500" aria-hidden />],
@@ -948,20 +963,23 @@ export function AdminPage() {
                       key={id}
                       type="button"
                       onClick={() => setTab(id)}
-                      className="flex min-h-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-border px-4 text-left transition hover:bg-wash"
+                      className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 text-left transition hover:border-accent-bg/40 hover:bg-wash"
                     >
-                      <span className="flex items-center gap-2.5 text-[13px] text-secondary">
+                      <span className="flex items-center gap-2.5 text-[13px] text-secondary group-hover:text-primary">
                         {rowIcon}
                         {label}
                       </span>
-                      <span className="text-[24px] font-semibold text-primary">{n}</span>
+                      <span className="flex items-center gap-1.5 text-[22px] font-semibold leading-none text-primary">
+                        {n}
+                        <ArrowUpRight className="size-3.5 text-secondary/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
+                      </span>
                     </button>
                   ))}
                 </div>
               </Panel>
 
               <Panel title="Platform composition" aside={<PieChart className="size-4 text-blue-500" aria-hidden />}>
-                <div className="flex h-full flex-col justify-between gap-3">
+                <div className="flex flex-col gap-4">
                   <StackBar
                     title="Accounts"
                     slices={[
@@ -988,7 +1006,21 @@ export function AdminPage() {
                 </div>
               </Panel>
 
-              <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>
+              <Panel
+                title="Recent audit log"
+                aside={
+                  <HStack gap={2} vAlign="center">
+                    <button
+                      type="button"
+                      onClick={() => setTab("audit")}
+                      className="text-[12px] font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      View all
+                    </button>
+                    <ShieldCheck className="size-4 text-emerald-500" aria-hidden />
+                  </HStack>
+                }
+              >
                 <div className="flex flex-col divide-y divide-border">
                   {audit.slice(0, 5).map((a) => (
                     <div key={a.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
@@ -1003,7 +1035,7 @@ export function AdminPage() {
               </Panel>
             </div>
 
-            <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-3 sm:grid-cols-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
               {(
                 [
                   ["Universities", uniStats.length, <Building2 key="i" className="size-3.5 text-blue-500" aria-hidden />],
@@ -1019,34 +1051,42 @@ export function AdminPage() {
                     : []),
                 ] as readonly (readonly [string, number, React.ReactNode])[]
               ).map(([label, n, icon]) => {
+                const interactive = openable.has(label);
                 const tile = (
-                  <Card padding={3} width="100%">
-                    <VStack gap={0.5}>
+                  <Card padding={3} width="100%" className="h-full" variant={interactive ? undefined : "muted"}>
+                    <div className="flex h-full flex-col justify-between gap-1.5">
                       <HStack hAlign="between" vAlign="center" gap={2}>
                         <Meta>{label}</Meta>
-                        {icon}
+                        <span className="inline-flex items-center gap-1">
+                          {icon}
+                          {interactive && (
+                            <ArrowUpRight className="size-3 text-secondary/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
+                          )}
+                        </span>
                       </HStack>
                       <span className="text-[20px] font-semibold leading-none text-primary">{n}</span>
-                    </VStack>
+                    </div>
                   </Card>
                 );
-                return openable.has(label) ? (
-                  <button key={label} type="button" onClick={() => setDetail(label)} className="block w-full rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
+                return interactive ? (
+                  <button key={label} type="button" onClick={() => setDetail(label)} className="group block h-full w-full cursor-pointer rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
                     {tile}
                   </button>
                 ) : (
-                  <div key={label}>{tile}</div>
+                  <div key={label} className="h-full">{tile}</div>
                 );
               })}
-              <Card padding={3} width="100%">
-                <VStack gap={0.5}>
-                  <HStack hAlign="between" vAlign="center" gap={2}>
-                    <Meta>Approval rate</Meta>
-                    <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden />
-                  </HStack>
-                  <Gauge small pct={decided ? Math.round((approvedN / decided) * 100) : 0} />
-                </VStack>
-              </Card>
+              <div className="h-full">
+                <Card padding={3} width="100%" className="h-full" variant="muted">
+                  <div className="flex h-full flex-col justify-between gap-1.5">
+                    <HStack hAlign="between" vAlign="center" gap={2}>
+                      <Meta>Approval rate</Meta>
+                      <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden />
+                    </HStack>
+                    <Gauge small pct={decided ? Math.round((approvedN / decided) * 100) : 0} />
+                  </div>
+                </Card>
+              </div>
             </div>
           </>
         )}
