@@ -1,5 +1,6 @@
 // Keyed by lowercased short name. Campus photos in public/campus/<short>.webp, from Wikimedia Commons (free licences; most CC BY-SA, which require this credit).
 // Most are from Wikimedia Commons; a few (credited "© <university>") are from the university's own website.
+// The rest (license "©", artist = the host) were found through Google Images, from university sites and news outlets.
 // Universities with no suitable photo have none.
 export const campusPhotos: Record<
   string,
@@ -413,5 +414,200 @@ export const campusPhotos: Record<
     artist: "© Chandpur Science and Technology University",
     license: "cstu.ac.bd",
     source: "https://cstu.ac.bd/",
+  },
+  nu: {
+    artist: "nu.ac.bd",
+    license: "©",
+    source: "https://www.nu.ac.bd/assets/images/slider_7.jpg",
+  },
+  bubt: {
+    artist: "bubt.edu.bd",
+    license: "©",
+    source: "https://www.bubt.edu.bd/storage/pages/LoVIFkmvugxmECM0T1ZjNUMkXBD6zpIDkarlAzWC.jpg",
+  },
+  sylau: {
+    artist: "sau.ac.bd",
+    license: "©",
+    source: "https://www.sau.ac.bd/uploads/hall/sau-hall-1-o.jpg",
+  },
+  uap: {
+    artist: "cse.uap-bd.edu",
+    license: "©",
+    source: "https://cse.uap-bd.edu/media/gallery/gallery-image_PKkGY8t.jpg",
+  },
+  gub: {
+    artist: "green.edu.bd",
+    license: "©",
+    source: "https://green.edu.bd/public/images/slider-main/Campus-Compile-GUB.png",
+  },
+  ou: {
+    artist: "bou.org.bd",
+    license: "©",
+    source: "https://bou.org.bd/bou.jpg",
+  },
+  pstu: {
+    artist: "static.where-e.com",
+    license: "©",
+    source: "https://static.where-e.com/Bangladesh/Barisal_Division/Patuakhali_District/Patuakhali-Science-Technology-University-Pstu_bef0ea5fde9a6ab05264c837f393ec24.jpg",
+  },
+  rstu: {
+    artist: "files.dainikshiksha.com",
+    license: "©",
+    source: "https://files.dainikshiksha.com/165576/conversions/73dc8f1e-1f60-4c95-bbf8-371925993d97-medium.webp",
+  },
+  maru: {
+    artist: "thefe-bd.sgp1.cdn.digitaloceanspaces.com",
+    license: "©",
+    source: "https://thefe-bd.sgp1.cdn.digitaloceanspaces.com/uploads/1640059219.jpg",
+  },
+  smu: {
+    artist: "files.dainikshiksha.com",
+    license: "©",
+    source: "https://files.dainikshiksha.com/160835/conversions/Sylhet-Medical-University-medium.webp",
+  },
+  aau: {
+    artist: "aaub.edu.bd",
+    license: "©",
+    source: "http://www.aaub.edu.bd/public/storage/upload/content/221107033940-2040BSMRAAU%20LMH%20corp.jpg",
+  },
+  hau: {
+    artist: "hau.ac.bd",
+    license: "©",
+    source: "https://hau.ac.bd/frontend/wp-content/uploads/2022/06/agri-uni.jpg",
+  },
+  sstu: {
+    artist: "files.dainikshiksha.com",
+    license: "©",
+    source: "https://files.dainikshiksha.com/172874/conversions/SSTU-medium.webp",
+  },
+  tu: {
+    artist: "dscdn.daily-sun.com",
+    license: "©",
+    source: "https://dscdn.daily-sun.com/english/uploads/news_photos/2026/08/19/15--19-08-2026-ds-6a84979e98670.jpg",
+  },
+  lstu: {
+    artist: "diplomabd.com",
+    license: "©",
+    source: "https://diplomabd.com/wp-content/uploads/2017/02/lakshmipur-e1693048777160.jpg",
+  },
+  pu: {
+    artist: "pub.ac.bd",
+    license: "©",
+    source: "https://pub.ac.bd/wp-content/uploads/2022/10/PUB-Building.webp",
+  },
+  miu: {
+    artist: "english.manarat.ac.bd",
+    license: "©",
+    source: "https://english.manarat.ac.bd/storage/slider/1633955493.jpg",
+  },
+  btu: {
+    artist: "static.where-e.com",
+    license: "©",
+    source: "https://static.where-e.com/Bangladesh/Chittagong_Division/Chittagong_District/Bgc-Trust-University-Bangladesh-Bgctub_aa1453d93349e2dbff0bd0a633050b12.jpg",
+  },
+  siu: {
+    artist: "siu.edu.bd",
+    license: "©",
+    source: "https://www.siu.edu.bd/siu/img/siu_campus.jpg",
+  },
+  stau: {
+    artist: "admissionfair.tbsnews.net",
+    license: "©",
+    source: "https://admissionfair.tbsnews.net/wp-content/uploads/2025/02/State-University-of-Bangladesh-SUB.jpg",
+  },
+  punust: {
+    artist: "prottoy.com.bd",
+    license: "©",
+    source: "https://www.prottoy.com.bd/universities/pundra-university.jpg",
+  },
+  suct: {
+    artist: "static.where-e.com",
+    license: "©",
+    source: "https://static.where-e.com/Bangladesh/Dhaka_Division/Dhaka_District/Shanto-Mariam-University-Of-Creative-Technology_6291fe9ae2bfd10efbd6927bde6a446e.jpg",
+  },
+  metu: {
+    artist: "metrouni.edu.bd",
+    license: "©",
+    source: "https://metrouni.edu.bd/uploads/2023/05/MU-Building-1024x606.jpg",
+  },
+  uu: {
+    artist: "uttara.ac.bd",
+    license: "©",
+    source: "https://www.uttara.ac.bd/wp-content/uploads/2026/07/campus-scaled.webp",
+  },
+  pu2: {
+    artist: "admissionfair.tbsnews.net",
+    license: "©",
+    source: "https://admissionfair.tbsnews.net/wp-content/uploads/2025/02/Presidency-University-PU.jpg",
+  },
+  pu3: {
+    artist: "media.assettype.com",
+    license: "©",
+    source: "https://media.assettype.com/bdnews24-english/import/bdnews/import/bangla/imgAll/2025March/prime-asia-university-240225-01-1741029442.jpg",
+  },
+  islu: {
+    artist: "static.where-e.com",
+    license: "©",
+    source: "https://static.where-e.com/Bangladesh/Dhaka_Division/Dhaka_District/Bangladesh-Islami-University_bf0f9e93eaa30142b416c2a020439ef0.jpg",
+  },
+  sonu: {
+    artist: "su.edu.bd",
+    license: "©",
+    source: "https://su.edu.bd/assets/images/campuses/permanent/photo-02.webp",
+  },
+  fu: {
+    artist: "feniuniversity.ac.bd",
+    license: "©",
+    source: "https://feniuniversity.ac.bd/public/storage/upload/slider/240608093049-7888FU%20CAMPUS.jpg",
+  },
+  fiu: {
+    artist: "fiu.edu.bd",
+    license: "©",
+    source: "https://fiu.edu.bd/wp-content/uploads/fiu-campus-e1795240029539.jpeg",
+  },
+  baiust: {
+    artist: "risingcumilla.com",
+    license: "©",
+    source: "https://risingcumilla.com/wp-content/uploads/2024/10/Rising-Cumilla.Com-Bangladesh-Army-International-University-of-Science-and-Technology-BAIUST.webp",
+  },
+  tuca: {
+    artist: "tuca.edu.bd",
+    license: "©",
+    source: "https://tuca.edu.bd/wp-content/uploads/2024/05/Untitled-2-1024x683.webp",
+  },
+  zums: {
+    artist: "old.thefinancialexpress.com.bd",
+    license: "©",
+    source: "https://old.thefinancialexpress.com.bd/uploads/1667733187.jpg",
+  },
+  kkbau: {
+    artist: "files.dainikshiksha.com",
+    license: "©",
+    source: "https://files.dainikshiksha.com/155164/conversions/Khulna-Khan-Bahadur-Ahsanullah-University-1-medium.webp",
+  },
+  isu: {
+    artist: "admissionfair.tbsnews.net",
+    license: "©",
+    source: "https://admissionfair.tbsnews.net/wp-content/uploads/2025/02/International-Standard-University-ISU-1.jpg",
+  },
+  teeu: {
+    artist: "infosaathi.com",
+    license: "©",
+    source: "https://infosaathi.com/_astro/teesta-university-campus.D8CIvN55_1auREg.webp",
+  },
+  jazsstu: {
+    artist: "jazsstu.ac",
+    license: "©",
+    source: "https://jazsstu.ac/campus/campus6.webp",
+  },
+  grau: {
+    artist: "grameenu.ac",
+    license: "©",
+    source: "https://grameenu.ac/wp-content/uploads/2025/09/location-building-2.jpg",
+  },
+  ameu: {
+    artist: "abuac.org",
+    license: "©",
+    source: "http://abuac.org/wp-content/uploads/2023/04/America-Bangladesh-University-Campus.jpg",
   },
 };
