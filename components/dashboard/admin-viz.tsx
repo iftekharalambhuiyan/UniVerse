@@ -145,7 +145,7 @@ export function ChartCard({
   title,
   sub,
   data,
-  height = 165,
+  height = 158,
   className = "",
   children,
 }: {
@@ -323,7 +323,7 @@ export function AreaTrend({
 }
 
 /** Part of a whole for a few categories: donut with a clickable legend that carries the numbers */
-export function Donut({ data, active, onPick, unit, rank, centre }: { data: Datum[]; active?: string; onPick?: Pick; unit: string; rank?: Ranker; centre?: string }) {
+export function Donut({ data, active, onPick, unit, rank, centre, pie = false }: { data: Datum[]; active?: string; onPick?: Pick; unit: string; rank?: Ranker; centre?: string; pie?: boolean }) {
   const color = usePalette();
   const total = data.reduce((n, d) => n + d.value, 0);
   if (!total) return <Empty />;
@@ -337,11 +337,11 @@ export function Donut({ data, active, onPick, unit, rank, centre }: { data: Datu
               data={data}
               dataKey="value"
               nameKey="name"
-              innerRadius="62%"
+              innerRadius={pie ? 0 : "62%"}
               outerRadius="92%"
-              paddingAngle={2}
+              paddingAngle={pie ? 1 : 2}
               stroke="none"
-              cornerRadius={4}
+              cornerRadius={pie ? 0 : 4}
               onClick={(d) => onPick?.(String(d.name))}
               className="cursor-pointer outline-none"
             >
@@ -351,12 +351,14 @@ export function Donut({ data, active, onPick, unit, rank, centre }: { data: Datu
             </Pie>
           </PieChart>
         </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
-          <div>
-            <div className="text-[22px] font-semibold leading-none text-primary">{centre ?? fmt(total)}</div>
-            <div className="text-[11px]">{unit}</div>
+        {!pie && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
+            <div>
+              <div className="text-[22px] font-semibold leading-none text-primary">{centre ?? fmt(total)}</div>
+              <div className="text-[11px]">{unit}</div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
       <ul className="flex max-w-[48%] shrink-0 flex-col gap-1">
         {data.map((d, i) => (

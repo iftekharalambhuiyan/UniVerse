@@ -4,7 +4,10 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRight, Clock, Timer, Trash2 } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { Button } from "@astryxdesign/core/Button";
+import { Avatar } from "@astryxdesign/core/Avatar";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { UniMark } from "@/components/landing/uni-mark";
+import { photoOf } from "@/lib/people";
 import { ListCard, ListRow, Toolbar } from "@/components/dashboard/admin-charts";
 import {
   AreaTrend,
@@ -81,7 +84,7 @@ function bands(edges: number[]) {
   };
 }
 
-type ModalRow = { key: string; title: string; sub: string };
+type ModalRow = { key: string; title: string; sub: string; logo?: string; avatar?: string };
 
 function InsightModal({
   title,
@@ -110,9 +113,13 @@ function InsightModal({
             <Meta>{q.trim() ? `Nothing matches "${q.trim()}".` : "No items to show."}</Meta>
           ) : (
             shown.map((r) => (
-              <div key={r.key} className="py-2.5">
-                <div className="truncate text-[14px] font-medium text-primary">{r.title}</div>
-                <Meta>{r.sub}</Meta>
+              <div key={r.key} className="flex items-center gap-3 py-2.5">
+                {r.logo && <UniMark short={r.logo} className="size-8 shrink-0 rounded-full p-0.5" />}
+                {!r.logo && r.avatar !== undefined && <Avatar name={r.title} src={r.avatar || undefined} size="sm" />}
+                <div className="min-w-0">
+                  <div className="truncate text-[14px] font-medium text-primary">{r.title}</div>
+                  <Meta>{r.sub}</Meta>
+                </div>
               </div>
             ))
           )}
@@ -217,19 +224,19 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
           <span className="text-[11px] leading-snug">Daily active students. Actions less than 30 minutes apart count as one session.</span>
         </div>
       </ChartCard>
-      <ChartCard
-        title="Peak usage time"
-        sub={`Busiest: ${peak?.value ? peak.name : "—"}${day !== undefined ? ` on ${WEEK[day]}` : ""} · Bangladesh time, last 30 days`}
-        className="md:col-span-2"
-        height={230}
-      >
-        <Heatmap cells={heat} day={day} hour={hour} onDay={setDay} onHour={setHour} />
-      </ChartCard>
       <ChartCard title="Actions by hour" sub={day !== undefined ? `${WEEK[day]} only · click to filter the weekdays` : "Click an hour to filter the weekdays"} data={byHour}>
         <Columns data={byHour} active={hour !== undefined ? hourName(hour) : undefined} onPick={(n) => {
           const h = byHour.findIndex((d) => d.name === n);
           setHour(hour === h ? undefined : h);
         }} unit="actions" />
+      </ChartCard>
+      <ChartCard
+        title="Peak usage time"
+        sub={`Busiest: ${peak?.value ? peak.name : "—"}${day !== undefined ? ` on ${WEEK[day]}` : ""} · Bangladesh time, last 30 days`}
+        className="md:col-span-2"
+        height={165}
+      >
+        <Heatmap cells={heat} day={day} hour={hour} onDay={setDay} onHour={setHour} />
       </ChartCard>
       <ChartCard title="Actions by weekday" sub={hour !== undefined ? `${hourName(hour)} only · click to filter the hours` : "Click a day to filter the hours"} data={byDay}>
         <Columns data={byDay} active={day !== undefined ? WEEK[day] : undefined} onPick={(n) => {
@@ -280,12 +287,12 @@ export function StudentInsights({ users }: { users: InsightUser[] }) {
           label="Students"
           value={rows.length.toLocaleString("en-US")}
           sub={`${pct(rows.length, users.length)} of all students`}
-          onClick={() => setModal({ title: "Students", rows: rows.map((u, idx) => ({ key: u.id ?? `${u.university}-${idx}`, title: u.name ?? `${u.university} student`, sub: `${u.username ? `@${u.username} · ` : ""}${u.university} · ${deptName(canonicalDept(u.department))} · ${u.year}` })) })}
+          onClick={() => setModal({ title: "Students", rows: rows.map((u, idx) => ({ key: u.id ?? `${u.university}-${idx}`, title: u.name ?? `${u.university} student`, sub: `${u.username ? `@${u.username} · ` : ""}${u.university} · ${deptName(canonicalDept(u.department))} · ${u.year}`, avatar: photoOf(u.name ?? "") ?? "" })) })}
         />
         <Stat
           label="Universities"
           value={new Set(rows.map((u) => u.university)).size}
-          onClick={() => setModal({ title: "Universities", rows: f.counts("university").map((d) => ({ key: d.name, title: d.name, sub: `${d.value} student${d.value === 1 ? "" : "s"}` })) })}
+          onClick={() => setModal({ title: "Universities", rows: f.counts("university").map((d) => ({ key: d.name, title: d.name, sub: `${d.value} student${d.value === 1 ? "" : "s"}`, logo: d.name })) })}
         />
         <Stat
           label="Departments"
@@ -296,7 +303,7 @@ export function StudentInsights({ users }: { users: InsightUser[] }) {
           label="Hometown set"
           value={pct(withHometown.length, rows.length)}
           sub={`${withHometown.length} of ${rows.length}`}
-          onClick={() => setModal({ title: "Students with hometown", rows: withHometown.map((u, idx) => ({ key: u.id ?? `${u.district}-${idx}`, title: u.name ?? u.district, sub: `${u.district} · ${u.university}` })) })}
+          onClick={() => setModal({ title: "Students with hometown", rows: withHometown.map((u, idx) => ({ key: u.id ?? `${u.district}-${idx}`, title: u.name ?? u.district, sub: `${u.district} · ${u.university}`, avatar: photoOf(u.name ?? "") ?? "" })) })}
         />
       </Stats>
       <ChartGrid>
@@ -304,7 +311,7 @@ export function StudentInsights({ users }: { users: InsightUser[] }) {
           <Columns data={f.counts("year", { order: yearOrder })} active={f.sel.year} onPick={f.pick("year")} unit="students" />
         </ChartCard>
         <ChartCard title="Gender" data={f.counts("gender")}>
-          <Donut data={f.counts("gender", { top: 5, other: true })} active={f.sel.gender} onPick={f.pick("gender")} unit="students" rank={f.rank("gender")} />
+          <Donut pie data={f.counts("gender", { top: 5, other: true })} active={f.sel.gender} onPick={f.pick("gender")} unit="students" rank={f.rank("gender")} />
         </ChartCard>
         <ChartCard title="Universities" sub="Top 8" data={f.counts("university")}>
           <HBars data={f.counts("university", { top: 8 })} active={f.sel.university} onPick={f.pick("university")} unit="students" />
@@ -347,6 +354,7 @@ export function MarketplaceInsights({ items }: { items: AdminItem[] }) {
     key: i.id,
     title: s(i.data.title) || "Listing",
     sub: [num(i.data.price) ? taka(num(i.data.price)!) : "", s(i.data.category), i.university, `@${i.owner}`].filter(Boolean).join(" · "),
+    logo: i.university,
   });
   return (
     <>
@@ -356,7 +364,7 @@ export function MarketplaceInsights({ items }: { items: AdminItem[] }) {
         <Stat label="Listings" value={rows.length} sub={`${new Set(rows.map((i) => i.owner)).size} sellers`} onClick={() => setModal({ title: "Marketplace listings", rows: rows.map(toRow) })} />
         <Stat label="Average price" value={taka(avg(prices))} />
         <Stat label="Negotiable" value={pct(negotiableRows.length, rows.length)} sub="of listings" onClick={() => setModal({ title: "Negotiable listings", rows: negotiableRows.map(toRow) })} />
-        <Stat label="Universities" value={new Set(rows.map((i) => i.university)).size} onClick={() => setModal({ title: "Universities", rows: f.counts("university").map((d) => ({ key: d.name, title: d.name, sub: `${d.value} listing${d.value === 1 ? "" : "s"}` })) })} />
+        <Stat label="Universities" value={new Set(rows.map((i) => i.university)).size} onClick={() => setModal({ title: "Universities", rows: f.counts("university").map((d) => ({ key: d.name, title: d.name, sub: `${d.value} listing${d.value === 1 ? "" : "s"}`, logo: d.name })) })} />
       </Stats>
       <ChartGrid>
         <ChartCard title="Categories" sub="Size = listings" data={f.counts("category")}>
@@ -403,6 +411,7 @@ export function AccommodationInsights({ items }: { items: AdminItem[] }) {
     key: i.id,
     title: s(i.data.title) || s(i.data.area) || "Accommodation post",
     sub: [amount(i) ? taka(amount(i)!) : "", s(i.data.near) || i.university, `@${i.owner}`].filter(Boolean).join(" · "),
+    logo: i.university,
   });
   return (
     <>
@@ -460,6 +469,7 @@ export function CommuteInsights({ items }: { items: AdminItem[] }) {
     key: i.id,
     title: `${s(i.data.from) || "?"} → ${s(i.data.to) || "?"}`,
     sub: [s(i.data.mode), i.university, `@${i.owner}`].filter(Boolean).join(" · "),
+    logo: i.university,
   });
   return (
     <>
@@ -469,7 +479,7 @@ export function CommuteInsights({ items }: { items: AdminItem[] }) {
         <Stat label="Regular groups" value={groups.length} sub={`${rows.reduce((n, i) => n + (Array.isArray(i.data.members) ? i.data.members.length : 0), 0)} members`} onClick={() => setModal({ title: "Regular commute groups", rows: groups.map(toRow) })} />
         <Stat label="One-off rides" value={rides.length} onClick={() => setModal({ title: "One-off rides", rows: rides.map(toRow) })} />
         <Stat label="Seats open" value={rows.reduce((n, i) => n + (num(i.data.seatsLeft) ?? 0), 0)} sub="across these posts" />
-        <Stat label="Universities" value={new Set(rows.map((i) => i.university)).size} onClick={() => setModal({ title: "Universities", rows: f.counts("university").map((d) => ({ key: d.name, title: d.name, sub: `${d.value} post${d.value === 1 ? "" : "s"}` })) })} />
+        <Stat label="Universities" value={new Set(rows.map((i) => i.university)).size} onClick={() => setModal({ title: "Universities", rows: f.counts("university").map((d) => ({ key: d.name, title: d.name, sub: `${d.value} post${d.value === 1 ? "" : "s"}`, logo: d.name })) })} />
       </Stats>
       <ChartGrid>
         <ChartCard title="Groups vs rides" data={f.counts("kind")}>
@@ -516,6 +526,7 @@ export function LostFoundInsights({ items }: { items: AdminItem[] }) {
     key: i.id,
     title: s(i.data.title) || "Item report",
     sub: [s(i.data.where), s(i.data.category), i.university, `@${i.owner}`].filter(Boolean).join(" · "),
+    logo: i.university,
   });
   return (
     <>
@@ -630,7 +641,7 @@ export function SafetyCharts({
       <ChartCard title="Request status" sub="Click a status to review it" data={status}>
         <Donut data={status} onPick={onStatus} unit="requests" />
       </ChartCard>
-      <ChartCard title="Flagged by module" sub="Click a module to open its queue" data={modules} className="md:col-span-2" height={200}>
+      <ChartCard title="Flagged by module" sub="Click a module to open its queue" data={modules}>
         <HBars data={modules} onPick={onModule} unit="flagged items" />
       </ChartCard>
     </ChartGrid>
@@ -658,6 +669,7 @@ export function JobModeration({ items, onRemove, busyKey }: { items: AdminItem[]
             <ListCard>
                 {jobPages.page.map((j) => (
                   <ListRow key={j.id}>
+                    <UniMark short={j.university} className="size-8 shrink-0 rounded-full p-0.5" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[15px] font-semibold text-primary">{s(j.data.title) || "Untitled job"}</div>
                       <div className="text-[13px] text-secondary">

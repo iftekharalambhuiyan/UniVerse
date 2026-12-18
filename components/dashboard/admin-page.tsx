@@ -644,18 +644,21 @@ export function AdminPage() {
             key: v.id,
             title: `${v.name} (${v.university})`,
             sub: `${v.status.toUpperCase()} · @${v.username} · ${v.studentIdNo}`,
+            logo: v.university,
           }));
       case "IDs waiting":
         return pendingVerifications.map((v) => ({
           key: v.id,
           title: `${v.name} (${v.university})`,
           sub: `@${v.username} · ID ${v.studentIdNo} · ${v.submittedAt}`,
+          logo: v.university,
         }));
       case "Flagged items":
         return flaggedItems.map((m) => ({
           key: m.id,
           title: m.title,
           sub: `${m.module} · ${m.author} · ${m.reason}`,
+          logo: m.university,
         }));
       case "Content reviewed":
         return modItems
@@ -664,6 +667,7 @@ export function AdminPage() {
             key: m.id,
             title: m.title,
             sub: `${m.status.toUpperCase()} · ${m.module} · ${m.author}`,
+            logo: m.university,
           }));
       case "Admin audit log":
         return sortedAudit.map((a) => ({
@@ -1375,7 +1379,10 @@ export function AdminPage() {
                         <span className="text-[15px] font-semibold text-primary">
                           {v.name}
                         </span>
-                        <Badge label={v.university} variant="blue" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[12px] font-medium text-blue-600 dark:text-blue-300">
+                          <UniMark short={v.university} className="size-3.5 shrink-0 rounded-full" />
+                          <span>{v.university}</span>
+                        </span>
                         <Badge
                           label={v.status.charAt(0).toUpperCase() + v.status.slice(1)}
                           variant={
@@ -1607,7 +1614,12 @@ export function AdminPage() {
                               label={official ? "Official Space" : "Regular Space"}
                               variant={official ? "blue" : undefined}
                             />
-                            {s.university && <Badge label={s.university} variant="blue" />}
+                            {s.university && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[12px] font-medium text-blue-600 dark:text-blue-300">
+                                <UniMark short={s.university} className="size-3.5 shrink-0 rounded-full" />
+                                <span>{s.university}</span>
+                              </span>
+                            )}
                           </HStack>
                           <Meta>{s.members} followers</Meta>
                         </VStack>
@@ -1699,7 +1711,10 @@ export function AdminPage() {
                             <span className="text-[15px] font-semibold text-primary">
                               {s.name}
                             </span>
-                            <Badge label={s.university} variant="blue" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[12px] font-medium text-blue-600 dark:text-blue-300">
+                              <UniMark short={s.university} className="size-3.5 shrink-0 rounded-full" />
+                              <span>{s.university}</span>
+                            </span>
                             {isProtected && <Badge label="Admin" variant="blue" />}
                             {isSusp ? (
                               <Badge label="Suspended" variant="purple" />
