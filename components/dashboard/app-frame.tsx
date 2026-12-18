@@ -382,11 +382,26 @@ export function AppFrame({
                 .filter((n) => n.section === section)
                 .map((n) => {
                   const count = adminBadges?.[n.id] ?? 0;
+                  const IconComp = selected === n.id ? n.icon : (ADMIN_COLORED[n.id] ?? n.icon);
                   return (
                     <SideNavItem
                       key={n.id}
                       label={n.label}
-                      icon={selected === n.id ? n.icon : (ADMIN_COLORED[n.id] ?? n.icon)}
+                      icon={
+                        isCollapsed && count > 0 ? (
+                          <span className="relative inline-flex">
+                            <IconComp className="size-4" aria-hidden />
+                            <span
+                              aria-label={`${count} pending`}
+                              className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-bg px-1 text-[10px] font-semibold leading-none text-on-accent"
+                            >
+                              {count > 99 ? "99+" : count}
+                            </span>
+                          </span>
+                        ) : (
+                          IconComp
+                        )
+                      }
                       isSelected={selected === n.id}
                       onClick={() => onSelect?.(n.id)}
                       endContent={
