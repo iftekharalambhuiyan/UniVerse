@@ -79,7 +79,9 @@ async function embedQuestion(text: string): Promise<number[]> {
 }
 
 async function generate(system: string, question: string): Promise<string | null> {
-  for (const model of MODELS) {
+  // Free models are often rate-limited upstream for a few seconds: one more pass after a short wait
+  for (const [i, model] of [...MODELS, ...MODELS].entries()) {
+    if (i === MODELS.length) await new Promise((ok) => setTimeout(ok, 4_000));
     const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -90,14 +92,14 @@ async function generate(system: string, question: string): Promise<string | null
       body: JSON.stringify({
         model,
         temperature: 0.2,
-        max_tokens: 900,
-        reasoning: { exclude: true },
+        max_tokens: 4000, // reasoning models spend part of this thinking; answer length comes from the prompt
+        reasoning: { effort: "low", exclude: true },
         messages: [
           { role: "system", content: system },
           { role: "user", content: question },
         ],
       }),
-      signal: AbortSignal.timeout(40_000),
+      signal: AbortSignal.timeout(25_000),
     }).catch(() => null);
     if (!r?.ok) continue; // 429 / 5xx / timeout: try the next model
     const text = ((await r.json()) as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content?.trim();
