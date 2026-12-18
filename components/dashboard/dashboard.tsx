@@ -794,7 +794,7 @@ export function Dashboard() {
               {homeLoading ? (
                 <InlineLoader label="Loading marketplace items…" />
               ) : !homeMarket.length ? (
-                <EmptyCard text="New listings at your university will show up here." />
+                <EmptyCard text="New listings from students will show up here." />
               ) : homeMarket.map((m) => (
                 <ListItem
                   key={m.title}

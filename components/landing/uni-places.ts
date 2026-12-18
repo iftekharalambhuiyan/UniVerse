@@ -24,6 +24,11 @@ const DISTRICTS: [string, string, number, number][] = [
   ["Mymensingh", "Mymensingh", 24.75, 90.4], ["Jamalpur", "Mymensingh", 24.92, 89.94], ["Netrokona", "Mymensingh", 24.87, 90.73], ["Sherpur", "Mymensingh", 25.02, 90.02],
 ];
 
+/** The 64 districts grouped by division, for location filters */
+export const DISTRICTS_BY_DIVISION: { division: string; districts: string[] }[] = [...new Set(DISTRICTS.map((d) => d[1]))]
+  .sort()
+  .map((division) => ({ division, districts: DISTRICTS.filter((d) => d[1] === division).map((d) => d[0]).sort() }));
+
 // shortcut: nearest district town to the campus point, so a campus near a border can land in the neighbouring district; list real districts in the data when it matters
 export function placeOf(short: string): { district: string; division: string } | undefined {
   const city = extraUniversities.find((u) => u.short === short)?.city?.toLowerCase();

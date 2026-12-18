@@ -5,13 +5,12 @@ import { me, route } from "@/lib/server/http";
 /**
  * Home's four cards in one query, all about the signed-in student, so a new account starts empty:
  * posts from spaces you've joined, your own upcoming deadlines, your recent notes,
- * and marketplace listings at your university posted since you signed up (not your own).
+ * and the newest marketplace listings from students at every university (not your own).
  */
 export const GET = route(async (req: NextRequest) => {
   const { id } = await me(req);
   const [row] = await q(
-    `WITH u AS (SELECT id, university, created_at FROM users WHERE id=$1)
-     SELECT
+    `SELECT
        (SELECT count(*)::int FROM note_nodes n JOIN workspaces w ON w.id=n.workspace_id
         WHERE w.owner_id=$1 AND n.kind IN ('note','pdf')) AS "noteCount",
        COALESCE((SELECT json_agg(x.data || jsonb_build_object('_createdAt', x.created_at) ORDER BY x.created_at DESC)
@@ -28,8 +27,8 @@ export const GET = route(async (req: NextRequest) => {
                        WHERE w.owner_id=$1 AND n.kind IN ('note','pdf','image')
                        ORDER BY n.updated_at DESC LIMIT 3) x), '[]'::json) AS notes,
        COALESCE((SELECT json_agg(x.data || jsonb_build_object('_createdAt', x.created_at) ORDER BY x.created_at DESC)
-                 FROM (SELECT i.data, i.created_at FROM items i, u
-                       WHERE i.kind='marketplace' AND i.university=u.university AND i.owner_id<>$1 AND i.created_at > u.created_at
+                 FROM (SELECT i.data, i.created_at FROM items i
+                       WHERE i.kind='marketplace' AND i.owner_id<>$1
                        ORDER BY i.created_at DESC LIMIT 2) x), '[]'::json) AS marketplace`,
     [id],
   );

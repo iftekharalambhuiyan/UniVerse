@@ -35,6 +35,7 @@ import {
 import { useStored } from "@/components/dashboard/local-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
+import { DISTRICTS_BY_DIVISION, placeOf } from "@/components/landing/uni-places";
 import { useProfile } from "@/components/dashboard/profile-store";
 import {
   CATEGORIES,
@@ -45,6 +46,17 @@ import {
 } from "@/components/dashboard/samples";
 
 const ALL = ["All", ...CATEGORIES] as const;
+// [min, max) in taka
+const PRICES: { value: string; label: string; range: [number, number] }[] = [
+  { value: "any", label: "Any price", range: [0, Infinity] },
+  { value: "u500", label: "Under ৳500", range: [0, 500] },
+  { value: "500-1000", label: "৳500 – ৳1,000", range: [500, 1000] },
+  { value: "1000-5000", label: "৳1,000 – ৳5,000", range: [1000, 5000] },
+  { value: "5000-10000", label: "৳5,000 – ৳10,000", range: [5000, 10000] },
+  { value: "10000-50000", label: "৳10,000 – ৳50,000", range: [10000, 50000] },
+  { value: "50000+", label: "৳50,000 and above", range: [50000, Infinity] },
+];
+
 const SORTS = [
   { value: "new", label: "Newest first" },
   { value: "low", label: "Price: low to high" },
@@ -99,6 +111,8 @@ export function MarketplacePage() {
   const [cat, setCat] = useState<(typeof ALL)[number]>("All");
   const [condition, setCondition] = useState("any");
   const [sort, setSort] = useState("new");
+  const [district, setDistrict] = useState("any");
+  const [price, setPrice] = useState("any");
   const [mine, setMine] = useStored<Product[]>("market-mine", []);
   const apiProducts = useItemKind<Product>("marketplace");
   const router = useRouter();
@@ -129,9 +143,13 @@ export function MarketplacePage() {
     showToast({ body: "Marked as sold and taken down." });
   };
 
+  const [lo, hi] = PRICES.find((r) => r.value === price)?.range ?? [0, Infinity];
   const search = all.filter(
     (p) =>
       (condition === "any" || p.condition === condition) &&
+      (district === "any" || placeOf(p.university)?.district === district) &&
+      p.price >= lo &&
+      p.price < hi &&
       (!q.trim() ||
         `${p.title} ${p.description} ${p.university}`
           .toLowerCase()
@@ -156,7 +174,7 @@ export function MarketplacePage() {
           ? b.price - a.price
           : createdMs(b) - createdMs(a),
     );
-  const pages = usePaged(shown, 12, `${q}|${cat}|${condition}|${sort}`);
+  const pages = usePaged(shown, 12, `${q}|${cat}|${condition}|${sort}|${district}|${price}`);
 
   return (
     <FeaturePage
@@ -173,12 +191,35 @@ export function MarketplacePage() {
       }
     >
       <VStack gap={4}>
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_190px_190px]">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
           <SearchBox
             label="Search the marketplace"
             placeholder="Search for books, calculators, cycles…"
             value={q}
             onChange={setQ}
+          />
+          <Selector
+            label="Location"
+            isLabelHidden
+            hasSearch
+            searchPlaceholder="Search districts…"
+            options={[
+              { value: "any", label: "All of Bangladesh" },
+              ...DISTRICTS_BY_DIVISION.map((g) => ({
+                type: "section" as const,
+                title: `${g.division} Division`,
+                options: g.districts.map((d) => ({ value: d, label: d })),
+              })),
+            ]}
+            value={district}
+            onChange={(v) => setDistrict(v ?? "any")}
+          />
+          <Selector
+            label="Price range"
+            isLabelHidden
+            options={PRICES.map(({ value, label }) => ({ value, label }))}
+            value={price}
+            onChange={(v) => setPrice(v ?? "any")}
           />
           <Selector
             label="Condition"
