@@ -4,12 +4,11 @@
 import { photoOf } from "@/lib/people";
 import { universities } from "@/components/landing/universities";
 import { UniMark } from "@/components/landing/uni-mark";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, MapPin, Plus, Users } from "lucide-react";
+import { ArrowRight, CalendarDays, Car, Clock, GraduationCap, MapPin, Wallet, type LucideIcon, Plus, Users } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
-import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -29,7 +28,6 @@ import {
   Empty,
   FeaturePage,
   InlineLoader,
-  Meta,
   PageLoader,
   PostDialog,
   SearchBox,
@@ -82,28 +80,84 @@ function money(cost: string) {
 function Place({ label, place }: { label: string; place: string }) {
   const u = uniAt(place);
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
         {label}
       </span>
-      {u ? (
-        <UniMark short={u.short} className="size-6 shrink-0 rounded-md" />
-      ) : (
-        <MapPin aria-hidden className="size-6 shrink-0 p-1 text-secondary" />
-      )}
-      <span title={u?.name} className="min-w-0 truncate text-[17px] font-semibold leading-snug text-primary">
-        {place}
+      <span className="flex min-w-0 items-center gap-2">
+        {u ? (
+          <UniMark short={u.short} className="size-7 shrink-0 rounded-lg" />
+        ) : (
+          <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <MapPin className="size-4" />
+          </span>
+        )}
+        <span title={u?.name ?? place} className="line-clamp-2 min-w-0 text-[16px] font-semibold leading-snug text-primary">
+          {place}
+        </span>
       </span>
     </span>
   );
 }
 
+/** From and To side by side in a soft panel, an arrow between them */
 function Route({ from, to }: { from: string; to: string }) {
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+    // side by side when the card is wide enough, stacked (arrow pointing down) when it is narrow
+    <span className="grid grid-cols-1 gap-2 rounded-2xl border border-border bg-wash/60 px-4 py-3 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @sm:items-start @sm:gap-3">
       <Place label="From" place={from} />
+      <span aria-hidden className="grid size-7 place-items-center rounded-full bg-blue-500/12 text-blue-600 dark:text-blue-400 @sm:mt-5">
+        <ArrowRight className="size-3.5 rotate-90 @sm:rotate-0" />
+      </span>
       <Place label="To" place={to} />
     </span>
+  );
+}
+
+/** One small fact about a ride (transport, seats, cost…) as an icon chip */
+function Fact({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-[12px] font-medium text-secondary">
+      <Icon className="size-3.5 shrink-0" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+/** The shared card for groups and rides: when + badges, route, facts, note, then person and actions */
+function RideCard(props: {
+  when: string;
+  badges: ReactNode;
+  from: string;
+  to: string;
+  facts: ReactNode;
+  note?: string;
+  person: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <Card padding={5} width="100%" height="100%">
+      <div className="@container flex h-full flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-1 text-[12px] font-semibold text-accent">
+            <Clock className="size-3.5" aria-hidden />
+            {props.when}
+          </span>
+          <HStack gap={1.5} wrap="wrap" hAlign="end">
+            {props.badges}
+          </HStack>
+        </div>
+        <Route from={props.from} to={props.to} />
+        <div className="flex flex-wrap gap-2">{props.facts}</div>
+        {props.note && (
+          <p className="line-clamp-2 text-[14px] leading-relaxed text-secondary">{props.note}</p>
+        )}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+          {props.person}
+          {props.actions}
+        </div>
+      </div>
+    </Card>
   );
 }
 
@@ -291,6 +345,84 @@ export function CommutePage() {
   const myGroupPages = usePaged(myGroups, 4, `${q}|${who}`);
   const historyPages = usePaged(historyRides, 4, `${q}|${who}`);
 
+  const removeGroup = (id: string) => {
+    if (isDemo) setMine((m) => ({ ...m, groups: m.groups.filter((x) => x.id !== id) }));
+    else void apiGroups.remove(id);
+  };
+  const removeRide = (id: string) => {
+    if (isDemo) setMine((m) => ({ ...m, rides: m.rides.filter((x) => x.id !== id) }));
+    else void apiRides.remove(id);
+  };
+  const groupActions = (g: (typeof allGroups)[number]) => (
+    <JoinButton
+      id={g.id}
+      onDetails={() =>
+        setDetail({
+          from: g.from, to: g.to, note: g.note,
+          rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", money(g.cost)], ["Who", g.gender], ["University", g.university]],
+          people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !myIds.has(g.id) },
+        })
+      }
+      label="Ask to join"
+      isMine={myIds.has(g.id)}
+      isAsked={askedIds.has(g.id)}
+      joinStatus={g._myJoinStatus}
+      blockedReason={genderBlockReason(g.gender, userGender)}
+      onToggleAsk={(next) => void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))}
+      onRemove={() => removeGroup(g.id)}
+    />
+  );
+  const rideActions = (r: (typeof allRides)[number]) => (
+    <JoinButton
+      id={r.id}
+      onDetails={() =>
+        setDetail({
+          from: r.from, to: r.to, note: r.note,
+          rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", money(r.cost)], ["Who", r.gender], ["University", r.university]],
+          people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
+        })
+      }
+      label="Join this ride"
+      isMine={myIds.has(r.id)}
+      isAsked={askedIds.has(r.id)}
+      joinStatus={r._myJoinStatus}
+      blockedReason={genderBlockReason(r.gender, userGender)}
+      onToggleAsk={(next) => void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))}
+      onRemove={() => removeRide(r.id)}
+    />
+  );
+  /** Avatar, name and a short line under it; opens the person's profile */
+  const personButton = (name: string, username: string | undefined, line: string) => (
+    <button
+      type="button"
+      onClick={() => setPerson({ name, username })}
+      className="group/person flex min-w-0 items-center gap-2.5 rounded-full pr-2 text-left focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <Avatar name={name} src={photoOf(name)} size="md" />
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-[13px] font-medium text-primary group-hover/person:underline">{name}</span>
+        <span className="block truncate text-[12px] text-secondary">{line}</span>
+      </span>
+    </button>
+  );
+  const groupFacts = (g: (typeof allGroups)[number], showUni: boolean) => (
+    <>
+      <Fact icon={CalendarDays}>{g.days}</Fact>
+      <Fact icon={Car}>{g.mode}</Fact>
+      <Fact icon={Users}>{g.seatsLeft} of {g.seats} seats left</Fact>
+      <Fact icon={Wallet}>{money(g.cost)}</Fact>
+      {showUni && <Fact icon={GraduationCap}>{g.university}</Fact>}
+    </>
+  );
+  const rideFacts = (r: (typeof allRides)[number]) => (
+    <>
+      <Fact icon={Car}>{r.mode}</Fact>
+      <Fact icon={Users}>{r.seatsLeft} {r.seatsLeft === 1 ? "seat" : "seats"} left</Fact>
+      <Fact icon={Wallet}>{money(r.cost)}</Fact>
+    </>
+  );
+  const genderBadge = (g: Gender) => g !== "Anyone" && <Badge label={g} variant="purple" />;
+
   return (
     <FeaturePage
       id="commute"
@@ -349,94 +481,22 @@ export function CommutePage() {
             <>
               <div className="grid gap-4 lg:grid-cols-2">
                 {groupPages.page.map((g) => (
-                  <Card key={g.id} padding={5} width="100%">
-                    <VStack gap={4}>
-                      <VStack gap={2}>
-                        <Route from={g.from} to={g.to} />
-                        <HStack hAlign="between" vAlign="start" gap={3}>
-                          <VStack gap={1}>
-                            <Meta>
-                              {g.days} · {g.time} · {g.mode}
-                            </Meta>
-                          </VStack>
-                          <HStack gap={1.5}>
-                            {myIds.has(g.id) && (
-                              <Badge label="Your post" variant="blue" />
-                            )}
-                            {g.gender !== "Anyone" && (
-                              <Badge label={g.gender} variant="blue" />
-                            )}
-                          </HStack>
-                        </HStack>
-                      </VStack>
-                      <Text type="body" color="secondary">
-                        {g.note}
-                      </Text>
-                      <button
-                        type="button"
-                        onClick={() => setPerson({ name: creatorOf(g), username: g._owner })}
-                        className="inline-flex w-fit items-center gap-2 rounded-full pr-2 text-left text-[13px] text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        <Avatar name={creatorOf(g)} src={photoOf(creatorOf(g))} size="sm" />
-                        <span>
-                          Created by <span className="font-medium text-primary hover:underline">{creatorOf(g)}</span>
-                        </span>
-                      </button>
-                      <HStack
-                        hAlign="between"
-                        vAlign="center"
-                        gap={3}
-                        wrap="wrap"
-                      >
-                        <HStack gap={3} vAlign="center">
-                          {g.members.length > 0 && (!g.hideMembers || myIds.has(g.id)) && (
-                            <span className="flex -space-x-2">
-                              {g.members.slice(0, 4).map((m) => (
-                                <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
-                              ))}
-                            </span>
-                          )}
-                          <VStack gap={0}>
-                            <Text type="supporting">
-                              <strong className="font-semibold">
-                                {g.seatsLeft} of {g.seats}
-                              </strong>{" "}
-                              seats left
-                            </Text>
-                            <Meta>{money(g.cost)}</Meta>
-                          </VStack>
-                        </HStack>
-                        <JoinButton
-                          id={g.id}
-                          onDetails={() =>
-                            setDetail({
-                              from: g.from, to: g.to, note: g.note,
-                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", money(g.cost)], ["Who", g.gender], ["University", g.university]],
-                              people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !myIds.has(g.id) },
-                            })
-                          }
-                          label="Ask to join"
-                          isMine={myIds.has(g.id)}
-                          isAsked={askedIds.has(g.id)}
-                          joinStatus={g._myJoinStatus}
-                          blockedReason={genderBlockReason(g.gender, userGender)}
-                          onToggleAsk={(next) =>
-                            void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))
-                          }
-                          onRemove={() => {
-                            if (isDemo) {
-                              setMine((m) => ({
-                                ...m,
-                                groups: m.groups.filter((x) => x.id !== g.id),
-                              }));
-                            } else {
-                              void apiGroups.remove(g.id);
-                            }
-                          }}
-                        />
-                      </HStack>
-                    </VStack>
-                  </Card>
+                  <RideCard
+                    key={g.id}
+                    when={g.time}
+                    badges={
+                      <>
+                        {myIds.has(g.id) && <Badge label="Your post" variant="blue" />}
+                        {genderBadge(g.gender)}
+                      </>
+                    }
+                    from={g.from}
+                    to={g.to}
+                    facts={groupFacts(g, false)}
+                    note={g.note}
+                    person={personButton(creatorOf(g), g._owner, `${g.university} · ${g.members.length} ${g.members.length === 1 ? "member" : "members"}`)}
+                    actions={groupActions(g)}
+                  />
                 ))}
               </div>
               {groupPages.pager}
@@ -453,78 +513,22 @@ export function CommutePage() {
           <>
             <div className="grid gap-4 lg:grid-cols-2">
               {ridePages.page.map((r) => (
-                <Card key={r.id} padding={5} width="100%">
-                  <VStack gap={4}>
-                    <VStack gap={2}>
-                      <Route from={r.from} to={r.to} />
-                      <HStack hAlign="between" vAlign="start" gap={3}>
-                        <VStack gap={1}>
-                          <span className="flex items-center gap-1.5 text-[13px] font-semibold text-accent">
-                            <Clock className="size-3.5" aria-hidden />
-                            {r.when}
-                          </span>
-                        </VStack>
-                        <HStack gap={1.5}>
-                          {myIds.has(r.id) && (
-                            <Badge label="Your post" variant="blue" />
-                          )}
-                          {r.gender !== "Anyone" && (
-                            <Badge label={r.gender} variant="purple" />
-                          )}
-                        </HStack>
-                      </HStack>
-                    </VStack>
-                    <Text type="body" color="secondary">
-                      {r.note}
-                    </Text>
-                    <HStack
-                      hAlign="between"
-                      vAlign="center"
-                      gap={3}
-                      wrap="wrap"
-                    >
-                      <HStack gap={3} vAlign="center">
-                        <Avatar name={r.by} src={photoOf(r.by)} size="md" />
-                        <VStack gap={0}>
-                          <Text type="supporting">
-                            {r.by} · {r.university}
-                          </Text>
-                          <Meta>
-                            {r.mode} · {r.seatsLeft} seats · {money(r.cost)}
-                          </Meta>
-                        </VStack>
-                      </HStack>
-                      <JoinButton
-                        id={r.id}
-                        onDetails={() =>
-                          setDetail({
-                            from: r.from, to: r.to, note: r.note,
-                            rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", money(r.cost)], ["Who", r.gender], ["University", r.university]],
-                            people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
-                          })
-                        }
-                        label="Join this ride"
-                        isMine={myIds.has(r.id)}
-                        isAsked={askedIds.has(r.id)}
-                        joinStatus={r._myJoinStatus}
-                        blockedReason={genderBlockReason(r.gender, userGender)}
-                        onToggleAsk={(next) =>
-                          void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))
-                        }
-                        onRemove={() => {
-                          if (isDemo) {
-                            setMine((m) => ({
-                              ...m,
-                              rides: m.rides.filter((x) => x.id !== r.id),
-                            }));
-                          } else {
-                            void apiRides.remove(r.id);
-                          }
-                        }}
-                      />
-                    </HStack>
-                  </VStack>
-                </Card>
+                <RideCard
+                  key={r.id}
+                  when={r.when}
+                  badges={
+                    <>
+                      {myIds.has(r.id) && <Badge label="Your post" variant="blue" />}
+                      {genderBadge(r.gender)}
+                    </>
+                  }
+                  from={r.from}
+                  to={r.to}
+                  facts={rideFacts(r)}
+                  note={r.note}
+                  person={personButton(r.by, r._owner, r.university)}
+                  actions={rideActions(r)}
+                />
               ))}
             </div>
             {ridePages.pager}
@@ -543,84 +547,24 @@ export function CommutePage() {
                 const isOwner = myIds.has(g.id);
                 const isPending = !isOwner && askedIds.has(g.id);
                 return (
-                  <Card key={g.id} padding={5} width="100%">
-                    <VStack gap={4}>
-                      <VStack gap={2}>
-                        <Route from={g.from} to={g.to} />
-                        <HStack hAlign="between" vAlign="start" gap={3}>
-                          <VStack gap={1}>
-                            <Meta>
-                              {g.days} · {g.time} · {g.mode}
-                            </Meta>
-                          </VStack>
-                          <HStack gap={2} wrap="wrap" hAlign="end">
-                            <Badge
-                              label={isOwner ? "Owner" : isPending ? "Requested" : "Member"}
-                              variant={isOwner ? "blue" : isPending ? "yellow" : "green"}
-                            />
-                            {g.gender !== "Anyone" && (
-                              <Badge label={g.gender} variant="blue" />
-                            )}
-                          </HStack>
-                        </HStack>
-                      </VStack>
-                      <HStack gap={4} wrap="wrap">
-                        <Meta>
-                          {g.seatsLeft} of {g.seats} seats left
-                        </Meta>
-                        <Meta>{money(g.cost)}</Meta>
-                        <Meta>{g.university}</Meta>
-                      </HStack>
-                      <button
-                        type="button"
-                        onClick={() => setPerson({ name: creatorOf(g), username: g._owner })}
-                        className="inline-flex w-fit items-center gap-2 rounded-full pr-2 text-left text-[13px] text-secondary transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        <Avatar name={creatorOf(g)} src={photoOf(creatorOf(g))} size="sm" />
-                        <span>
-                          Created by <span className="font-medium text-primary hover:underline">{creatorOf(g)}</span>
-                        </span>
-                      </button>
-                      <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
-                        <HStack gap={2} vAlign="center">
-                          <span className="flex -space-x-2">
-                            {g.members.slice(0, 4).map((m) => (
-                              <Avatar key={m} name={m} src={photoOf(m)} size="sm" />
-                            ))}
-                          </span>
-                          <Meta>{g.members.length} members</Meta>
-                        </HStack>
-                        <JoinButton
-                          id={g.id}
-                          onDetails={() =>
-                            setDetail({
-                              from: g.from, to: g.to, note: g.note,
-                              rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", money(g.cost)], ["Who", g.gender], ["University", g.university]],
-                              people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !isOwner },
-                            })
-                          }
-                          label="Ask to join"
-                          isMine={isOwner}
-                          isAsked={askedIds.has(g.id)}
-                          joinStatus={g._myJoinStatus}
-                          blockedReason={genderBlockReason(g.gender, userGender)}
-                          onToggleAsk={(next) =>
-                            void (next ? apiGroups.respond(g.id, "join") : apiGroups.unrespond(g.id, "join"))
-                          }
-                          onRemove={() => {
-                            if (isDemo) {
-                              setMine((m) => ({
-                                ...m,
-                                groups: m.groups.filter((x) => x.id !== g.id),
-                              }));
-                            } else {
-                              void apiGroups.remove(g.id);
-                            }
-                          }}
+                  <RideCard
+                    key={g.id}
+                    when={g.time}
+                    badges={
+                      <>
+                        <Badge
+                          label={isOwner ? "Owner" : isPending ? "Requested" : "Member"}
+                          variant={isOwner ? "blue" : isPending ? "yellow" : "green"}
                         />
-                      </HStack>
-                    </VStack>
-                  </Card>
+                        {genderBadge(g.gender)}
+                      </>
+                    }
+                    from={g.from}
+                    to={g.to}
+                    facts={groupFacts(g, true)}
+                    person={personButton(creatorOf(g), g._owner, `Created this group · ${g.members.length} ${g.members.length === 1 ? "member" : "members"}`)}
+                    actions={groupActions(g)}
+                  />
                 );
               })}
             </div>
@@ -639,70 +583,21 @@ export function CommutePage() {
               {historyPages.page.map((r) => {
                 const isOwner = myIds.has(r.id);
                 return (
-                  <Card key={r.id} padding={5} width="100%">
-                    <VStack gap={4}>
-                      <VStack gap={2}>
-                        <Route from={r.from} to={r.to} />
-                        <HStack hAlign="between" vAlign="start" gap={3}>
-                          <VStack gap={1}>
-                            <Meta>
-                              {r.when} · {r.mode}
-                            </Meta>
-                          </VStack>
-                          <HStack gap={2} wrap="wrap" hAlign="end">
-                            <Badge
-                              label={isOwner ? "Posted" : "Requested"}
-                              variant={isOwner ? "blue" : "green"}
-                            />
-                            {r.gender !== "Anyone" && (
-                              <Badge label={r.gender} variant="blue" />
-                            )}
-                          </HStack>
-                        </HStack>
-                      </VStack>
-                      <HStack gap={4} wrap="wrap">
-                        <Meta>
-                          {r.seatsLeft} {r.seatsLeft === 1 ? "seat" : "seats"} left
-                        </Meta>
-                        <Meta>{money(r.cost)}</Meta>
-                        <Meta>{r.university}</Meta>
-                      </HStack>
-                      <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
-                        <HStack gap={2} vAlign="center">
-                          <Avatar name={r.by} src={photoOf(r.by)} size="sm" />
-                          <Meta>{r.by}</Meta>
-                        </HStack>
-                        <JoinButton
-                          id={r.id}
-                          onDetails={() =>
-                            setDetail({
-                              from: r.from, to: r.to, note: r.note,
-                              rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", money(r.cost)], ["Who", r.gender], ["University", r.university]],
-                              people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
-                            })
-                          }
-                          label="Join this ride"
-                          isMine={isOwner}
-                          isAsked={askedIds.has(r.id)}
-                          joinStatus={r._myJoinStatus}
-                          blockedReason={genderBlockReason(r.gender, userGender)}
-                          onToggleAsk={(next) =>
-                            void (next ? apiRides.respond(r.id, "join") : apiRides.unrespond(r.id, "join"))
-                          }
-                          onRemove={() => {
-                            if (isDemo) {
-                              setMine((m) => ({
-                                ...m,
-                                rides: m.rides.filter((x) => x.id !== r.id),
-                              }));
-                            } else {
-                              void apiRides.remove(r.id);
-                            }
-                          }}
-                        />
-                      </HStack>
-                    </VStack>
-                  </Card>
+                  <RideCard
+                    key={r.id}
+                    when={r.when}
+                    badges={
+                      <>
+                        <Badge label={isOwner ? "Posted" : "Requested"} variant={isOwner ? "blue" : "green"} />
+                        {genderBadge(r.gender)}
+                      </>
+                    }
+                    from={r.from}
+                    to={r.to}
+                    facts={rideFacts(r)}
+                    person={personButton(r.by, r._owner, r.university)}
+                    actions={rideActions(r)}
+                  />
                 );
               })}
             </div>
