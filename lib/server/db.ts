@@ -389,3 +389,40 @@ export async function q<T = Record<string, unknown>>(text: string, params: unkno
   await (g.ready ??= ensureReady(db).catch((e) => { g.ready = undefined; throw e; }));
   return (await db.query(text, params)).rows as T[];
 }
+
+/** Runs `fn` inside a single PostgreSQL transaction (BEGIN / COMMIT / ROLLBACK). */
+export async function tx<T>(
+  fn: (run: <R = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>,
+): Promise<T> {
+  const exec = async (client: { query: Pool["query"] }) => {
+    await (g.ready ??= ensureReady(client).catch((e) => { g.ready = undefined; throw e; }));
+    await client.query("BEGIN");
+    try {
+      const res = await fn(async <R = Record<string, unknown>>(text: string, params: unknown[] = []) => {
+        return (await client.query(text, params)).rows as R[];
+      });
+      await client.query("COMMIT");
+      return res;
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      throw e;
+    }
+  };
+  const scope = IS_SERVERLESS ? als.getStore() : undefined;
+  if (scope) return exec(await getScopeClient(scope));
+  if (IS_SERVERLESS) {
+    const c = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 8000 });
+    await c.connect();
+    try {
+      return await exec(c);
+    } finally {
+      await c.end().catch(() => {});
+    }
+  }
+  const client = await getPool().connect();
+  try {
+    return await exec(client);
+  } finally {
+    client.release();
+  }
+}

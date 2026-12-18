@@ -1,11 +1,13 @@
 import type { NextRequest } from "next/server";
-import { q } from "@/lib/server/db";
-import { admin, body, fail, isAdminUsername, route, str } from "@/lib/server/http";
+import { q, tx } from "@/lib/server/db";
+import { admin, adminUsernames, body, fail, isAdminUsername, route, str } from "@/lib/server/http";
 import { INITIAL_AUDIT } from "@/lib/data/platform-data";
 
-async function addAudit(actor: string, action: string, target: string) {
+type TxRun = <R = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<R[]>;
+
+async function addAudit(run: TxRun, actor: string, action: string, target: string) {
   const id = `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  await q(
+  await run(
     `INSERT INTO audit_logs (id, actor, action, target, time_label) VALUES ($1, $2, $3, $4, 'Just now')`,
     [id, actor, action, target],
   );
@@ -13,7 +15,7 @@ async function addAudit(actor: string, action: string, target: string) {
 
 /** Platform-wide Admin metrics, queues, spaces, users, and audit logs from PostgreSQL */
 export const GET = route(async (req: NextRequest) => {
-  await admin(req);
+  const actor = await admin(req);
   const [verifications, moderation, audit, spaces, users, itemCounts, [counts]] = await Promise.all([
     q(
       `SELECT id, name, username, university, department, year,
@@ -25,7 +27,7 @@ export const GET = route(async (req: NextRequest) => {
        FROM moderation_items ORDER BY (flagged AND status='active') DESC, created_at DESC`,
     ),
     q(
-      `SELECT id, actor, action, target, time_label AS time
+      `SELECT id, actor, action, target, time_label AS time, created_at AS "createdAt"
        FROM audit_logs ORDER BY created_at DESC LIMIT 50`,
     ),
     q(
@@ -61,90 +63,144 @@ export const GET = route(async (req: NextRequest) => {
     ...u,
     isAdmin: isAdminUsername(u.username),
   }));
-  return { verifications, moderation, audit, spaces, users: usersWithRole, byKind, counts };
+  return {
+    currentAdmin: { username: actor.username, name: actor.name },
+    verifications,
+    moderation,
+    audit,
+    spaces,
+    users: usersWithRole,
+    byKind,
+    counts,
+  };
 });
 
-/** Admin governance & moderation actions persisted in PostgreSQL */
+/** Admin governance & moderation actions persisted atomically in PostgreSQL */
 export const POST = route(async (req: NextRequest) => {
   const actor = await admin(req);
   const b = await body(req);
   const action = str(b.action, "action", 40);
+  const actorLabel = actor.name || actor.username;
 
   if (action === "verify") {
     const id = str(b.id, "id", 80);
     const decision = b.decision === "approved" || b.decision === "rejected" ? b.decision : fail(400, "Invalid decision.");
-    const [row] = await q<{ name: string; username: string; university: string }>(
-      `UPDATE id_verifications SET status=$2 WHERE id=$1 RETURNING name, username, university`,
-      [id, decision],
-    );
-    if (!row) fail(404, "Verification request not found.");
-    if (decision === "approved") {
-      await q(`UPDATE users SET verified_at = COALESCE(verified_at, now()) WHERE username=$1`, [row.username]);
-    }
-    await addAudit("Admin", decision === "approved" ? "Approved ID verification" : "Rejected ID verification", `${row.name} (${row.university})`);
-    return { ok: true };
+    return tx(async (run) => {
+      const [row] = await run<{ name: string; username: string; university: string }>(
+        `UPDATE id_verifications SET status=$2 WHERE id=$1 RETURNING name, username, university`,
+        [id, decision],
+      );
+      if (!row) fail(404, "Verification request not found.");
+      if (decision === "approved") {
+        await run(`UPDATE users SET verified_at = COALESCE(verified_at, now()) WHERE username=$1`, [row.username]);
+      }
+      await addAudit(
+        run,
+        actorLabel,
+        decision === "approved" ? "Approved ID verification" : "Rejected ID verification",
+        `${row.name} (${row.university})`,
+      );
+      return { ok: true };
+    });
   }
 
   if (action === "moderate") {
     const id = str(b.id, "id", 80);
     const decision = b.decision === "approved" || b.decision === "removed" ? b.decision : fail(400, "Invalid decision.");
-    const [row] = await q<{ module: string; title: string }>(
-      `UPDATE moderation_items SET status=$2, flagged=false WHERE id=$1 RETURNING module, title`,
-      [id, decision],
-    );
-    if (!row) fail(404, "Moderation item not found.");
-    await addAudit("Admin", decision === "approved" ? "Approved flagged item" : "Removed flagged item", `${row.module}: ${row.title}`);
-    return { ok: true };
+    return tx(async (run) => {
+      const [row] = await run<{ module: string; title: string }>(
+        `UPDATE moderation_items SET status=$2, flagged=false WHERE id=$1 RETURNING module, title`,
+        [id, decision],
+      );
+      if (!row) fail(404, "Moderation item not found.");
+      await addAudit(
+        run,
+        actorLabel,
+        decision === "approved" ? "Approved flagged item" : "Removed flagged item",
+        `${row.module}: ${row.title}`,
+      );
+      return { ok: true };
+    });
   }
 
   if (action === "toggle_space_official") {
     const id = str(b.id, "id", 80);
-    const [row] = await q<{ name: string; official: boolean }>(
-      `UPDATE spaces
-       SET official = NOT official,
-           authority = CASE WHEN NOT official THEN COALESCE(authority, 'Club') ELSE NULL END
-       WHERE id=$1::uuid RETURNING name, official`,
-      [id],
-    );
-    if (!row) fail(404, "Space not found.");
-    await addAudit("Admin", row.official ? "Marked space as Official" : "Moved space to Regular", row.name);
-    return { ok: true };
+    return tx(async (run) => {
+      const [row] = await run<{ name: string; official: boolean }>(
+        `UPDATE spaces
+         SET official = NOT official,
+             authority = CASE WHEN NOT official THEN COALESCE(authority, 'Club') ELSE NULL END
+         WHERE id=$1::uuid RETURNING name, official`,
+        [id],
+      );
+      if (!row) fail(404, "Space not found.");
+      await addAudit(run, actorLabel, row.official ? "Marked space as Official" : "Moved space to Regular", row.name);
+      return { ok: true };
+    });
   }
 
   if (action === "delete_space") {
     const id = str(b.id, "id", 80);
-    const [row] = await q<{ name: string }>(`DELETE FROM spaces WHERE id=$1::uuid RETURNING name`, [id]);
-    if (!row) fail(404, "Space not found.");
-    await addAudit("Admin", "Deleted space", row.name);
-    return { ok: true };
+    return tx(async (run) => {
+      const [row] = await run<{ name: string }>(`DELETE FROM spaces WHERE id=$1::uuid RETURNING name`, [id]);
+      if (!row) fail(404, "Space not found.");
+      await addAudit(run, actorLabel, "Deleted space", row.name);
+      return { ok: true };
+    });
   }
 
   if (action === "toggle_suspend") {
     const username = str(b.username, "username", 80);
-    if (isAdminUsername(username) || username.toLowerCase() === actor.username.toLowerCase()) {
-      fail(400, "Admin accounts cannot be suspended.");
+    if (username.toLowerCase() === actor.username.toLowerCase()) {
+      fail(400, "You cannot suspend your own administrator account.");
     }
-    const [row] = await q<{ name: string; suspended: boolean }>(
-      `UPDATE users
-       SET suspended_at = CASE WHEN suspended_at IS NULL THEN now() ELSE NULL END
-       WHERE username=$1
-       RETURNING name, (suspended_at IS NOT NULL) AS suspended`,
-      [username],
-    );
-    if (!row) fail(404, "User not found.");
-    await addAudit("Admin", row.suspended ? "Suspended user" : "Reinstated user", `${row.name} (@${username})`);
-    return { ok: true };
+    if (isAdminUsername(username)) {
+      fail(400, "Administrator accounts cannot be suspended.");
+    }
+    return tx(async (run) => {
+      // Serialize concurrent suspension requests so the last-admin invariant cannot race
+      await run(`SELECT pg_advisory_xact_lock(hashtext('admin:suspend'))`);
+      const [target] = await run<{ id: string; name: string; suspended: boolean }>(
+        `SELECT id, name, (suspended_at IS NOT NULL) AS suspended FROM users WHERE lower(username)=lower($1) FOR UPDATE`,
+        [username],
+      );
+      if (!target) fail(404, "User not found.");
+      if (!target.suspended && isAdminUsername(username)) {
+        const admins = adminUsernames();
+        const [activeAdmins] = await run<{ n: number }>(
+          `SELECT count(*)::int AS n FROM users WHERE lower(username) = ANY($1) AND suspended_at IS NULL`,
+          [admins],
+        );
+        if ((activeAdmins?.n ?? 0) <= 1) {
+          fail(400, "Cannot suspend the last active administrator.");
+        }
+      }
+      const [row] = await run<{ name: string; suspended: boolean }>(
+        `UPDATE users
+         SET suspended_at = CASE WHEN suspended_at IS NULL THEN now() ELSE NULL END
+         WHERE id=$1
+         RETURNING name, (suspended_at IS NOT NULL) AS suspended`,
+        [target.id],
+      );
+      await addAudit(run, actorLabel, row.suspended ? "Suspended user" : "Reinstated user", `${row.name} (@${username})`);
+      return { ok: true };
+    });
   }
 
   if (action === "reset_audit") {
-    await q(`DELETE FROM audit_logs`);
-    for (const a of INITIAL_AUDIT) {
-      await q(
-        `INSERT INTO audit_logs (id, actor, action, target, time_label) VALUES ($1, $2, $3, $4, $5)`,
-        [a.id, a.actor, a.action, a.target, a.time],
-      );
+    if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_DEMO_LOGIN !== "1") {
+      fail(403, "Demo audit reset is disabled in production.");
     }
-    return { ok: true };
+    return tx(async (run) => {
+      await run(`DELETE FROM audit_logs`);
+      for (const a of INITIAL_AUDIT) {
+        await run(
+          `INSERT INTO audit_logs (id, actor, action, target, time_label) VALUES ($1, $2, $3, $4, $5)`,
+          [a.id, a.actor, a.action, a.target, a.time],
+        );
+      }
+      return { ok: true };
+    });
   }
 
   return fail(400, "Unknown admin action.");

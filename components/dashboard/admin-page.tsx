@@ -50,8 +50,10 @@ import {
   Meta,
   PageLoader,
   SearchBox,
+  formatRelativeTime,
   usePaged,
 } from "@/components/dashboard/feature-ui";
+import { useMe } from "@/components/dashboard/use-me";
 import { useStored } from "@/components/dashboard/local-store";
 import {
   readDemoSpaces,
@@ -94,6 +96,7 @@ type AdminUser = {
 };
 
 type AdminApiResponse = {
+  currentAdmin?: { username: string; name: string };
   verifications: IdVerification[];
   moderation: ModerationItem[];
   audit: AuditEntry[];
@@ -199,6 +202,22 @@ function DetailDialog({ title, rows, onClose }: { title: string; rows: DetailRow
     </Dialog>
   );
 }
+
+const exactTimestamp = (iso?: string, fallback = "") => {
+  if (!iso) return fallback;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? fallback
+    : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+};
+
+type ConfirmAction = {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  variant?: "primary" | "destructive";
+  run: () => Promise<void>;
+};
 
 const ADMIN_TITLES: Record<AdminTab, string> = {
   overview: "Platform health at a glance.",
@@ -443,6 +462,7 @@ const tally = (xs: string[], top = 6): [string, number][] => {
 
 export function AdminPage() {
   const showToast = useToast();
+  const me = useMe();
   const [tab, setTab] = useState<AdminTab>("overview");
   const [detail, setDetail] = useState<string | null>(null);
   useEffect(() => {
@@ -495,69 +515,73 @@ export function AdminPage() {
     isDemo ? "allowed" : "checking",
   );
   const [accessError, setAccessError] = useState<{ status: number; message: string } | null>(null);
+  const [currentAdmin, setCurrentAdmin] = useState<{ username: string; name: string } | undefined>(
+    () => cachedAdmin?.currentAdmin,
+  );
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
 
-  const loadAdmin = useCallback(() => {
+  const loadAdmin = useCallback(async () => {
     if (isDemo) return;
-    api<AdminApiResponse>("/admin").then(
-      (d) => {
-        writeCache("admin", d);
-        setAccessError(null);
-        setAccessState("allowed");
-        setVerifications(d.verifications);
-        setModItems(d.moderation);
-        setAudit(d.audit);
-        setSpaces(d.spaces);
-        setByKind(d.byKind);
-        setActivity(d.counts);
-        setApiUsers(
-          d.users.map((u) => ({
-            id: u.username,
-            username: u.username,
-            name: u.name,
-            university: u.university,
-            department: u.department,
-            year: u.year,
-            avatar: fileAvatarUrl(u.username, u.avatarV) ?? photoOf(u.name) ?? "",
-            gender: u.gender ?? "",
-            skills: u.skills ?? [],
-            interests: u.interests ?? [],
-            district: u.hometown ?? "",
-            suspended: u.suspended,
-            isAdmin: u.isAdmin,
-          })),
-        );
-        setSuspended(d.users.filter((u) => u.suspended).map((u) => u.username));
-      },
-      (err: unknown) => {
-        if (err instanceof ApiFail && (err.status === 401 || err.status === 403)) {
-          try {
-            sessionStorage.removeItem("universe:swr:v1:admin");
-          } catch {}
-          setApiUsers(null);
-          setAccessError({
-            status: err.status,
-            message:
-              err.status === 401
-                ? "Please sign in with an authorized administrator account to access the Admin Panel."
-                : "Access restricted. Your account does not have administrator permissions to view this page.",
-          });
-          setAccessState("denied");
-          return;
-        }
+    try {
+      const d = await api<AdminApiResponse>("/admin");
+      writeCache("admin", d);
+      setAccessError(null);
+      setAccessState("allowed");
+      if (d.currentAdmin) setCurrentAdmin(d.currentAdmin);
+      setVerifications(d.verifications);
+      setModItems(d.moderation);
+      setAudit(d.audit);
+      setSpaces(d.spaces);
+      setByKind(d.byKind);
+      setActivity(d.counts);
+      setApiUsers(
+        d.users.map((u) => ({
+          id: u.username,
+          username: u.username,
+          name: u.name,
+          university: u.university,
+          department: u.department,
+          year: u.year,
+          avatar: fileAvatarUrl(u.username, u.avatarV) ?? photoOf(u.name) ?? "",
+          gender: u.gender ?? "",
+          skills: u.skills ?? [],
+          interests: u.interests ?? [],
+          district: u.hometown ?? "",
+          suspended: u.suspended,
+          isAdmin: u.isAdmin,
+        })),
+      );
+      setSuspended(d.users.filter((u) => u.suspended).map((u) => u.username));
+    } catch (err: unknown) {
+      if (err instanceof ApiFail && (err.status === 401 || err.status === 403)) {
+        try {
+          sessionStorage.removeItem("universe:swr:v1:admin");
+        } catch {}
+        setApiUsers(null);
         setAccessError({
-          status: err instanceof ApiFail ? err.status : 500,
+          status: err.status,
           message:
-            err instanceof Error && err.message
-              ? err.message
-              : "Could not verify administrator permissions. Please try again.",
+            err.status === 401
+              ? "Please sign in with an authorized administrator account to access the Admin Panel."
+              : "Access restricted. Your account does not have administrator permissions to view this page.",
         });
         setAccessState("denied");
-      },
-    );
+        return;
+      }
+      setAccessError({
+        status: err instanceof ApiFail ? err.status : 500,
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : "Could not verify administrator permissions. Please try again.",
+      });
+      setAccessState("denied");
+    }
   }, [setVerifications, setModItems, setAudit, setSuspended]);
 
   useEffect(() => {
-    if (!isDemo) loadAdmin();
+    if (!isDemo) void loadAdmin();
   }, [loadAdmin]);
 
   const adminUsers: AdminUser[] = useMemo(
@@ -581,10 +605,13 @@ export function AdminPage() {
     [apiUsers, suspended],
   );
 
+  const activeAdminUsername = currentAdmin?.username ?? me?.username;
+  const activeAdminName = currentAdmin?.name ?? me?.name ?? "Admin";
+
   const logAction = (action: string, target: string) => {
     setAudit((prev) => [
-      { id: `aud-${Date.now()}`, actor: "Admin", action, target, time: "Just now" },
-      ...prev.slice(0, 29),
+      { id: `aud-${Date.now()}`, actor: activeAdminName, action, target, time: "Just now", createdAt: new Date().toISOString() },
+      ...prev.slice(0, 49),
     ]);
   };
 
@@ -671,87 +698,143 @@ export function AdminPage() {
   const avgFollowers = spaces.length ? Math.round(spaces.reduce((n, x) => n + (x.members ?? 0), 0) / spaces.length) : 0;
 
 
-  const postAdmin = (payload: Record<string, unknown>) =>
-    api("/admin", { method: "POST", body: payload }).then(
-      () => loadAdmin(),
-      (e) => showToast({ body: (e as Error).message }),
-    );
+  const runMutation = async (
+    key: string,
+    payload: Record<string, unknown>,
+    onDemo: () => void,
+    successMsg: string,
+  ): Promise<boolean> => {
+    if (busyKey !== null) return false;
+    setBusyKey(key);
+    try {
+      if (isDemo) {
+        onDemo();
+      } else {
+        await api("/admin", { method: "POST", body: payload });
+        await loadAdmin();
+      }
+      showToast({ body: successMsg });
+      return true;
+    } catch (e) {
+      showToast({ body: (e as Error).message || "Action failed. Please try again." });
+      return false;
+    } finally {
+      setBusyKey(null);
+    }
+  };
 
   const reviewVerification = (v: IdVerification, status: "approved" | "rejected") => {
-    setVerifications((prev) =>
-      prev.map((x) => (x.id === v.id ? { ...x, status } : x)),
+    void runMutation(
+      `verify:${v.id}`,
+      { action: "verify", id: v.id, decision: status },
+      () => {
+        setVerifications((prev) => prev.map((x) => (x.id === v.id ? { ...x, status } : x)));
+        logAction(
+          status === "approved" ? "Approved ID verification" : "Rejected ID verification",
+          `${v.name} (${v.university})`,
+        );
+      },
+      `${v.name} ${status === "approved" ? "approved and verified" : "rejected"}.`,
     );
-    logAction(
-      status === "approved" ? "Approved ID verification" : "Rejected ID verification",
-      `${v.name} (${v.university})`,
-    );
-    if (!isDemo) void postAdmin({ action: "verify", id: v.id, decision: status });
-    showToast({
-      body: `${v.name} ${status === "approved" ? "approved and verified" : "rejected"}.`,
-    });
   };
 
   const moderateItem = (item: ModerationItem, status: "approved" | "removed") => {
-    setModItems((prev) =>
-      prev.map((x) =>
-        x.id === item.id ? { ...x, status, flagged: false } : x,
-      ),
+    void runMutation(
+      `mod:${item.id}`,
+      { action: "moderate", id: item.id, decision: status },
+      () => {
+        setModItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, status, flagged: false } : x)));
+        logAction(status === "approved" ? "Cleared flagged content" : `Removed ${item.module} item`, item.title);
+      },
+      status === "approved" ? "Marked safe and cleared." : "Removed from platform.",
     );
-    logAction(
-      status === "approved" ? "Cleared flagged content" : `Removed ${item.module} item`,
-      item.title,
-    );
-    if (!isDemo) void postAdmin({ action: "moderate", id: item.id, decision: status });
-    showToast({
-      body: status === "approved" ? "Marked safe and cleared." : "Removed from platform.",
-    });
   };
 
   const toggleSpaceOfficial = (s: Space) => {
     const nextOfficial = !isOfficialSpace(s);
-    const next = spaces.map((x) =>
-      x.id === s.id
-        ? {
-            ...x,
-            official: nextOfficial,
-            authority: nextOfficial ? (x.authority ?? "Club") : undefined,
-          }
-        : x,
-    );
-    setSpaces(next);
-    if (isDemo) writeDemoSpaces(next);
-    else void postAdmin({ action: "toggle_space_official", id: s.id });
-    logAction(
-      nextOfficial ? "Marked space as Official" : "Moved space to Regular",
-      s.name,
-    );
-    showToast({
-      body: `${s.name} is now ${nextOfficial ? "an Official Space" : "a Regular Space"}.`,
+    setConfirmAction({
+      title: nextOfficial ? `Verify ${s.name} as Official?` : `Move ${s.name} to Regular?`,
+      body: nextOfficial
+        ? "This adds the Official badge and restricts posting to space moderators."
+        : "This removes the Official badge from the space.",
+      confirmLabel: nextOfficial ? "Verify Official" : "Set Regular",
+      variant: "primary",
+      run: async () => {
+        const ok = await runMutation(
+          `space:${s.id}`,
+          { action: "toggle_space_official", id: s.id },
+          () => {
+            const next = spaces.map((x) =>
+              x.id === s.id
+                ? { ...x, official: nextOfficial, authority: nextOfficial ? (x.authority ?? "Club") : undefined }
+                : x,
+            );
+            setSpaces(next);
+            writeDemoSpaces(next);
+            logAction(nextOfficial ? "Marked space as Official" : "Moved space to Regular", s.name);
+          },
+          `${s.name} is now ${nextOfficial ? "an Official Space" : "a Regular Space"}.`,
+        );
+        if (ok) setConfirmAction(null);
+      },
     });
   };
 
   const deleteSpace = (s: Space) => {
-    const next = spaces.filter((x) => x.id !== s.id);
-    setSpaces(next);
-    if (isDemo) writeDemoSpaces(next);
-    else void postAdmin({ action: "delete_space", id: s.id });
-    logAction("Deleted space", s.name);
-    showToast({ body: `Removed ${s.name}.` });
+    setConfirmAction({
+      title: `Delete ${s.name}?`,
+      body: "This permanently removes the space and its posts.",
+      confirmLabel: "Delete space",
+      variant: "destructive",
+      run: async () => {
+        const ok = await runMutation(
+          `space:${s.id}`,
+          { action: "delete_space", id: s.id },
+          () => {
+            const next = spaces.filter((x) => x.id !== s.id);
+            setSpaces(next);
+            writeDemoSpaces(next);
+            logAction("Deleted space", s.name);
+          },
+          `Removed ${s.name}.`,
+        );
+        if (ok) setConfirmAction(null);
+      },
+    });
   };
 
-  const toggleSuspend = (username: string, name: string, isProtectedAdmin?: boolean) => {
-    if (isProtectedAdmin || username === "tanvir_01") {
-      showToast({ body: "Admin accounts cannot be suspended." });
+  const toggleSuspend = (s: AdminUser) => {
+    const isSelf = Boolean(activeAdminUsername && s.username.toLowerCase() === activeAdminUsername.toLowerCase());
+    if (s.isAdmin || isSelf) {
+      showToast({
+        body: isSelf
+          ? "You cannot suspend your own administrator account."
+          : "Administrator accounts cannot be suspended.",
+      });
       return;
     }
-    const isSusp = suspended.includes(username);
-    setSuspended((prev) =>
-      isSusp ? prev.filter((u) => u !== username) : [...prev, username],
-    );
-    if (!isDemo) void postAdmin({ action: "toggle_suspend", username });
-    logAction(isSusp ? "Reinstated user" : "Suspended user", `${name} (@${username})`);
-    showToast({
-      body: isSusp ? `${name} reinstated.` : `${name} suspended.`,
+    const isSusp = suspended.includes(s.username);
+    setConfirmAction({
+      title: isSusp ? `Reinstate ${s.name}?` : `Suspend ${s.name}?`,
+      body: isSusp
+        ? `@${s.username} will regain access to UniVerse.`
+        : `@${s.username} will be signed out and blocked from posting until reinstated.`,
+      confirmLabel: isSusp ? "Reinstate" : "Suspend",
+      variant: isSusp ? "primary" : "destructive",
+      run: async () => {
+        const ok = await runMutation(
+          `suspend:${s.username}`,
+          { action: "toggle_suspend", username: s.username },
+          () => {
+            setSuspended((prev) =>
+              isSusp ? prev.filter((u) => u !== s.username) : [...prev, s.username],
+            );
+            logAction(isSusp ? "Reinstated user" : "Suspended user", `${s.name} (@${s.username})`);
+          },
+          isSusp ? `${s.name} reinstated.` : `${s.name} suspended.`,
+        );
+        if (ok) setConfirmAction(null);
+      },
     });
   };
 
@@ -784,13 +867,36 @@ export function AdminPage() {
     return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
   }, [modItems]);
 
+  const sortedAudit = useMemo(() => {
+    return [...audit].sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : NaN;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : NaN;
+      if (!Number.isNaN(ta) && !Number.isNaN(tb)) return tb - ta;
+      if (!Number.isNaN(tb)) return 1;
+      if (!Number.isNaN(ta)) return -1;
+      return 0;
+    });
+  }, [audit]);
+
+  const filteredAudit = sortedAudit.filter((a) => {
+    const q = auditQ.trim().toLowerCase();
+    return !q || `${a.action} ${a.target} ${a.actor}`.toLowerCase().includes(q);
+  });
+
   const exportAudit = () => {
     const esc = (x: string) => `"${x.replace(/"/g, '""')}"`;
-    const csv = ["Actor,Action,Target,Time", ...audit.map((a) => [a.actor, a.action, a.target, a.time].map(esc).join(","))].join("\n");
+    const csv = [
+      "Actor,Action,Target,Time,Exact Time",
+      ...filteredAudit.map((a) =>
+        [a.actor, a.action, a.target, formatRelativeTime(a.createdAt, a.time), exactTimestamp(a.createdAt, a.time)]
+          .map(esc)
+          .join(","),
+      ),
+    ].join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "audit-log.csv";
+    link.download = auditQ.trim() ? "audit-log-filtered.csv" : "audit-log.csv";
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -818,10 +924,7 @@ export function AdminPage() {
     );
   });
 
-  const filteredAudit = audit.filter((a) => {
-    const q = auditQ.trim().toLowerCase();
-    return !q || `${a.action} ${a.target} ${a.actor}`.toLowerCase().includes(q);
-  });
+  // filteredAudit is computed above sortedAudit -> exportAudit
   // Each list shows only as many rows as fit the screen, so no tab scrolls
   const auditPages = usePaged(filteredAudit, 7, auditQ);
   const verifyPages = usePaged(filteredVerifications, 4, `${verifyFilter}|${verifyQ}`);
@@ -1044,13 +1147,15 @@ export function AdminPage() {
                 }
               >
                 <div className="flex flex-col divide-y divide-border">
-                  {audit.slice(0, 5).map((a) => (
+                  {sortedAudit.slice(0, 5).map((a) => (
                     <div key={a.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
                       <div className="min-w-0">
                         <div className="truncate text-[13px] font-medium text-primary">{a.action}</div>
                         <Meta>{a.target}</Meta>
                       </div>
-                      <Meta>{a.time}</Meta>
+                      <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
+                        {formatRelativeTime(a.createdAt, a.time)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -1174,13 +1279,15 @@ export function AdminPage() {
             </Panel>
             <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>
               <div className="flex flex-col divide-y divide-border">
-                {audit.slice(0, 4).map((a) => (
+                {sortedAudit.slice(0, 4).map((a) => (
                   <div key={a.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <div className="truncate text-[13px] font-medium text-primary">{a.action}</div>
                       <Meta>{a.target}</Meta>
                     </div>
-                    <Meta>{a.time}</Meta>
+                    <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
+                      {formatRelativeTime(a.createdAt, a.time)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -1200,27 +1307,39 @@ export function AdminPage() {
                   placeholder="Search audit actions, actors, or targets…"
                 />
               </div>
-              {audit.length > 0 && (
-                <Button label="Export CSV" variant="secondary" size="sm" icon={<Download className="size-3.5" />} onClick={exportAudit} />
+              {filteredAudit.length > 0 && (
+                <span title={auditQ.trim() ? "Exports the currently filtered audit entries as CSV" : "Exports all audit log entries as CSV"}>
+                  <Button
+                    label={auditQ.trim() ? `Export filtered (${filteredAudit.length})` : "Export CSV"}
+                    variant="secondary"
+                    size="sm"
+                    icon={<Download className="size-3.5" />}
+                    onClick={exportAudit}
+                  />
+                </span>
               )}
-              {audit.length > 0 && (
+              {isDemo && audit.length > 0 && (
                 <Button
                   label="Reset to demo log"
                   variant="secondary"
                   size="sm"
                   onClick={() => {
-                    if (isDemo) setAudit(INITIAL_AUDIT);
-                    else void postAdmin({ action: "reset_audit" });
+                    setAudit(INITIAL_AUDIT);
                     showToast({ body: "Audit log reset to demo entries." });
                   }}
                 />
               )}
             </HStack>
 
-            {filteredAudit.length === 0 ? (
+            {sortedAudit.length === 0 ? (
               <Empty
-                title="No audit entries found"
+                title="No audit entries yet"
                 body="Actions taken on verifications, content, spaces, and users appear here."
+              />
+            ) : filteredAudit.length === 0 ? (
+              <Empty
+                title="No matching audit entries"
+                body={`Nothing matches "${auditQ.trim()}". Clear the search to see all ${sortedAudit.length} entries.`}
               />
             ) : (
               <>
@@ -1235,7 +1354,9 @@ export function AdminPage() {
                           </HStack>
                           <Meta>{a.target}</Meta>
                         </VStack>
-                        <Meta>{a.time}</Meta>
+                        <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
+                          {formatRelativeTime(a.createdAt, a.time)}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -1303,9 +1424,10 @@ export function AdminPage() {
                   {v.status === "pending" && (
                     <HStack gap={2}>
                       <Button
-                        label="Approve"
+                        label={busyKey === `verify:${v.id}` ? "Saving…" : "Approve"}
                         size="sm"
                         variant="primary"
+                        isDisabled={busyKey !== null}
                         icon={<Check className="size-3.5" />}
                         onClick={() => reviewVerification(v, "approved")}
                       />
@@ -1313,6 +1435,7 @@ export function AdminPage() {
                         label="Reject"
                         size="sm"
                         variant="ghost"
+                        isDisabled={busyKey !== null}
                         icon={<X className="size-3.5" />}
                         onClick={() => reviewVerification(v, "rejected")}
                       />
@@ -1375,9 +1498,10 @@ export function AdminPage() {
                       <HStack gap={2}>
                         {item.status !== "approved" && (
                           <Button
-                            label="Approve"
+                            label={busyKey === `mod:${item.id}` ? "Saving…" : "Approve"}
                             size="sm"
                             variant="secondary"
+                            isDisabled={busyKey !== null}
                             icon={<Check className="size-3.5" />}
                             onClick={() => moderateItem(item, "approved")}
                           />
@@ -1386,6 +1510,7 @@ export function AdminPage() {
                           label="Remove"
                           size="sm"
                           variant="ghost"
+                          isDisabled={busyKey !== null}
                           icon={<Trash2 className="size-3.5 text-red-500" />}
                           onClick={() => moderateItem(item, "removed")}
                         />
@@ -1443,6 +1568,7 @@ export function AdminPage() {
                           label={official ? "Set Regular" : "Verify Official"}
                           size="sm"
                           variant="secondary"
+                          isDisabled={busyKey !== null}
                           icon={<ShieldCheck className="size-3.5" />}
                           onClick={() => toggleSpaceOfficial(s)}
                         />
@@ -1450,6 +1576,7 @@ export function AdminPage() {
                           label="Delete"
                           size="sm"
                           variant="ghost"
+                          isDisabled={busyKey !== null}
                           icon={<Trash2 className="size-3.5 text-red-500" />}
                           onClick={() => deleteSpace(s)}
                         />
@@ -1481,6 +1608,11 @@ export function AdminPage() {
             <VStack gap={3}>
               {userPages.page.map((s) => {
                 const isSusp = suspended.includes(s.username);
+                const isSelf = Boolean(activeAdminUsername && s.username.toLowerCase() === activeAdminUsername.toLowerCase());
+                const isProtected = Boolean(s.isAdmin || isSelf);
+                const disabledReason = isSelf
+                  ? "You cannot suspend your own administrator account."
+                  : "Administrator accounts cannot be suspended.";
                 return (
                   <Card key={s.id} padding={4} width="100%">
                     <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
@@ -1492,7 +1624,7 @@ export function AdminPage() {
                               {s.name}
                             </span>
                             <Badge label={s.university} variant="blue" />
-                            {s.isAdmin && <Badge label="Admin" variant="blue" />}
+                            {isProtected && <Badge label="Admin" variant="blue" />}
                             {isSusp ? (
                               <Badge label="Suspended" variant="purple" />
                             ) : (
@@ -1505,13 +1637,22 @@ export function AdminPage() {
                         </VStack>
                       </HStack>
 
-                      {s.isAdmin && !isSusp ? (
-                        <Badge label="Protected" variant="blue" />
+                      {isProtected && !isSusp ? (
+                        <span title={disabledReason}>
+                          <Button
+                            label="Suspend"
+                            size="sm"
+                            variant="ghost"
+                            isDisabled
+                            icon={<UserX className="size-3.5 text-secondary" />}
+                          />
+                        </span>
                       ) : (
                         <Button
                           label={isSusp ? "Reinstate" : "Suspend"}
                           size="sm"
                           variant={isSusp ? "secondary" : "ghost"}
+                          isDisabled={busyKey !== null}
                           icon={
                             isSusp ? (
                               <UserCheck className="size-3.5 text-emerald-500" />
@@ -1519,7 +1660,7 @@ export function AdminPage() {
                               <UserX className="size-3.5 text-red-500" />
                             )
                           }
-                          onClick={() => toggleSuspend(s.username, s.name, s.isAdmin)}
+                          onClick={() => toggleSuspend(s)}
                         />
                       )}
                     </HStack>
@@ -1533,6 +1674,41 @@ export function AdminPage() {
         </div>
         )}
       </div>
+      <Dialog
+        isOpen={confirmAction !== null}
+        onOpenChange={(o) => {
+          if (!o && busyKey === null) setConfirmAction(null);
+        }}
+        width={440}
+      >
+        {confirmAction && (
+          <>
+            <DialogHeader
+              title={confirmAction.title}
+              onOpenChange={() => {
+                if (busyKey === null) setConfirmAction(null);
+              }}
+            />
+            <div className="flex flex-col gap-4 pt-3">
+              <Text type="body" color="secondary">{confirmAction.body}</Text>
+              <HStack gap={2} hAlign="end">
+                <Button
+                  label="Cancel"
+                  variant="ghost"
+                  isDisabled={busyKey !== null}
+                  onClick={() => setConfirmAction(null)}
+                />
+                <Button
+                  label={busyKey !== null ? "Working…" : confirmAction.confirmLabel}
+                  variant={confirmAction.variant ?? "primary"}
+                  isDisabled={busyKey !== null}
+                  onClick={() => void confirmAction.run()}
+                />
+              </HStack>
+            </div>
+          </>
+        )}
+      </Dialog>
     </AppFrame>
   );
 }

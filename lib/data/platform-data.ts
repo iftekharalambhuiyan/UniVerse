@@ -397,6 +397,7 @@ export type AuditEntry = {
   action: string;
   target: string;
   time: string;
+  createdAt?: string;
 };
 
 export const INITIAL_VERIFICATIONS: IdVerification[] = [

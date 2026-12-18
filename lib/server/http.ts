@@ -124,12 +124,15 @@ export async function me(req: NextRequest): Promise<User> {
   return u ?? fail(401, "Sign in first.");
 }
 
+/** Configured administrator usernames (comma separated; none in production unless ADMIN_USERNAMES is set) */
+export function adminUsernames(): string[] {
+  const raw = process.env.ADMIN_USERNAMES ?? (process.env.NODE_ENV === "production" ? "" : "tanvir_01");
+  return raw.toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
+}
+
 /** True if `username` is on the ADMIN_USERNAMES list (comma separated; none in production unless set) */
 export function isAdminUsername(username: string): boolean {
-  // fail closed: in production nobody is an admin until ADMIN_USERNAMES is set; the demo admin is only a dev default
-  const raw = process.env.ADMIN_USERNAMES ?? (process.env.NODE_ENV === "production" ? "" : "tanvir_01");
-  const list = raw.toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
-  return list.includes(username.toLowerCase());
+  return adminUsernames().includes(username.toLowerCase());
 }
 
 /** Signed-in user who is on the ADMIN_USERNAMES list (comma separated; none in production unless set) */
