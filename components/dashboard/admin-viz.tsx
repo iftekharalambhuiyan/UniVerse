@@ -150,7 +150,7 @@ export function ChartCard({
   title,
   sub,
   data,
-  height = 158,
+  height = 148,
   className = "",
   children,
 }: {
@@ -163,8 +163,8 @@ export function ChartCard({
 }) {
   const [table, setTable] = useState(false);
   return (
-    <Card padding={4} width="100%" className={`h-full min-w-0 ${className}`}>
-      <div className="flex h-full min-w-0 flex-col gap-3">
+    <Card padding={3} width="100%" className={`h-full min-w-0 ${className}`}>
+      <div className="flex h-full min-w-0 flex-col gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[15px] font-semibold text-primary">{title}</div>
@@ -206,9 +206,17 @@ export function ChartCard({
   );
 }
 
-/** Two columns from medium screens; a `wide` card spans both */
-export function ChartGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">{children}</div>;
+/** Responsive chart grid: 3 columns (or 4 for dense tabs) on xl screens so all charts fit in 2 rows */
+export function ChartGrid({ children, cols = 3 }: { children: ReactNode; cols?: 3 | 4 }) {
+  return (
+    <div
+      className={`grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 ${
+        cols === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"
+      }`}
+    >
+      {children}
+    </div>
+  );
 }
 
 type TipItem = { name?: unknown; value?: unknown; payload?: Record<string, unknown> };

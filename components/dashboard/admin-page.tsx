@@ -267,13 +267,13 @@ const ADMIN_NAMES: Record<AdminTab, string> = {
   verifications: "ID Verifications",
   content: "Content Queue",
   spaces: "Space Management",
-  users: "Account Management",
+  users: "User Management",
   marketplace: "Marketplace Insights",
   accommodation: "Accommodation Insights",
   commute: "Commute Insights",
   lostfound: "Lost & Found Insights",
   tools: "Tools Insights",
-  jobs: "Job Posts",
+  jobs: "Job Posts Management",
 };
 
 type DetailRow = { key: string; title: string; sub: string; keywords?: string; avatar?: string; logo?: string; facets?: Record<string, string> };
@@ -1042,7 +1042,7 @@ export function AdminPage() {
         content: flaggedItems.length,
       }}
     >
-      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-3 px-4 py-4 sm:px-6 lg:h-dvh lg:overflow-hidden lg:px-8 lg:py-5">
+      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2.5 px-4 py-3 sm:px-6 lg:h-dvh lg:overflow-hidden lg:px-8 lg:py-4">
         <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
             <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-tight text-primary">
@@ -1080,7 +1080,7 @@ export function AdminPage() {
         {!isDemo && apiUsers === null ? (
           <PageLoader variant="grid" label="Loading admin console…" count={4} />
         ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
         {tab === "overview" && (
           <>
             <div className="grid shrink-0 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">

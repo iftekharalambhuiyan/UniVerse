@@ -234,7 +234,7 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
         title="Peak usage time"
         sub={`Busiest: ${peak?.value ? peak.name : "—"}${day !== undefined ? ` on ${WEEK[day]}` : ""} · Bangladesh time, last 30 days`}
         className="md:col-span-2"
-        height={165}
+        height={148}
       >
         <Heatmap cells={heat} day={day} hour={hour} onDay={setDay} onHour={setHour} />
       </ChartCard>
@@ -423,7 +423,7 @@ export function AccommodationInsights({ items }: { items: AdminItem[] }) {
         <Stat label="Average rent" value={taka(avg(offers.map(amount).filter((n): n is number => n !== null)))} sub="per month" />
         <Stat label="Average budget" value={taka(avg(wanted.map(amount).filter((n): n is number => n !== null)))} sub="of students looking" />
       </Stats>
-      <ChartGrid>
+      <ChartGrid cols={4}>
         <ChartCard title="Offered vs looking" data={f.counts("side")}>
           <Donut data={f.counts("side")} active={f.sel.side} onPick={f.pick("side")} unit="posts" rank={f.rank("side")} />
         </ChartCard>
@@ -442,7 +442,7 @@ export function AccommodationInsights({ items }: { items: AdminItem[] }) {
         <ChartCard title="Who can apply" data={f.counts("for")}>
           <Donut data={f.counts("for", { top: 5, other: true })} active={f.sel.for} onPick={f.pick("for")} unit="posts" rank={f.rank("for")} />
         </ChartCard>
-        <ChartCard title="Amenities" sub="Top 6, places that list each" data={f.counts("amenities")}>
+        <ChartCard title="Amenities" sub="Top 6, places that list each" data={f.counts("amenities")} className="xl:col-span-2">
           <RadialBars data={f.counts("amenities", { top: 6 })} active={f.sel.amenities} onPick={f.pick("amenities")} unit="places" rank={f.rank("amenities")} />
         </ChartCard>
       </ChartGrid>
@@ -654,7 +654,7 @@ export function JobModeration({ items, onRemove, busyKey }: { items: AdminItem[]
   const jobs = of(items, "jobs").filter((j) =>
     [s(j.data.title), s(j.data.company), j.ownerName, j.university].join(" ").toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const jobPages = usePaged(jobs, 5, q);
+  const jobPages = usePaged(jobs, 4, q);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <Toolbar>

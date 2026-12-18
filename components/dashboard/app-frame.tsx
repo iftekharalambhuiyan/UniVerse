@@ -213,9 +213,9 @@ const adminNav: { id: string; label: string; icon: LucideIcon; section: string }
   { id: "moderation", label: "Safety Overview", icon: ShieldAlert, section: "Moderation" },
   { id: "verifications", label: "ID Verifications", icon: BadgeCheck, section: "Moderation" },
   { id: "content", label: "Content Queue", icon: Flag, section: "Moderation" },
-  { id: "jobs", label: "Job Posts", icon: Briefcase, section: "Moderation" },
+  { id: "jobs", label: "Job Posts Management", icon: Briefcase, section: "Moderation" },
   { id: "spaces", label: "Space Management", icon: LayoutGrid, section: "Moderation" },
-  { id: "users", label: "Account Management", icon: UserCog, section: "Moderation" },
+  { id: "users", label: "User Management", icon: UserCog, section: "Moderation" },
 ];
 
 const ADMIN_COLORED = Object.fromEntries(
