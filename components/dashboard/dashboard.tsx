@@ -141,7 +141,7 @@ function Panel({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="h-full scroll-mt-6">
-      <Card padding={3} width="100%" height="100%">
+      <Card padding={4} width="100%" height="100%">
         <VStack gap={2} height="100%">
           <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
             <VStack gap={0.5}>
@@ -162,7 +162,7 @@ function Panel({
             {empty ? emptyAction : action}
           </HStack>
           {/* laptops: rows that don't fit wrap into a hidden second column, so a short screen drops a row instead of scrolling */}
-          <div className={`${empty ? "" : "pt-3 "}flex min-h-0 flex-1 flex-col lg:overflow-hidden lg:[&>ul]:h-full lg:[&>ul]:flex-wrap lg:[&>ul>li]:w-full`}>
+          <div className={`${empty ? "" : "pt-1 "}flex min-h-0 flex-1 flex-col lg:overflow-hidden lg:[&>ul]:h-full lg:[&>ul]:flex-wrap lg:[&>ul>li]:w-full`}>
             {empty ?? children}
           </div>
         </VStack>
