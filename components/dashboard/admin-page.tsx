@@ -123,15 +123,96 @@ const VERIFY_FILTERS = ["Pending", "Approved", "Rejected", "All"] as const;
 const USER_FILTERS = ["All", "Active", "Suspended"] as const;
 const SPACE_FILTERS = ["All", "Official", "Regular"] as const;
 
-const CONTENT_FILTERS = [
+const CONTENT_STATUS_FILTERS = ["All", "Flagged", "Approved"] as const;
+const CONTENT_MODULES = [
   "All",
-  "Flagged",
   "Feed",
   "Marketplace",
   "Accommodation",
   "Lost & Found",
   "Job Board",
 ] as const;
+
+const ADMIN_TABS: readonly AdminTab[] = [
+  "overview",
+  "students",
+  "moderation",
+  "audit",
+  "verifications",
+  "content",
+  "spaces",
+  "users",
+];
+
+type VerifyFilter = (typeof VERIFY_FILTERS)[number];
+type UserFilter = (typeof USER_FILTERS)[number];
+type SpaceFilter = (typeof SPACE_FILTERS)[number];
+type ContentStatusFilter = (typeof CONTENT_STATUS_FILTERS)[number];
+type ContentModuleFilter = (typeof CONTENT_MODULES)[number];
+
+type AdminRouteState = {
+  tab: AdminTab;
+  verifyFilter: VerifyFilter;
+  contentStatus: ContentStatusFilter;
+  contentModule: ContentModuleFilter;
+  spaceFilter: SpaceFilter;
+  userFilter: UserFilter;
+};
+
+const MODULE_SLUG: Record<ContentModuleFilter, string> = {
+  All: "all",
+  Feed: "feed",
+  Marketplace: "marketplace",
+  Accommodation: "accommodation",
+  "Lost & Found": "lost-found",
+  "Job Board": "job-board",
+};
+
+const pickOne = <T extends string>(raw: string | null, options: readonly T[], fallback: T): T => {
+  if (!raw) return fallback;
+  const norm = raw.trim().toLowerCase();
+  return options.find((o) => o.toLowerCase() === norm) ?? fallback;
+};
+
+const pickModule = (raw: string | null): ContentModuleFilter => {
+  if (!raw) return "All";
+  const norm = raw.trim().toLowerCase();
+  const entry = (Object.entries(MODULE_SLUG) as [ContentModuleFilter, string][]).find(
+    ([label, slug]) => slug === norm || label.toLowerCase() === norm,
+  );
+  return entry ? entry[0] : "All";
+};
+
+function parseAdminUrl(search: string): AdminRouteState {
+  const sp = new URLSearchParams(search);
+  const tab = pickOne(sp.get("tab"), ADMIN_TABS, "overview");
+  const status = sp.get("status");
+  return {
+    tab,
+    verifyFilter: tab === "verifications" ? pickOne(status, VERIFY_FILTERS, "Pending") : "Pending",
+    contentStatus: tab === "content" ? pickOne(status, CONTENT_STATUS_FILTERS, "All") : "All",
+    contentModule: tab === "content" ? pickModule(sp.get("module")) : "All",
+    spaceFilter: tab === "spaces" ? pickOne(status, SPACE_FILTERS, "All") : "All",
+    userFilter: tab === "users" ? pickOne(status, USER_FILTERS, "All") : "All",
+  };
+}
+
+function buildAdminUrl(state: AdminRouteState): string {
+  const sp = new URLSearchParams();
+  if (state.tab !== "overview") sp.set("tab", state.tab);
+  if (state.tab === "verifications") {
+    sp.set("status", state.verifyFilter.toLowerCase());
+  } else if (state.tab === "content") {
+    if (state.contentStatus !== "All") sp.set("status", state.contentStatus.toLowerCase());
+    if (state.contentModule !== "All") sp.set("module", MODULE_SLUG[state.contentModule]);
+  } else if (state.tab === "spaces" && state.spaceFilter !== "All") {
+    sp.set("status", state.spaceFilter.toLowerCase());
+  } else if (state.tab === "users" && state.userFilter !== "All") {
+    sp.set("status", state.userFilter.toLowerCase());
+  }
+  const qs = sp.toString();
+  return qs ? `/admin?${qs}` : "/admin";
+}
 
 const ADMIN_NAMES: Record<AdminTab, string> = {
   overview: "Overview",
@@ -463,7 +544,11 @@ const tally = (xs: string[], top = 6): [string, number][] => {
 export function AdminPage() {
   const showToast = useToast();
   const me = useMe();
-  const [tab, setTab] = useState<AdminTab>("overview");
+  const initialRoute = useMemo<AdminRouteState>(
+    () => (typeof window === "undefined" ? parseAdminUrl("") : parseAdminUrl(window.location.search)),
+    [],
+  );
+  const [tab, setTab] = useState<AdminTab>(initialRoute.tab);
   const [detail, setDetail] = useState<string | null>(null);
   useEffect(() => {
     document.title = `${ADMIN_NAMES[tab]} · Admin · UniVerse BD`;
@@ -501,16 +586,16 @@ export function AdminPage() {
   );
   const [byKind, setByKind] = useState<Record<string, number>>(() => cachedAdmin?.byKind ?? {});
   const [activity, setActivity] = useState<AdminApiResponse["counts"]>(() => cachedAdmin?.counts);
-  const [contentFilter, setContentFilter] =
-    useState<(typeof CONTENT_FILTERS)[number]>("All");
+  const [contentStatus, setContentStatus] = useState<ContentStatusFilter>(initialRoute.contentStatus);
+  const [contentModule, setContentModule] = useState<ContentModuleFilter>(initialRoute.contentModule);
   const [contentQ, setContentQ] = useState("");
   const [userQ, setUserQ] = useState("");
   const [spaceQ, setSpaceQ] = useState("");
   const [auditQ, setAuditQ] = useState("");
-  const [verifyFilter, setVerifyFilter] = useState<(typeof VERIFY_FILTERS)[number]>("Pending");
+  const [verifyFilter, setVerifyFilter] = useState<VerifyFilter>(initialRoute.verifyFilter);
   const [verifyQ, setVerifyQ] = useState("");
-  const [userFilter, setUserFilter] = useState<(typeof USER_FILTERS)[number]>("All");
-  const [spaceFilter, setSpaceFilter] = useState<(typeof SPACE_FILTERS)[number]>("All");
+  const [userFilter, setUserFilter] = useState<UserFilter>(initialRoute.userFilter);
+  const [spaceFilter, setSpaceFilter] = useState<SpaceFilter>(initialRoute.spaceFilter);
   const [accessState, setAccessState] = useState<"checking" | "allowed" | "denied">(() =>
     isDemo ? "allowed" : "checking",
   );
@@ -583,6 +668,74 @@ export function AdminPage() {
   useEffect(() => {
     if (!isDemo) void loadAdmin();
   }, [loadAdmin]);
+
+  const currentRouteState = useCallback(
+    (overrides: Partial<AdminRouteState> = {}): AdminRouteState => ({
+      tab,
+      verifyFilter,
+      contentStatus,
+      contentModule,
+      spaceFilter,
+      userFilter,
+      ...overrides,
+    }),
+    [tab, verifyFilter, contentStatus, contentModule, spaceFilter, userFilter],
+  );
+
+  const pushRoute = useCallback((next: AdminRouteState) => {
+    if (typeof window === "undefined") return;
+    const url = buildAdminUrl(next);
+    if (window.location.pathname + window.location.search !== url) {
+      window.history.pushState(null, "", url);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPop = () => {
+      const parsed = parseAdminUrl(window.location.search);
+      setTab(parsed.tab);
+      if (parsed.tab === "verifications") setVerifyFilter(parsed.verifyFilter);
+      if (parsed.tab === "content") {
+        setContentStatus(parsed.contentStatus);
+        setContentModule(parsed.contentModule);
+      }
+      if (parsed.tab === "spaces") setSpaceFilter(parsed.spaceFilter);
+      if (parsed.tab === "users") setUserFilter(parsed.userFilter);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const navigateTab = useCallback(
+    (nextTab: AdminTab) => {
+      setTab(nextTab);
+      pushRoute(currentRouteState({ tab: nextTab }));
+    },
+    [currentRouteState, pushRoute],
+  );
+
+  const openShortcut = useCallback(
+    (
+      nextTab: AdminTab,
+      opts: Partial<Omit<AdminRouteState, "tab">> & { clearSearch?: boolean } = {},
+    ) => {
+      setTab(nextTab);
+      if (opts.verifyFilter !== undefined) setVerifyFilter(opts.verifyFilter);
+      if (opts.contentStatus !== undefined) setContentStatus(opts.contentStatus);
+      if (opts.contentModule !== undefined) setContentModule(opts.contentModule);
+      if (opts.spaceFilter !== undefined) setSpaceFilter(opts.spaceFilter);
+      if (opts.userFilter !== undefined) setUserFilter(opts.userFilter);
+      if (opts.clearSearch !== false) {
+        if (nextTab === "verifications") setVerifyQ("");
+        if (nextTab === "content") setContentQ("");
+        if (nextTab === "spaces") setSpaceQ("");
+        if (nextTab === "users") setUserQ("");
+        if (nextTab === "audit") setAuditQ("");
+      }
+      pushRoute(currentRouteState({ tab: nextTab, ...opts }));
+    },
+    [currentRouteState, pushRoute],
+  );
 
   const adminUsers: AdminUser[] = useMemo(
     () =>
@@ -838,17 +991,28 @@ export function AdminPage() {
     });
   };
 
-  const filteredModeration = modItems.filter((m) => {
-    if (m.status === "removed") return false;
-    const matchFilter =
-      contentFilter === "All" ||
-      (contentFilter === "Flagged" ? m.flagged && m.status === "active" : m.module === contentFilter);
+  const activeModItems = modItems.filter((m) => m.status !== "removed");
+  const matchContentStatus = (m: ModerationItem, st: ContentStatusFilter) =>
+    st === "All" || (st === "Flagged" ? m.flagged && m.status === "active" : m.status === "approved");
+
+  const filteredModeration = activeModItems.filter((m) => {
+    if (!matchContentStatus(m, contentStatus)) return false;
+    if (contentModule !== "All" && m.module !== contentModule) return false;
     const needle = contentQ.trim().toLowerCase();
-    const matchQ =
+    return (
       !needle ||
-      `${m.title} ${m.author} ${m.university} ${m.reason}`.toLowerCase().includes(needle);
-    return matchFilter && matchQ;
+      `${m.title} ${m.author} ${m.university} ${m.reason}`.toLowerCase().includes(needle)
+    );
   });
+
+  const contentModuleCounts = Object.fromEntries(
+    CONTENT_MODULES.map((mod) => [
+      mod,
+      activeModItems.filter(
+        (m) => matchContentStatus(m, contentStatus) && (mod === "All" || m.module === mod),
+      ).length,
+    ]),
+  ) as Record<ContentModuleFilter, number>;
 
   const filteredVerifications = verifications.filter((v) => {
     if (verifyFilter !== "All" && v.status !== verifyFilter.toLowerCase()) return false;
@@ -928,7 +1092,7 @@ export function AdminPage() {
   // Each list shows only as many rows as fit the screen, so no tab scrolls
   const auditPages = usePaged(filteredAudit, 7, auditQ);
   const verifyPages = usePaged(filteredVerifications, 4, `${verifyFilter}|${verifyQ}`);
-  const contentPages = usePaged(filteredModeration, 4, `${contentFilter}|${contentQ}`);
+  const contentPages = usePaged(filteredModeration, 4, `${contentStatus}|${contentModule}|${contentQ}`);
   const spacePages = usePaged(filteredSpaces, 5, `${spaceFilter}|${spaceQ}`);
   const userPages = usePaged(filteredUsers, 6, `${userFilter}|${userQ}`);
 
@@ -1001,7 +1165,7 @@ export function AdminPage() {
     <AppFrame
       mode="admin"
       selected={tab}
-      onSelect={(id) => setTab(id as AdminTab)}
+      onSelect={(id) => navigateTab(id as AdminTab)}
       adminBadges={{
         verifications: pendingVerifications.length,
         content: flaggedItems.length,
@@ -1079,15 +1243,15 @@ export function AdminPage() {
                 <div className="flex flex-col gap-2.5">
                   {(
                     [
-                      ["verifications", "ID verifications to review", pendingVerifications.length, <BadgeCheck key="i" className="size-4 shrink-0 text-blue-500" aria-hidden />],
-                      ["content", "Flagged items to moderate", flaggedItems.length, <Flag key="i" className="size-4 shrink-0 text-amber-500" aria-hidden />],
-                      ["users", "Suspended accounts", suspendedCount, <UserX key="i" className="size-4 shrink-0 text-red-500" aria-hidden />],
+                      ["verifications", "ID verifications to review", pendingVerifications.length, <BadgeCheck key="i" className="size-4 shrink-0 text-blue-500" aria-hidden />, () => openShortcut("verifications", { verifyFilter: "Pending" })],
+                      ["content", "Flagged items to moderate", flaggedItems.length, <Flag key="i" className="size-4 shrink-0 text-amber-500" aria-hidden />, () => openShortcut("content", { contentStatus: "Flagged", contentModule: "All" })],
+                      ["users", "Suspended accounts", suspendedCount, <UserX key="i" className="size-4 shrink-0 text-red-500" aria-hidden />, () => openShortcut("users", { userFilter: "Suspended" })],
                     ] as const
-                  ).map(([id, label, n, rowIcon]) => (
+                  ).map(([id, label, n, rowIcon, go]) => (
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setTab(id)}
+                      onClick={go}
                       className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 text-left transition hover:border-accent-bg/40 hover:bg-wash"
                     >
                       <span className="flex items-center gap-2.5 text-[13px] text-secondary group-hover:text-primary">
@@ -1137,7 +1301,7 @@ export function AdminPage() {
                   <HStack gap={2} vAlign="center">
                     <button
                       type="button"
-                      onClick={() => setTab("audit")}
+                      onClick={() => navigateTab("audit")}
                       className="text-[12px] font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       View all
@@ -1307,6 +1471,9 @@ export function AdminPage() {
                   placeholder="Search audit actions, actors, or targets…"
                 />
               </div>
+              {auditQ.trim() && (
+                <Button label="Clear search" variant="ghost" size="sm" onClick={() => setAuditQ("")} />
+              )}
               {filteredAudit.length > 0 && (
                 <span title={auditQ.trim() ? "Exports the currently filtered audit entries as CSV" : "Exports all audit log entries as CSV"}>
                   <Button
@@ -1375,19 +1542,45 @@ export function AdminPage() {
               value={verifyQ}
               onChange={setVerifyQ}
             />
-            <Chips
-              options={VERIFY_FILTERS}
-              value={verifyFilter}
-              onChange={setVerifyFilter}
-              counts={{
-                Pending: verifyCount("pending"),
-                Approved: verifyCount("approved"),
-                Rejected: verifyCount("rejected"),
-                All: verifications.length,
-              }}
-            />
-            {filteredVerifications.length === 0 && (
-              <Empty title="No requests here" body="No ID verification requests match this filter." />
+            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+              <Chips
+                options={VERIFY_FILTERS}
+                value={verifyFilter}
+                onChange={(v) => {
+                  setVerifyFilter(v);
+                  pushRoute(currentRouteState({ tab: "verifications", verifyFilter: v }));
+                }}
+                counts={{
+                  Pending: verifyCount("pending"),
+                  Approved: verifyCount("approved"),
+                  Rejected: verifyCount("rejected"),
+                  All: verifications.length,
+                }}
+              />
+              {(verifyQ.trim() || verifyFilter !== "Pending") && (
+                <Button
+                  label="Clear filters"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setVerifyQ("");
+                    setVerifyFilter("Pending");
+                    pushRoute(currentRouteState({ tab: "verifications", verifyFilter: "Pending" }));
+                  }}
+                />
+              )}
+            </HStack>
+            {verifications.length === 0 ? (
+              <Empty title="No verification requests yet" body="Student ID verification submissions will appear here." />
+            ) : filteredVerifications.length === 0 && (
+              <Empty
+                title="No matching requests"
+                body={
+                  verifyQ.trim()
+                    ? `Nothing matches "${verifyQ.trim()}" under ${verifyFilter}.`
+                    : `No ${verifyFilter.toLowerCase()} ID verification requests.`
+                }
+              />
             )}
             {verifyPages.page.map((v) => (
               <Card key={v.id} padding={4} width="100%">
@@ -1456,19 +1649,58 @@ export function AdminPage() {
               value={contentQ}
               onChange={setContentQ}
             />
-            <Chips
-              options={CONTENT_FILTERS}
-              value={contentFilter}
-              onChange={setContentFilter}
-              counts={{
-                All: modItems.filter((m) => m.status !== "removed").length,
-                Flagged: flaggedItems.length,
-              }}
-            />
-            {filteredModeration.length === 0 ? (
+            <VStack gap={2}>
+              <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                <Chips
+                  options={CONTENT_STATUS_FILTERS}
+                  value={contentStatus}
+                  onChange={(v) => {
+                    setContentStatus(v);
+                    pushRoute(currentRouteState({ tab: "content", contentStatus: v }));
+                  }}
+                  counts={{
+                    All: activeModItems.filter((m) => contentModule === "All" || m.module === contentModule).length,
+                    Flagged: activeModItems.filter((m) => matchContentStatus(m, "Flagged") && (contentModule === "All" || m.module === contentModule)).length,
+                    Approved: activeModItems.filter((m) => matchContentStatus(m, "Approved") && (contentModule === "All" || m.module === contentModule)).length,
+                  }}
+                />
+                {(contentStatus !== "All" || contentModule !== "All" || contentQ.trim()) && (
+                  <Button
+                    label="Clear filters"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setContentQ("");
+                      setContentStatus("All");
+                      setContentModule("All");
+                      pushRoute(currentRouteState({ tab: "content", contentStatus: "All", contentModule: "All" }));
+                    }}
+                  />
+                )}
+              </HStack>
+              <Chips
+                options={CONTENT_MODULES}
+                value={contentModule}
+                onChange={(v) => {
+                  setContentModule(v);
+                  pushRoute(currentRouteState({ tab: "content", contentModule: v }));
+                }}
+                counts={contentModuleCounts}
+              />
+            </VStack>
+            {activeModItems.length === 0 ? (
               <Empty
                 title="Queue is clear"
-                body="No active or flagged items match this filter."
+                body="There are no active or flagged moderation items right now."
+              />
+            ) : filteredModeration.length === 0 ? (
+              <Empty
+                title="No matching items"
+                body={
+                  contentQ.trim()
+                    ? `Nothing matches "${contentQ.trim()}" with the selected filters.`
+                    : "No items match the selected status and module filters."
+                }
               />
             ) : (
               <>
@@ -1533,13 +1765,37 @@ export function AdminPage() {
               value={spaceQ}
               onChange={setSpaceQ}
             />
-            <Chips
-              options={SPACE_FILTERS}
-              value={spaceFilter}
-              onChange={setSpaceFilter}
-              counts={{ All: spaces.length, Official: officialSpaces.length, Regular: regularSpaces.length }}
-            />
-            {filteredSpaces.length === 0 && <Empty title="No spaces found" body="Try another filter or search." />}
+            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+              <Chips
+                options={SPACE_FILTERS}
+                value={spaceFilter}
+                onChange={(v) => {
+                  setSpaceFilter(v);
+                  pushRoute(currentRouteState({ tab: "spaces", spaceFilter: v }));
+                }}
+                counts={{ All: spaces.length, Official: officialSpaces.length, Regular: regularSpaces.length }}
+              />
+              {(spaceQ.trim() || spaceFilter !== "All") && (
+                <Button
+                  label="Clear filters"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setSpaceQ("");
+                    setSpaceFilter("All");
+                    pushRoute(currentRouteState({ tab: "spaces", spaceFilter: "All" }));
+                  }}
+                />
+              )}
+            </HStack>
+            {spaces.length === 0 ? (
+              <Empty title="No spaces yet" body="Campus spaces will appear here once created." />
+            ) : filteredSpaces.length === 0 && (
+              <Empty
+                title="No matching spaces"
+                body={spaceQ.trim() ? `Nothing matches "${spaceQ.trim()}".` : `No ${spaceFilter.toLowerCase()} spaces found.`}
+              />
+            )}
             <VStack gap={3}>
               {spacePages.page.map((s) => {
                 const official = isOfficialSpace(s);
@@ -1598,13 +1854,37 @@ export function AdminPage() {
               value={userQ}
               onChange={setUserQ}
             />
-            <Chips
-              options={USER_FILTERS}
-              value={userFilter}
-              onChange={setUserFilter}
-              counts={{ All: adminUsers.length, Active: adminUsers.length - suspendedCount, Suspended: suspendedCount }}
-            />
-            {filteredUsers.length === 0 && <Empty title="No users found" body="Try another filter or search." />}
+            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+              <Chips
+                options={USER_FILTERS}
+                value={userFilter}
+                onChange={(v) => {
+                  setUserFilter(v);
+                  pushRoute(currentRouteState({ tab: "users", userFilter: v }));
+                }}
+                counts={{ All: adminUsers.length, Active: adminUsers.length - suspendedCount, Suspended: suspendedCount }}
+              />
+              {(userQ.trim() || userFilter !== "All") && (
+                <Button
+                  label="Clear filters"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setUserQ("");
+                    setUserFilter("All");
+                    pushRoute(currentRouteState({ tab: "users", userFilter: "All" }));
+                  }}
+                />
+              )}
+            </HStack>
+            {adminUsers.length === 0 ? (
+              <Empty title="No users yet" body="Registered student accounts will appear here." />
+            ) : filteredUsers.length === 0 && (
+              <Empty
+                title="No matching users"
+                body={userQ.trim() ? `Nothing matches "${userQ.trim()}".` : `No ${userFilter.toLowerCase()} accounts.`}
+              />
+            )}
             <VStack gap={3}>
               {userPages.page.map((s) => {
                 const isSusp = suspended.includes(s.username);
