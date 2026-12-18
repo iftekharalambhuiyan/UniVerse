@@ -17,6 +17,7 @@ import {
   CalendarClock,
   CalendarDays,
   NotebookPen,
+  Plus,
   MessageCircle,
   Megaphone,
   ShoppingBag,
@@ -125,6 +126,7 @@ function Panel({
   eyebrow,
   action,
   empty,
+  emptyAction,
   children,
 }: {
   id: string;
@@ -133,6 +135,8 @@ function Panel({
   action?: ReactNode;
   /** Shown instead of the list when there's nothing to list, centered in the card's free space */
   empty?: ReactNode;
+  /** Replaces action while empty, e.g. "Join a space" instead of "See all" */
+  emptyAction?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -152,7 +156,7 @@ function Panel({
                 </Heading>
               </span>
             </VStack>
-            {action}
+            {empty ? emptyAction : action}
           </HStack>
           {empty ?? children}
         </VStack>
@@ -708,6 +712,7 @@ export function Dashboard() {
             eyebrow="Campus & clubs"
             title="Spaces"
             action={<Button label="See all" size="sm" variant="primary" href="/spaces" />}
+            emptyAction={<Button label="Join a space" size="sm" variant="primary" icon={<Plus className="size-4" />} href="/spaces" />}
             empty={!homeLoading && !homeSpaces.length ? <EmptyCard icon={Megaphone} title="No space posts yet" text="Join a space to see its latest posts here." /> : undefined}
           >
             <List hasDividers edge="flush" density="compact">
@@ -741,6 +746,7 @@ export function Dashboard() {
             eyebrow="From your academic calendar"
             title="Deadlines"
             action={<Button label="See all" size="sm" variant="primary" href="/deadlines" />}
+            emptyAction={<Button label="Add a deadline" size="sm" variant="primary" icon={<Plus className="size-4" />} href="/deadlines" />}
             empty={!homeLoading && !homeDeadlines.length ? <EmptyCard icon={CalendarClock} title="No upcoming deadlines" text="Add a deadline and the nearest ones will show up here." /> : undefined}
           >
             <List hasDividers edge="flush" density="compact">
@@ -769,6 +775,7 @@ export function Dashboard() {
             eyebrow="My Notes"
             title="Recent Notes"
             action={<Button label="See all" size="sm" variant="primary" href="/notes" />}
+            emptyAction={<Button label="Create a note" size="sm" variant="primary" icon={<Plus className="size-4" />} href="/notes" />}
             empty={!homeLoading && !homeNotes.length ? <EmptyCard icon={NotebookPen} title="No notes yet" text="Your latest notes and PDFs will show up here." /> : undefined}
           >
             <List hasDividers edge="flush" density="compact">
@@ -796,6 +803,7 @@ export function Dashboard() {
             action={
               <Button label="See all" size="sm" variant="primary" href="/marketplace" />
             }
+            emptyAction={<Button label="Sell an item" size="sm" variant="primary" icon={<Plus className="size-4" />} href="/marketplace" />}
             empty={!homeLoading && !homeMarket.length ? <EmptyCard icon={ShoppingBag} title="Nothing for sale yet" text="New listings from students will show up here." /> : undefined}
           >
             <List hasDividers edge="flush" density="compact">
