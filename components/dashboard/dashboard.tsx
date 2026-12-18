@@ -103,7 +103,7 @@ function WavingRobot() {
     <span className="dishari-robot-body relative inline-flex size-12 shrink-0 items-center justify-center">
       {/* eslint-disable-next-line @next/next/no-img-element -- transparent 256px WebP mascot cutout */}
       <img
-        src="/dishari-robot.webp?v=3"
+        src="/dishari-robot.webp?v=4"
         alt=""
         width={48}
         height={48}
