@@ -83,7 +83,7 @@ function Place({ label, place }: { label: string; place: string }) {
   const u = uniAt(place);
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="w-10 shrink-0 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+      <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-secondary">
         {label}
       </span>
       {u ? (
@@ -100,7 +100,7 @@ function Place({ label, place }: { label: string; place: string }) {
 
 function Route({ from, to }: { from: string; to: string }) {
   return (
-    <span className="flex min-w-0 flex-col gap-1">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <Place label="From" place={from} />
       <Place label="To" place={to} />
     </span>
@@ -351,22 +351,24 @@ export function CommutePage() {
                 {groupPages.page.map((g) => (
                   <Card key={g.id} padding={5} width="100%">
                     <VStack gap={4}>
-                      <HStack hAlign="between" vAlign="start" gap={3}>
-                        <VStack gap={1}>
-                          <Route from={g.from} to={g.to} />
-                          <Meta>
-                            {g.days} · {g.time} · {g.mode}
-                          </Meta>
-                        </VStack>
-                        <HStack gap={1.5}>
-                          {myIds.has(g.id) && (
-                            <Badge label="Your post" variant="blue" />
-                          )}
-                          {g.gender !== "Anyone" && (
-                            <Badge label={g.gender} variant="blue" />
-                          )}
+                      <VStack gap={2}>
+                        <Route from={g.from} to={g.to} />
+                        <HStack hAlign="between" vAlign="start" gap={3}>
+                          <VStack gap={1}>
+                            <Meta>
+                              {g.days} · {g.time} · {g.mode}
+                            </Meta>
+                          </VStack>
+                          <HStack gap={1.5}>
+                            {myIds.has(g.id) && (
+                              <Badge label="Your post" variant="blue" />
+                            )}
+                            {g.gender !== "Anyone" && (
+                              <Badge label={g.gender} variant="blue" />
+                            )}
+                          </HStack>
                         </HStack>
-                      </HStack>
+                      </VStack>
                       <Text type="body" color="secondary">
                         {g.note}
                       </Text>
@@ -453,23 +455,25 @@ export function CommutePage() {
               {ridePages.page.map((r) => (
                 <Card key={r.id} padding={5} width="100%">
                   <VStack gap={4}>
-                    <HStack hAlign="between" vAlign="start" gap={3}>
-                      <VStack gap={1}>
-                        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-accent">
-                          <Clock className="size-3.5" aria-hidden />
-                          {r.when}
-                        </span>
-                        <Route from={r.from} to={r.to} />
-                      </VStack>
-                      <HStack gap={1.5}>
-                        {myIds.has(r.id) && (
-                          <Badge label="Your post" variant="blue" />
-                        )}
-                        {r.gender !== "Anyone" && (
-                          <Badge label={r.gender} variant="purple" />
-                        )}
+                    <VStack gap={2}>
+                      <Route from={r.from} to={r.to} />
+                      <HStack hAlign="between" vAlign="start" gap={3}>
+                        <VStack gap={1}>
+                          <span className="flex items-center gap-1.5 text-[13px] font-semibold text-accent">
+                            <Clock className="size-3.5" aria-hidden />
+                            {r.when}
+                          </span>
+                        </VStack>
+                        <HStack gap={1.5}>
+                          {myIds.has(r.id) && (
+                            <Badge label="Your post" variant="blue" />
+                          )}
+                          {r.gender !== "Anyone" && (
+                            <Badge label={r.gender} variant="purple" />
+                          )}
+                        </HStack>
                       </HStack>
-                    </HStack>
+                    </VStack>
                     <Text type="body" color="secondary">
                       {r.note}
                     </Text>
@@ -541,23 +545,25 @@ export function CommutePage() {
                 return (
                   <Card key={g.id} padding={5} width="100%">
                     <VStack gap={4}>
-                      <HStack hAlign="between" vAlign="start" gap={3}>
-                        <VStack gap={1}>
-                          <Route from={g.from} to={g.to} />
-                          <Meta>
-                            {g.days} · {g.time} · {g.mode}
-                          </Meta>
-                        </VStack>
-                        <HStack gap={2} wrap="wrap" hAlign="end">
-                          <Badge
-                            label={isOwner ? "Owner" : isPending ? "Requested" : "Member"}
-                            variant={isOwner ? "blue" : isPending ? "yellow" : "green"}
-                          />
-                          {g.gender !== "Anyone" && (
-                            <Badge label={g.gender} variant="blue" />
-                          )}
+                      <VStack gap={2}>
+                        <Route from={g.from} to={g.to} />
+                        <HStack hAlign="between" vAlign="start" gap={3}>
+                          <VStack gap={1}>
+                            <Meta>
+                              {g.days} · {g.time} · {g.mode}
+                            </Meta>
+                          </VStack>
+                          <HStack gap={2} wrap="wrap" hAlign="end">
+                            <Badge
+                              label={isOwner ? "Owner" : isPending ? "Requested" : "Member"}
+                              variant={isOwner ? "blue" : isPending ? "yellow" : "green"}
+                            />
+                            {g.gender !== "Anyone" && (
+                              <Badge label={g.gender} variant="blue" />
+                            )}
+                          </HStack>
                         </HStack>
-                      </HStack>
+                      </VStack>
                       <HStack gap={4} wrap="wrap">
                         <Meta>
                           {g.seatsLeft} of {g.seats} seats left
@@ -635,23 +641,25 @@ export function CommutePage() {
                 return (
                   <Card key={r.id} padding={5} width="100%">
                     <VStack gap={4}>
-                      <HStack hAlign="between" vAlign="start" gap={3}>
-                        <VStack gap={1}>
-                          <Route from={r.from} to={r.to} />
-                          <Meta>
-                            {r.when} · {r.mode}
-                          </Meta>
-                        </VStack>
-                        <HStack gap={2} wrap="wrap" hAlign="end">
-                          <Badge
-                            label={isOwner ? "Posted" : "Requested"}
-                            variant={isOwner ? "blue" : "green"}
-                          />
-                          {r.gender !== "Anyone" && (
-                            <Badge label={r.gender} variant="blue" />
-                          )}
+                      <VStack gap={2}>
+                        <Route from={r.from} to={r.to} />
+                        <HStack hAlign="between" vAlign="start" gap={3}>
+                          <VStack gap={1}>
+                            <Meta>
+                              {r.when} · {r.mode}
+                            </Meta>
+                          </VStack>
+                          <HStack gap={2} wrap="wrap" hAlign="end">
+                            <Badge
+                              label={isOwner ? "Posted" : "Requested"}
+                              variant={isOwner ? "blue" : "green"}
+                            />
+                            {r.gender !== "Anyone" && (
+                              <Badge label={r.gender} variant="blue" />
+                            )}
+                          </HStack>
                         </HStack>
-                      </HStack>
+                      </VStack>
                       <HStack gap={4} wrap="wrap">
                         <Meta>
                           {r.seatsLeft} {r.seatsLeft === 1 ? "seat" : "seats"} left
