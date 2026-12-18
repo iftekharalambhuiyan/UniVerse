@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { Clock, Flame, Timer, Trash2 } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { Button } from "@astryxdesign/core/Button";
-import { BarList, Donut, Gauge, Panel, Ranked, WAFFLE, tally } from "@/components/dashboard/admin-charts";
+import { BarList, Donut, Gauge, ListCard, ListRow, Panel, Ranked, Toolbar, WAFFLE, tally } from "@/components/dashboard/admin-charts";
 import { Empty, Meta, SearchBox, formatRelativeTime } from "@/components/dashboard/feature-ui";
 import { TOOL_BY_SLUG, type ToolSlug } from "@/lib/data/tools";
 
@@ -81,7 +81,7 @@ const dayTicks = (rows: { day: string }[]) =>
   rows.length ? [dayLabel(rows[0].day), dayLabel(rows[Math.floor(rows.length / 2)].day), dayLabel(rows[rows.length - 1].day)] : [];
 
 /** A headline number tile for the top of an Insights tab */
-function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
+export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
   return (
     <Card padding={4} width="100%" className="h-full">
       <div className="flex h-full flex-col justify-between gap-1">
@@ -93,11 +93,11 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: st
   );
 }
 
-function Stats({ children }: { children: ReactNode }) {
+export function Stats({ children }: { children: ReactNode }) {
   return <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
 }
 
-function Grid({ children }: { children: ReactNode }) {
+export function Grid({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>;
 }
 
@@ -340,14 +340,16 @@ export function JobModeration({ items, onRemove, busyKey }: { items: AdminItem[]
   );
   return (
     <div className="flex flex-col gap-4">
-      <SearchBox label="Search job posts" placeholder="Search by title, company or poster" value={q} onChange={setQ} />
+      <Toolbar>
+        <SearchBox label="Search job posts" placeholder="Search by title, company or poster" value={q} onChange={setQ} />
+        <Meta>{of(items, "jobs").length} job posts</Meta>
+      </Toolbar>
       {jobs.length === 0 ? (
         <Empty title="No job posts" body={q ? "Nothing matches that search." : "Job posts will appear here as they're published."} />
       ) : (
-        <Card padding={0} width="100%">
-          <ul className="flex flex-col">
+        <ListCard>
             {jobs.map((j) => (
-              <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 [&+&]:shadow-[0_-1px_0_var(--color-border)]">
+              <ListRow key={j.id}>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[15px] font-semibold text-primary">{s(j.data.title) || "Untitled job"}</div>
                   <div className="text-[13px] text-secondary">
@@ -365,10 +367,9 @@ export function JobModeration({ items, onRemove, busyKey }: { items: AdminItem[]
                   isDisabled={busyKey !== null}
                   onClick={() => onRemove(j)}
                 />
-              </li>
+              </ListRow>
             ))}
-          </ul>
-        </Card>
+        </ListCard>
       )}
     </div>
   );

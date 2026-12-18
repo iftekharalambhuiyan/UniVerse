@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { VStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -248,3 +248,33 @@ export const tally = (xs: string[], top = 6): [string, number][] => {
   return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, top);
 };
 
+
+/** One card holding a list of rows: denser and calmer than a card per row */
+export function ListCard({ children }: { children: ReactNode }) {
+  if (Children.count(children) === 0) return null;
+  return (
+    <Card padding={0} width="100%">
+      <ul className="flex flex-col overflow-hidden rounded-[inherit]">{children}</ul>
+    </Card>
+  );
+}
+
+/** A list row: the details on the left, the actions on the right (below them when the card is narrow) */
+export function ListRow({ children }: { children: ReactNode }) {
+  return (
+    <li className="@container border-border/60 transition-colors hover:bg-white/[0.03] [&+&]:border-t">
+      <div className="flex flex-col gap-3 px-5 py-4 @xl:flex-row @xl:items-center @xl:justify-between @xl:gap-6 [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1 [&>*:nth-child(2)]:shrink-0">
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** Search on the left, filters on the right; stacks on narrow screens */
+export function Toolbar({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1 lg:[&>*:first-child]:min-w-72">
+      {children}
+    </div>
+  );
+}

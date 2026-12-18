@@ -35,6 +35,7 @@ import {
   UserCheck,
   UserX,
   Users,
+  UserCog,
   X,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -50,7 +51,7 @@ import { allUniversities } from "@/components/landing/universities";
 import { UniMark } from "@/components/landing/uni-mark";
 import { placeOf } from "@/components/landing/uni-places";
 import { AppFrame } from "@/components/dashboard/app-frame";
-import { BarList, Columns, Donut, Funnel, Gauge, Panel, Ranked, Waffle, tally } from "@/components/dashboard/admin-charts";
+import { BarList, Columns, Donut, Funnel, Gauge, ListCard, ListRow, Panel, Ranked, Toolbar, Waffle, tally } from "@/components/dashboard/admin-charts";
 import {
   Chips,
   Empty,
@@ -69,6 +70,9 @@ import {
   LostFoundInsights,
   MarketplaceInsights,
   OverviewCharts,
+  Grid,
+  Stat,
+  Stats,
   ToolsInsights,
   type AdminAnalytics,
   type AdminItem,
@@ -263,18 +267,18 @@ function buildAdminUrl(state: AdminRouteState): string {
 const ADMIN_NAMES: Record<AdminTab, string> = {
   overview: "Overview",
   students: "Student Insights",
-  moderation: "Moderation Insights",
+  moderation: "Safety Overview",
   audit: "Audit Log",
   verifications: "ID Verifications",
   content: "Content Queue",
-  spaces: "Spaces Governance",
-  users: "Users & Access",
+  spaces: "Space Management",
+  users: "Account Management",
   marketplace: "Marketplace Insights",
   accommodation: "Accommodation Insights",
   commute: "Commute Insights",
   lostfound: "Lost & Found Insights",
   tools: "Tools Insights",
-  jobs: "Job Post Moderation",
+  jobs: "Job Posts",
 };
 
 type DetailRow = { key: string; title: string; sub: string; keywords?: string; avatar?: string; logo?: string; facets?: Record<string, string> };
@@ -355,12 +359,12 @@ type ConfirmAction = {
 const ADMIN_TITLES: Record<AdminTab, string> = {
   overview: "Platform health at a glance.",
   students: "Who is on the platform.",
-  moderation: "ID reviews and flagged content.",
+  moderation: "ID reviews, flagged content and recent admin actions.",
   audit: "Every admin action, newest first.",
   verifications: "Review student ID submissions.",
   content: "Moderate flagged posts and listings.",
-  spaces: "Official and regular spaces.",
-  users: "Accounts and access.",
+  spaces: "Verify official spaces or remove spaces.",
+  users: "Find students and suspend or reinstate accounts.",
   marketplace: "What students buy and sell.",
   accommodation: "Places offered and students looking.",
   commute: "Shared rides and regular groups.",
@@ -1054,7 +1058,7 @@ export function AdminPage() {
                 {tab === "verifications" && <BadgeCheck className="size-5" />}
                 {tab === "content" && <Flag className="size-5" />}
                 {tab === "spaces" && <LayoutGrid className="size-5" />}
-                {tab === "users" && <Users className="size-5" />}
+                {tab === "users" && <UserCog className="size-5" />}
                 {tab === "marketplace" && <ShoppingBag className="size-5" />}
                 {tab === "accommodation" && <BedDouble className="size-5" />}
                 {tab === "commute" && <Car className="size-5" />}
@@ -1182,85 +1186,83 @@ export function AdminPage() {
         {tab === "jobs" && <JobModeration items={analytics?.items ?? []} onRemove={removeJob} busyKey={busyKey} />}
 
         {tab === "students" && (
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-12">
-            <div className="h-full lg:col-span-4">
+          <>
+            <Stats>
+              <Stat label="Students" value={studentUsers.length} sub={`${uniStats.length} universities`} />
+              <Stat label="Departments" value={new Set(studentUsers.map((u) => canonicalDept(u.department))).size} sub={deptStats[0] ? `most: ${deptStats[0][0]}` : undefined} />
+              <Stat label="Hometown set" value={`${studentUsers.length ? Math.round((withDistrictCount / studentUsers.length) * 100) : 0}%`} sub={`${withDistrictCount} of ${studentUsers.length}`} />
+              <Stat label="Top university" value={uniStats[0]?.uni ?? "—"} sub={uniStats[0] ? `${uniStats[0].count} students` : undefined} />
+            </Stats>
+            <Grid>
               <Panel title="By year of study" aside={<Meta>{studentUsers.length} students</Meta>}>
                 <Columns rows={yearStats} />
               </Panel>
-            </div>
-            <div className="h-full lg:col-span-4">
-              <Panel title="Gender distribution" aside={<PieChart className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
-                <Donut stacked centre={String(studentUsers.length)} caption="students" slices={genderStats} />
+              <Panel title="Gender" aside={<PieChart className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
+                <Donut centre={String(studentUsers.length)} caption="students" slices={genderStats} />
               </Panel>
-            </div>
-            <div className="h-full sm:col-span-2 lg:col-span-4">
-              <Panel title={uniStats.length > 5 ? "By university (Top 5)" : "By university"} aside={<Building2 className="size-4 text-emerald-500" aria-hidden />}>
+              <Panel title="Top universities" aside={<Building2 className="size-4 text-emerald-500" aria-hidden />}>
                 <BarList rows={uniStats.slice(0, 5).map((u) => [u.uni, u.count])} />
               </Panel>
-            </div>
-            <div className="h-full lg:col-span-3">
-              <Panel title="Top 5 departments" aside={<GraduationCap className="size-4 text-blue-500" aria-hidden />}>
+              <Panel title="Top departments" aside={<GraduationCap className="size-4 text-blue-500" aria-hidden />}>
                 <Ranked rows={deptStats.slice(0, 5)} of={studentUsers.length} />
               </Panel>
-            </div>
-            <div className="h-full lg:col-span-3">
-              <Panel title="Top 5 skills" aside={<Sparkles className="size-4 text-amber-500" aria-hidden />}>
+              <Panel title="Top skills" aside={<Sparkles className="size-4 text-amber-500" aria-hidden />}>
                 <BarList rows={skillStats} />
               </Panel>
-            </div>
-            <div className="h-full lg:col-span-3">
-              <Panel title="Top 5 interests" aside={<Heart className="size-4 text-rose-500" aria-hidden />}>
+              <Panel title="Top interests" aside={<Heart className="size-4 text-rose-500" aria-hidden />}>
                 <BarList rows={interestStats} />
               </Panel>
-            </div>
-            <div className="h-full lg:col-span-3">
-              <Panel title="Top 5 districts" aside={<Meta>{withDistrictCount}/{studentUsers.length} set</Meta>}>
+              <Panel title="Top hometowns" aside={<Meta>{withDistrictCount}/{studentUsers.length} set</Meta>}>
                 <Ranked rows={districtStats} of={withDistrictCount} />
               </Panel>
-            </div>
-          </div>
+            </Grid>
+          </>
         )}
 
         {tab === "moderation" && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Panel title="ID verification funnel" aside={<Filter className="size-4 text-blue-500" aria-hidden />}>
-              <Funnel steps={[["Submitted", verifications.length], ["Reviewed", decided], ["Approved", approvedN]]} />
-            </Panel>
-            <Panel title="Request status" aside={<CheckCircle2 className="size-4 text-emerald-500" aria-hidden />}>
-              <Donut
-                centre={String(verifications.length)}
-                caption="requests"
-                slices={[
-                  { label: "Pending", value: verifyCount("pending"), color: "#3b82f6" },
-                  { label: "Approved", value: verifyCount("approved"), color: "#10b981" },
-                  { label: "Rejected", value: verifyCount("rejected"), color: "#f59e0b" },
-                ]}
-              />
-            </Panel>
-            <Panel title="Flagged queue by module" aside={<Meta>{flaggedItems.length} outstanding</Meta>}>
-              <VStack gap={3}>
+          <>
+            <Stats>
+              <Stat label="IDs waiting" value={verifyCount("pending")} sub={`of ${verifications.length} submitted`} />
+              <Stat label="Flagged items" value={flaggedItems.length} sub="waiting in Content Queue" />
+              <Stat label="Approval rate" value={decided ? `${Math.round((approvedN / decided) * 100)}%` : "—"} sub={`${approvedN} of ${decided} ID reviews`} />
+              <Stat label="Content reviewed" value={clearedModCount + removedModCount} sub={`${clearedModCount} cleared · ${removedModCount} removed`} />
+            </Stats>
+            <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
+              <Panel title="ID verification funnel" aside={<Filter className="size-4 text-blue-500" aria-hidden />}>
+                <Funnel steps={[["Submitted", verifications.length], ["Reviewed", decided], ["Approved", approvedN]]} />
+              </Panel>
+              <Panel title="Request status" aside={<CheckCircle2 className="size-4 text-emerald-500" aria-hidden />}>
+                <Donut
+                  centre={String(verifications.length)}
+                  caption="requests"
+                  slices={[
+                    { label: "Pending", value: verifyCount("pending"), color: "#3b82f6" },
+                    { label: "Approved", value: verifyCount("approved"), color: "#10b981" },
+                    { label: "Rejected", value: verifyCount("rejected"), color: "#f59e0b" },
+                  ]}
+                />
+              </Panel>
+              <Panel title="Flagged by module" aside={<Meta>{flaggedItems.length} outstanding</Meta>}>
                 <Waffle rows={moduleStats} />
-                <Meta>Historical reviews: {clearedModCount} cleared · {removedModCount} removed</Meta>
-              </VStack>
-            </Panel>
-            <Panel title="Recent audit log" aside={<ShieldCheck className="size-4 text-emerald-500" aria-hidden />}>
-              <div className="flex flex-col divide-y divide-border">
-                {sortedAudit.slice(0, 4).map((a) => (
-                  <div key={a.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
+              </Panel>
+            <Panel title="Recent admin actions" aside={<Button label="Open audit log" size="sm" variant="ghost" onClick={() => navigateTab("audit")} />}>
+              <ul className="flex flex-col">
+                {sortedAudit.slice(0, 5).map((a) => (
+                  <li key={a.id} className="flex items-center justify-between gap-3 border-border/60 py-2.5 [&+&]:border-t">
                     <div className="min-w-0">
-                      <div className="truncate text-[13px] font-medium text-primary">{a.action}</div>
-                      <Meta>{a.target}</Meta>
+                      <div className="truncate text-[14px] font-medium text-primary">{a.action}</div>
+                      <Meta>{a.actor} · {a.target}</Meta>
                     </div>
                     <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
                       {formatRelativeTime(a.createdAt, a.time)}
                     </span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </Panel>
-          </div>
+            </div>
+          </>
         )}
-
 
         {tab === "audit" && (
           <VStack gap={4}>
@@ -1312,10 +1314,9 @@ export function AdminPage() {
               />
             ) : (
               <>
-                <Card padding={4} width="100%">
-                  <div className="flex flex-col divide-y divide-border">
+                <ListCard>
                     {auditPages.page.map((a) => (
-                      <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                      <ListRow key={a.id}>
                         <VStack gap={0.5}>
                           <HStack gap={2} vAlign="center">
                             <Badge label={a.actor} variant="blue" />
@@ -1326,10 +1327,9 @@ export function AdminPage() {
                         <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
                           {formatRelativeTime(a.createdAt, a.time)}
                         </span>
-                      </div>
+                      </ListRow>
                     ))}
-                  </div>
-                </Card>
+                </ListCard>
                 {auditPages.pager}
               </>
             )}
@@ -1338,6 +1338,7 @@ export function AdminPage() {
 
         {tab === "verifications" && (
           <VStack gap={3}>
+            <Toolbar>
             <SearchBox
               label="Search verifications"
               placeholder="Search by name, username, university or student ID…"
@@ -1372,6 +1373,7 @@ export function AdminPage() {
                 />
               )}
             </HStack>
+            </Toolbar>
             {verifications.length === 0 ? (
               <Empty title="No verification requests yet" body="Student ID verification submissions will appear here." />
             ) : filteredVerifications.length === 0 && (
@@ -1384,9 +1386,9 @@ export function AdminPage() {
                 }
               />
             )}
+            <ListCard>
             {verifyPages.page.map((v) => (
-              <Card key={v.id} padding={4} width="100%">
-                <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+              <ListRow key={v.id}>
                   <HStack gap={3} vAlign="center">
                     <Avatar name={v.name} src={photoOf(v.name)} size="md" />
                     <VStack gap={0.5}>
@@ -1436,9 +1438,9 @@ export function AdminPage() {
                       />
                     </HStack>
                   )}
-                </HStack>
-              </Card>
+                </ListRow>
             ))}
+            </ListCard>
             {verifyPages.pager}
           </VStack>
         )}
@@ -1514,10 +1516,9 @@ export function AdminPage() {
               />
             ) : (
               <>
-<VStack gap={3}>
+<ListCard>
                 {contentPages.page.map((item) => (
-                  <Card key={item.id} padding={4} width="100%">
-                    <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+                  <ListRow key={item.id}>
                       <VStack gap={1}>
                         <HStack gap={1.5} wrap="wrap">
                           <Badge label={item.module} variant="blue" />
@@ -1557,10 +1558,9 @@ export function AdminPage() {
                           onClick={() => moderateItem(item, "removed")}
                         />
                       </HStack>
-                    </HStack>
-                  </Card>
+                    </ListRow>
                 ))}
-              </VStack>
+              </ListCard>
               {contentPages.pager}
               </>
             )}
@@ -1569,6 +1569,7 @@ export function AdminPage() {
 
         {tab === "spaces" && (
           <VStack gap={4}>
+            <Toolbar>
             <SearchBox
               label="Search spaces"
               placeholder="Filter Official and Regular Spaces…"
@@ -1598,6 +1599,7 @@ export function AdminPage() {
                 />
               )}
             </HStack>
+            </Toolbar>
             {spaces.length === 0 ? (
               <Empty title="No spaces yet" body="Campus spaces will appear here once created." />
             ) : filteredSpaces.length === 0 && (
@@ -1606,12 +1608,11 @@ export function AdminPage() {
                 body={spaceQ.trim() ? `Nothing matches "${spaceQ.trim()}".` : `No ${spaceFilter.toLowerCase()} spaces found.`}
               />
             )}
-            <VStack gap={3}>
+            <ListCard>
               {spacePages.page.map((s) => {
                 const official = isOfficialSpace(s);
                 return (
-                  <Card key={s.id} padding={4} width="100%">
-                    <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+                  <ListRow key={s.id}>
                       <HStack gap={3} vAlign="center">
                         <Avatar name={s.name} src={s.avatar} size="md" />
                         <VStack gap={0.5}>
@@ -1647,17 +1648,17 @@ export function AdminPage() {
                           onClick={() => deleteSpace(s)}
                         />
                       </HStack>
-                    </HStack>
-                  </Card>
+                    </ListRow>
                 );
               })}
-            </VStack>
+            </ListCard>
             {spacePages.pager}
           </VStack>
         )}
 
         {tab === "users" && (
           <VStack gap={4}>
+            <Toolbar>
             <SearchBox
               label="Search users"
               placeholder="Search by name, username, university, or department…"
@@ -1687,6 +1688,7 @@ export function AdminPage() {
                 />
               )}
             </HStack>
+            </Toolbar>
             {adminUsers.length === 0 ? (
               <Empty title="No users yet" body="Registered student accounts will appear here." />
             ) : filteredUsers.length === 0 && (
@@ -1695,7 +1697,7 @@ export function AdminPage() {
                 body={userQ.trim() ? `Nothing matches "${userQ.trim()}".` : `No ${userFilter.toLowerCase()} accounts.`}
               />
             )}
-            <VStack gap={3}>
+            <ListCard>
               {userPages.page.map((s) => {
                 const isSusp = suspended.includes(s.username);
                 const isSelf = Boolean(activeAdminUsername && s.username.toLowerCase() === activeAdminUsername.toLowerCase());
@@ -1704,8 +1706,7 @@ export function AdminPage() {
                   ? "You cannot suspend your own administrator account."
                   : "Administrator accounts cannot be suspended.";
                 return (
-                  <Card key={s.id} padding={4} width="100%">
-                    <HStack hAlign="between" vAlign="center" gap={4} wrap="wrap">
+                  <ListRow key={s.id}>
                       <HStack gap={3} vAlign="center">
                         <Avatar name={s.name} src={s.avatar} size="md" />
                         <VStack gap={0}>
@@ -1753,11 +1754,10 @@ export function AdminPage() {
                           onClick={() => toggleSuspend(s)}
                         />
                       )}
-                    </HStack>
-                  </Card>
+                    </ListRow>
                 );
               })}
-            </VStack>
+            </ListCard>
             {userPages.pager}
           </VStack>
         )}

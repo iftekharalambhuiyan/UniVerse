@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Users,
+  UserCog,
   Wrench,
   type LucideIcon,
   ShieldAlert,
@@ -202,19 +203,19 @@ const ADMIN_COLORS: Record<string, string> = {
 
 const adminNav: { id: string; label: string; icon: LucideIcon; section: string }[] = [
   { id: "overview", label: "Overview", icon: Activity, section: "Analytics" },
-  { id: "students", label: "Student Insights", icon: Users, section: "Analytics" },
-  { id: "moderation", label: "Moderation Insights", icon: ShieldAlert, section: "Analytics" },
   { id: "audit", label: "Audit Log", icon: ShieldCheck, section: "Analytics" },
+  { id: "students", label: "Student Insights", icon: Users, section: "Insights" },
   { id: "marketplace", label: "Marketplace Insights", icon: ShoppingBag, section: "Insights" },
   { id: "accommodation", label: "Accommodation Insights", icon: BedDouble, section: "Insights" },
   { id: "commute", label: "Commute Insights", icon: Car, section: "Insights" },
   { id: "lostfound", label: "Lost & Found Insights", icon: PackageSearch, section: "Insights" },
   { id: "tools", label: "Tools Insights", icon: Wrench, section: "Insights" },
+  { id: "moderation", label: "Safety Overview", icon: ShieldAlert, section: "Moderation" },
   { id: "verifications", label: "ID Verifications", icon: BadgeCheck, section: "Moderation" },
   { id: "content", label: "Content Queue", icon: Flag, section: "Moderation" },
-  { id: "jobs", label: "Job Post Moderation", icon: Briefcase, section: "Moderation" },
-  { id: "spaces", label: "Spaces Governance", icon: LayoutGrid, section: "Governance" },
-  { id: "users", label: "Users & Access", icon: Users, section: "Governance" },
+  { id: "jobs", label: "Job Posts", icon: Briefcase, section: "Moderation" },
+  { id: "spaces", label: "Space Management", icon: LayoutGrid, section: "Moderation" },
+  { id: "users", label: "Account Management", icon: UserCog, section: "Moderation" },
 ];
 
 const ADMIN_COLORED = Object.fromEntries(
@@ -388,7 +389,7 @@ export function AppFrame({
       }
     >
       {mode === "admin"
-        ? ["Analytics", "Insights", "Moderation", "Governance"].map((section) => (
+        ? ["Analytics", "Insights", "Moderation"].map((section) => (
             <SideNavSection key={section} title={section}>
               {adminNav
                 .filter((n) => n.section === section)
