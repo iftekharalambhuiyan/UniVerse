@@ -192,6 +192,12 @@ const ADMIN_COLORS: Record<string, string> = {
   content: "text-amber-500",
   spaces: "text-orange-500",
   users: "text-violet-500",
+  marketplace: "text-pink-500",
+  accommodation: "text-teal-500",
+  commute: "text-sky-500",
+  lostfound: "text-amber-500",
+  tools: "text-violet-500",
+  jobs: "text-emerald-500",
 };
 
 const adminNav: { id: string; label: string; icon: LucideIcon; section: string }[] = [
@@ -199,8 +205,14 @@ const adminNav: { id: string; label: string; icon: LucideIcon; section: string }
   { id: "students", label: "Student Insights", icon: Users, section: "Analytics" },
   { id: "moderation", label: "Moderation Insights", icon: ShieldAlert, section: "Analytics" },
   { id: "audit", label: "Audit Log", icon: ShieldCheck, section: "Analytics" },
+  { id: "marketplace", label: "Marketplace Insights", icon: ShoppingBag, section: "Insights" },
+  { id: "accommodation", label: "Accommodation Insights", icon: BedDouble, section: "Insights" },
+  { id: "commute", label: "Commute Insights", icon: Car, section: "Insights" },
+  { id: "lostfound", label: "Lost & Found Insights", icon: PackageSearch, section: "Insights" },
+  { id: "tools", label: "Tools Insights", icon: Wrench, section: "Insights" },
   { id: "verifications", label: "ID Verifications", icon: BadgeCheck, section: "Moderation" },
   { id: "content", label: "Content Queue", icon: Flag, section: "Moderation" },
+  { id: "jobs", label: "Job Post Moderation", icon: Briefcase, section: "Moderation" },
   { id: "spaces", label: "Spaces Governance", icon: LayoutGrid, section: "Governance" },
   { id: "users", label: "Users & Access", icon: Users, section: "Governance" },
 ];
@@ -376,7 +388,7 @@ export function AppFrame({
       }
     >
       {mode === "admin"
-        ? ["Analytics", "Moderation", "Governance"].map((section) => (
+        ? ["Analytics", "Insights", "Moderation", "Governance"].map((section) => (
             <SideNavSection key={section} title={section}>
               {adminNav
                 .filter((n) => n.section === section)

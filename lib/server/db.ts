@@ -314,6 +314,14 @@ CREATE TABLE IF NOT EXISTS doc_chunks (
   UNIQUE (university, url, page, chunk_no)
 );
 CREATE INDEX IF NOT EXISTS doc_chunks_embedding ON doc_chunks USING hnsw (embedding vector_cosine_ops);
+-- One row each time a signed-in student opens a tool (tools run in the browser, so this is the only usage signal)
+CREATE TABLE IF NOT EXISTS tool_opens (
+  id bigserial PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  tool text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tool_opens_time ON tool_opens (created_at DESC);
 CREATE INDEX IF NOT EXISTS doc_chunks_university ON doc_chunks (university);
 `;
 

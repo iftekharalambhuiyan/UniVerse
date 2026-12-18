@@ -20,10 +20,76 @@ function isStaffAccount(u: { department?: string | null; year?: string | null; u
   return dept === "administration" || year === "staff" || uni === "universe" || uni === "staff";
 }
 
+const DAY = "(now() AT TIME ZONE 'Asia/Dhaka')::date";
+// Every timestamped thing a student does; usage is estimated from these (there is no page-view tracking)
+const EVENTS = `
+  SELECT author_id AS uid, created_at AS t FROM posts
+  UNION ALL SELECT author_id, created_at FROM post_comments
+  UNION ALL SELECT sender_id, created_at FROM messages
+  UNION ALL SELECT sender_id, created_at FROM chat_group_messages
+  UNION ALL SELECT owner_id, created_at FROM items
+  UNION ALL SELECT user_id, created_at FROM responses
+  UNION ALL SELECT w.owner_id, n.updated_at FROM note_nodes n JOIN workspaces w ON w.id = n.workspace_id
+  UNION ALL SELECT user_id, created_at FROM tool_opens`;
+const RECENT = `recent AS (SELECT uid, t FROM (${EVENTS}) ev WHERE t > now() - interval '30 days')`;
+
+/** Charts for the admin Overview and the Insights tabs, all from PostgreSQL in Dhaka time */
+async function insights() {
+  const [registrations, hours, weekdays, [sessions], daily, items, tools, toolDays] = await Promise.all([
+    q<{ day: string; n: number }>(
+      `SELECT to_char(d, 'YYYY-MM-DD') AS day, count(u.id)::int AS n
+       FROM generate_series(${DAY} - 29, ${DAY}, interval '1 day') d
+       LEFT JOIN users u ON (u.created_at AT TIME ZONE 'Asia/Dhaka')::date = d AND u.username <> 'universe_official'
+       GROUP BY d ORDER BY d`,
+    ),
+    q<{ h: number; n: number }>(
+      `WITH ${RECENT} SELECT extract(hour FROM t AT TIME ZONE 'Asia/Dhaka')::int AS h, count(*)::int AS n FROM recent GROUP BY h`,
+    ),
+    q<{ d: number; n: number }>(
+      `WITH ${RECENT} SELECT extract(dow FROM t AT TIME ZONE 'Asia/Dhaka')::int AS d, count(*)::int AS n FROM recent GROUP BY d`,
+    ),
+    // a session is a run of actions with no gap over 30 minutes; each counts at least 2 minutes
+    q<{ sessions: number; users: number; avgMin: number; medianMin: number }>(
+      `WITH ${RECENT},
+       s AS (SELECT uid, t, CASE WHEN t - lag(t) OVER (PARTITION BY uid ORDER BY t) <= interval '30 minutes' THEN 0 ELSE 1 END AS start FROM recent),
+       g AS (SELECT uid, t, sum(start) OVER (PARTITION BY uid ORDER BY t) AS sid FROM s),
+       x AS (SELECT uid, extract(epoch FROM max(t) - min(t)) / 60 + 2 AS m FROM g GROUP BY uid, sid)
+       SELECT count(*)::int AS sessions, count(DISTINCT uid)::int AS users,
+              coalesce(round(avg(m)::numeric, 1), 0)::float AS "avgMin",
+              coalesce(round((percentile_cont(0.5) WITHIN GROUP (ORDER BY m))::numeric, 1), 0)::float AS "medianMin"
+       FROM x`,
+    ),
+    q<{ day: string; n: number }>(
+      `WITH ${RECENT}
+       SELECT to_char(d, 'YYYY-MM-DD') AS day, count(DISTINCT r.uid)::int AS n
+       FROM generate_series(${DAY} - 13, ${DAY}, interval '1 day') d
+       LEFT JOIN recent r ON (r.t AT TIME ZONE 'Asia/Dhaka')::date = d
+       GROUP BY d ORDER BY d`,
+    ),
+    // shortcut: ships the listings for the Insights tabs to tally in the browser; move the tallies into SQL past ~5k listings
+    q(
+      `SELECT i.id, i.kind, i.university, i.created_at AS "createdAt", i.data, u.username AS owner, u.name AS "ownerName"
+       FROM items i JOIN users u ON u.id = i.owner_id
+       WHERE i.kind IN ('marketplace','listings','wanted','lost-found','rides','commute-groups','jobs')
+       ORDER BY i.created_at DESC LIMIT 5000`,
+    ),
+    q<{ tool: string; n: number; users: number }>(
+      `SELECT tool, count(*)::int AS n, count(DISTINCT user_id)::int AS users FROM tool_opens GROUP BY tool ORDER BY n DESC`,
+    ),
+    q<{ day: string; n: number }>(
+      `SELECT to_char(d, 'YYYY-MM-DD') AS day, count(o.id)::int AS n
+       FROM generate_series(${DAY} - 13, ${DAY}, interval '1 day') d
+       LEFT JOIN tool_opens o ON (o.created_at AT TIME ZONE 'Asia/Dhaka')::date = d
+       GROUP BY d ORDER BY d`,
+    ),
+  ]);
+  return { registrations, hours, weekdays, sessions, daily, items, tools, toolDays };
+}
+
 /** Platform-wide Admin metrics, queues, spaces, users, and audit logs from PostgreSQL */
 export const GET = route(async (req: NextRequest) => {
   const actor = await admin(req);
-  const [verifications, moderation, audit, spaces, users, itemCounts, [counts], [userStats]] = await Promise.all([
+  const [verifications, moderation, audit, spaces, users, itemCounts, [counts], [userStats], analytics] = await Promise.all([
     q(
       `SELECT id, name, username, university, department, year,
               student_id_no AS "studentIdNo", submitted_at AS "submittedAt", note, status
@@ -82,6 +148,7 @@ export const GET = route(async (req: NextRequest) => {
        FROM users
        WHERE username <> 'universe_official'`,
     ),
+    insights(),
   ]);
 
   const byKind = Object.fromEntries(itemCounts.map((r) => [r.kind, r.n]));
@@ -100,6 +167,7 @@ export const GET = route(async (req: NextRequest) => {
     byKind,
     counts,
     userStats,
+    analytics,
   };
 });
 
@@ -173,6 +241,19 @@ export const POST = route(async (req: NextRequest) => {
       const [row] = await run<{ name: string }>(`DELETE FROM spaces WHERE id=$1::uuid RETURNING name`, [id]);
       if (!row) fail(404, "Space not found.");
       await addAudit(run, actorLabel, "Deleted space", row.name);
+      return { ok: true };
+    });
+  }
+
+  if (action === "delete_job") {
+    const id = str(b.id, "id", 80);
+    return tx(async (run) => {
+      const [row] = await run<{ title: string; company: string }>(
+        `DELETE FROM items WHERE id=$1::uuid AND kind='jobs' RETURNING data->>'title' AS title, data->>'company' AS company`,
+        [id],
+      );
+      if (!row) fail(404, "Job post not found.");
+      await addAudit(run, actorLabel, "Removed job post", `${row.title} (${row.company})`);
       return { ok: true };
     });
   }

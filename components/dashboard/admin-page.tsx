@@ -4,7 +4,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import NextLink from "next/link";
 import {
   Activity,
-  AlertCircle,
+  BedDouble,
+  Briefcase,
+  Car,
+  PackageSearch,
+  ShoppingBag,
+  Wrench,
   ArrowUpRight,
   BadgeCheck,
   BarChart3,
@@ -45,6 +50,7 @@ import { allUniversities } from "@/components/landing/universities";
 import { UniMark } from "@/components/landing/uni-mark";
 import { placeOf } from "@/components/landing/uni-places";
 import { AppFrame } from "@/components/dashboard/app-frame";
+import { BarList, Columns, Donut, Funnel, Gauge, Panel, Ranked, Waffle, tally } from "@/components/dashboard/admin-charts";
 import {
   Chips,
   Empty,
@@ -56,6 +62,17 @@ import {
 } from "@/components/dashboard/feature-ui";
 import { useMe } from "@/components/dashboard/use-me";
 import { useStored } from "@/components/dashboard/local-store";
+import {
+  AccommodationInsights,
+  CommuteInsights,
+  JobModeration,
+  LostFoundInsights,
+  MarketplaceInsights,
+  OverviewCharts,
+  ToolsInsights,
+  type AdminAnalytics,
+  type AdminItem,
+} from "@/components/dashboard/admin-insights";
 import {
   readDemoSpaces,
   writeDemoSpaces,
@@ -78,7 +95,7 @@ import {
 import { canonicalDept, deptName } from "@/components/auth/departments";
 import { genderOfName } from "@/lib/data/gender";
 
-type AdminTab = "overview" | "students" | "moderation" | "audit" | "verifications" | "content" | "spaces" | "users";
+type AdminTab = "overview" | "students" | "moderation" | "audit" | "verifications" | "content" | "spaces" | "users" | "marketplace" | "accommodation" | "commute" | "lostfound" | "tools" | "jobs";
 
 type AdminUser = {
   id: string;
@@ -132,6 +149,7 @@ type AdminApiResponse = {
   byKind: Record<string, number>;
   counts?: { posts: number; connections: number; messages: number; workspaces: number };
   userStats?: AdminUserStats;
+  analytics?: AdminAnalytics;
 };
 
 const isStaffAccount = (u: { department?: string | null; year?: string | null; university?: string | null }) => {
@@ -164,6 +182,12 @@ const ADMIN_TABS: readonly AdminTab[] = [
   "content",
   "spaces",
   "users",
+  "marketplace",
+  "accommodation",
+  "commute",
+  "lostfound",
+  "tools",
+  "jobs",
 ];
 
 type VerifyFilter = (typeof VERIFY_FILTERS)[number];
@@ -245,6 +269,12 @@ const ADMIN_NAMES: Record<AdminTab, string> = {
   content: "Content Queue",
   spaces: "Spaces Governance",
   users: "Users & Access",
+  marketplace: "Marketplace Insights",
+  accommodation: "Accommodation Insights",
+  commute: "Commute Insights",
+  lostfound: "Lost & Found Insights",
+  tools: "Tools Insights",
+  jobs: "Job Post Moderation",
 };
 
 type DetailRow = { key: string; title: string; sub: string; keywords?: string; avatar?: string; logo?: string; facets?: Record<string, string> };
@@ -331,246 +361,12 @@ const ADMIN_TITLES: Record<AdminTab, string> = {
   content: "Moderate flagged posts and listings.",
   spaces: "Official and regular spaces.",
   users: "Accounts and access.",
-};
-
-/** A fixed-height dashboard card: title row, then content that fills the rest */
-function Panel({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <Card padding={5} width="100%" className="h-full min-h-0">
-      <div className="flex h-full min-h-0 flex-col gap-3">
-        <div className="flex shrink-0 items-center justify-between gap-2">
-          <span className="text-[15px] font-semibold text-primary">{title}</span>
-          {aside}
-        </div>
-        <div className="min-h-0 flex-1">{children}</div>
-      </div>
-    </Card>
-  );
-}
-
-type Slice = { label: string; value: number; color: string };
-
-/** Ring chart from plain SVG strokes; slices share one 100-unit circumference */
-function Donut({ slices, centre, caption, stacked }: { slices: Slice[]; centre: string; caption: string; stacked?: boolean }) {
-  const total = slices.reduce((n, x) => n + x.value, 0);
-  let acc = 0;
-  return (
-    <div className="flex h-full flex-wrap items-center justify-center gap-4 py-1">
-      <div className={`relative shrink-0 ${stacked ? "size-32" : "size-32"}`}>
-        <svg viewBox="0 0 36 36" className="size-full -rotate-90" role="img" aria-label={caption}>
-          <circle cx="18" cy="18" r="15.915" fill="none" stroke="currentColor" strokeWidth="4" className="text-border/60" />
-          {total > 0 &&
-            slices.map((x) => {
-              const len = (x.value / total) * 100;
-              const el = (
-                <circle
-                  key={x.label}
-                  cx="18"
-                  cy="18"
-                  r="15.915"
-                  fill="none"
-                  stroke={x.color}
-                  strokeWidth="4"
-                  strokeDasharray={`${len} ${100 - len}`}
-                  strokeDashoffset={-acc}
-                />
-              );
-              acc += len;
-              return el;
-            })}
-        </svg>
-        <div className="absolute inset-0 grid place-items-center text-center">
-          <div>
-            <div className="text-[22px] font-semibold leading-none text-primary">{centre}</div>
-            <div className="mt-1 text-[11px] text-secondary">{caption}</div>
-          </div>
-        </div>
-      </div>
-      <div className="flex min-w-32 flex-1 flex-col gap-1.5">
-        {slices.map((x) => (
-          <div key={x.label} className="flex items-center justify-between gap-3 text-[13px]">
-            <span className="flex items-center gap-2 text-secondary">
-              <span className="size-2.5 rounded-full" style={{ background: x.color }} />
-              {x.label}
-            </span>
-            <span className="font-medium text-primary">{x.value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function BarList({ rows }: { rows: [string, number][] }) {
-  const max = Math.max(1, ...rows.map((r) => r[1]));
-  if (rows.length === 0) return <Meta>No data yet.</Meta>;
-  return (
-    <VStack gap={2}>
-      {rows.map(([label, n]) => (
-        <div key={label} className="flex flex-col gap-1">
-          <div className="flex items-start justify-between gap-3 text-[13px]">
-            <span title={label} className="min-w-0 flex-1 break-words font-medium leading-snug text-primary">{label}</span>
-            <span className="shrink-0 tabular-nums text-secondary">{n}</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-wash">
-            <div className="h-full rounded-full bg-accent-bg" style={{ width: `${Math.round((n / max) * 100)}%` }} />
-          </div>
-        </div>
-      ))}
-    </VStack>
-  );
-}
-
-/** Half-ring gauge for a 0-100 value */
-function Gauge({ pct, small, emptyLabel }: { pct: number; small?: boolean; emptyLabel?: string }) {
-  if (small) {
-    if (emptyLabel) {
-      return <span className="text-[15px] font-semibold leading-none text-secondary">{emptyLabel}</span>;
-    }
-    return (
-      <div className="flex items-center gap-2">
-        <span className="text-[20px] font-semibold leading-none text-primary">{pct}%</span>
-        <svg viewBox="0 0 36 20" className="h-4 w-7 shrink-0" role="img" aria-label={`${pct}%`}>
-          <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-border/60" />
-          <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="#10b981" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} />
-        </svg>
-      </div>
-    );
-  }
-  return (
-    <div className="relative h-14 w-24 shrink-0 overflow-hidden">
-      <svg viewBox="0 0 36 20" className="w-full" role="img" aria-label={`${pct}%`}>
-        <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="text-border/60" />
-        <path d="M3 18 A15 15 0 0 1 33 18" fill="none" stroke="#10b981" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} />
-      </svg>
-      <span className="absolute inset-x-0 bottom-0 text-center text-[18px] font-semibold leading-none text-primary">{pct}%</span>
-    </div>
-  );
-}
-
-/** One segmented horizontal bar with a legend */
-function StackBar({ title, slices }: { title: string; slices: Slice[] }) {
-  const total = slices.reduce((n, x) => n + x.value, 0);
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between text-[13px]">
-        <span className="font-medium text-primary">{title}</span>
-        <Meta>{total} total</Meta>
-      </div>
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-wash">
-        {slices.map((x) => (
-          <div key={x.label} title={`${x.label}: ${x.value}`} style={{ width: `${total ? (x.value / total) * 100 : 0}%`, background: x.color }} />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
-        {slices.map((x) => (
-          <span key={x.label} className="flex items-center gap-1.5 text-[12px] text-secondary">
-            <span className="size-2 rounded-full" style={{ background: x.color }} />
-            {x.label} <span className="font-medium text-primary">{x.value}</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Vertical column chart */
-function Columns({ rows }: { rows: [string, number][] }) {
-  const max = Math.max(1, ...rows.map((r) => r[1]));
-  if (rows.length === 0) return <Meta>No data yet.</Meta>;
-  return (
-    <div className="flex h-full min-h-44 items-end gap-2 sm:gap-3">
-      {rows.map(([label, n]) => (
-        <div key={label} title={`${label}: ${n}`} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-          <span className="text-[12px] font-medium tabular-nums text-primary">{n}</span>
-          <div className="flex h-32 w-full items-end">
-            {n === 0 ? (
-              <div className="h-0.5 w-full rounded-full bg-border/70" />
-            ) : (
-              <div
-                className="w-full rounded-t-lg bg-accent-bg transition-[height]"
-                style={{ height: `${Math.max(4, Math.round((n / max) * 100))}%` }}
-              />
-            )}
-          </div>
-          <span className="w-full break-words text-center text-[11px] leading-tight text-secondary">
-            {label.replace(" year", "")}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Numbered ranking with a share-of-top pill */
-function Ranked({ rows, of }: { rows: [string, number][]; of: number }) {
-  const total = of || 1;
-  if (rows.length === 0) return <Meta>No data yet.</Meta>;
-  return (
-    <ol className="flex flex-col divide-y divide-border">
-      {rows.map(([label, n], i) => (
-        <li key={label} className="flex items-center gap-3 py-2 text-[13px] first:pt-0 last:pb-0">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-wash text-[11px] font-semibold text-secondary">{i + 1}</span>
-          <span title={label} className="min-w-0 flex-1 break-words font-medium leading-snug text-primary">{label}</span>
-          <span className="shrink-0 tabular-nums text-secondary">{n}</span>
-          <Badge label={`${Math.round((n / total) * 100)}%`} />
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** Tapering funnel: each step's width is its share of the first step */
-function Funnel({ steps }: { steps: [string, number][] }) {
-  const top = Math.max(1, steps[0]?.[1] ?? 1);
-  return (
-    <div className="flex flex-col items-center gap-2 py-1">
-      {steps.map(([label, n], i) => (
-        <div
-          key={label}
-          className="flex h-9 min-w-36 items-center justify-between gap-2 rounded-lg px-3 text-[13px] text-white"
-          style={{ width: `${Math.max(36, (n / top) * 100)}%`, background: ["#3b82f6", "#6366f1", "#10b981"][i % 3] }}
-        >
-          <span className="font-medium">{label}</span>
-          <span className="font-semibold tabular-nums">{n}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** 10 x 5 waffle: each square is a slice of the queue, coloured per module */
-const WAFFLE = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4"];
-function Waffle({ rows }: { rows: [string, number][] }) {
-  const total = rows.reduce((n, r) => n + r[1], 0);
-  if (total === 0) return <Meta>Nothing in the queue.</Meta>;
-  const cells = rows.flatMap(([, n], i) => Array.from({ length: Math.max(1, Math.round((n / total) * 50)) }, () => i)).slice(0, 50);
-  return (
-    <div className="flex flex-wrap items-center gap-5">
-      <div className="grid grid-cols-10 gap-1">
-        {cells.map((c, i) => (
-          <span key={i} className="size-3.5 rounded-[4px]" style={{ background: WAFFLE[c % WAFFLE.length] }} />
-        ))}
-      </div>
-      <div className="flex min-w-32 flex-1 flex-col gap-1.5">
-        {rows.map(([label, n], i) => (
-          <span key={label} className="flex items-center justify-between gap-3 text-[13px] text-secondary">
-            <span className="flex items-center gap-2">
-              <span className="size-2.5 rounded-[3px]" style={{ background: WAFFLE[i % WAFFLE.length] }} />
-              {label}
-            </span>
-            <span className="font-medium text-primary">{n}</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const tally = (xs: string[], top = 6): [string, number][] => {
-  const m = new Map<string, number>();
-  for (const x of xs) if (x) m.set(x, (m.get(x) ?? 0) + 1);
-  return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, top);
+  marketplace: "What students buy and sell.",
+  accommodation: "Places offered and students looking.",
+  commute: "Shared rides and regular groups.",
+  lostfound: "Reports and how many get resolved.",
+  tools: "Which student tools get used.",
+  jobs: "Review and remove job posts.",
 };
 
 export function AdminPage() {
@@ -621,6 +417,7 @@ export function AdminPage() {
   const [byKind, setByKind] = useState<Record<string, number>>(() => cachedAdmin?.byKind ?? {});
   const [activity, setActivity] = useState<AdminApiResponse["counts"]>(() => cachedAdmin?.counts);
   const [userStats, setUserStats] = useState<AdminUserStats | undefined>(() => cachedAdmin?.userStats);
+  const [analytics, setAnalytics] = useState<AdminAnalytics | undefined>(() => cachedAdmin?.analytics);
   const [contentStatus, setContentStatus] = useState<ContentStatusFilter>(initialRoute.contentStatus);
   const [contentModule, setContentModule] = useState<ContentModuleFilter>(initialRoute.contentModule);
   const [contentQ, setContentQ] = useState("");
@@ -656,6 +453,7 @@ export function AdminPage() {
       setByKind(d.byKind);
       setActivity(d.counts);
       setUserStats(d.userStats);
+      setAnalytics(d.analytics);
       setApiUsers(
         d.users.map((u) => ({
           id: u.username,
@@ -748,29 +546,6 @@ export function AdminPage() {
     (nextTab: AdminTab) => {
       setTab(nextTab);
       pushRoute(currentRouteState({ tab: nextTab }));
-    },
-    [currentRouteState, pushRoute],
-  );
-
-  const openShortcut = useCallback(
-    (
-      nextTab: AdminTab,
-      opts: Partial<Omit<AdminRouteState, "tab">> & { clearSearch?: boolean } = {},
-    ) => {
-      setTab(nextTab);
-      if (opts.verifyFilter !== undefined) setVerifyFilter(opts.verifyFilter);
-      if (opts.contentStatus !== undefined) setContentStatus(opts.contentStatus);
-      if (opts.contentModule !== undefined) setContentModule(opts.contentModule);
-      if (opts.spaceFilter !== undefined) setSpaceFilter(opts.spaceFilter);
-      if (opts.userFilter !== undefined) setUserFilter(opts.userFilter);
-      if (opts.clearSearch !== false) {
-        if (nextTab === "verifications") setVerifyQ("");
-        if (nextTab === "content") setContentQ("");
-        if (nextTab === "spaces") setSpaceQ("");
-        if (nextTab === "users") setUserQ("");
-        if (nextTab === "audit") setAuditQ("");
-      }
-      pushRoute(currentRouteState({ tab: nextTab, ...opts }));
     },
     [currentRouteState, pushRoute],
   );
@@ -1023,6 +798,28 @@ export function AdminPage() {
     });
   };
 
+  const removeJob = (job: AdminItem) => {
+    const title = String(job.data.title ?? "this job post");
+    setConfirmAction({
+      title: `Remove "${title}"?`,
+      body: "This permanently deletes the job post for everyone. It cannot be undone.",
+      confirmLabel: "Remove job post",
+      variant: "destructive",
+      run: async () => {
+        const ok = await runMutation(
+          `job:${job.id}`,
+          { action: "delete_job", id: job.id },
+          () => logAction("Removed job post", title),
+          `Removed ${title}.`,
+        );
+        if (ok) {
+          setAnalytics((a) => (a ? { ...a, items: a.items.filter((x) => x.id !== job.id) } : a));
+          setConfirmAction(null);
+        }
+      },
+    });
+  };
+
   const toggleSuspend = (s: AdminUser) => {
     const isSelf = Boolean(activeAdminUsername && s.username.toLowerCase() === activeAdminUsername.toLowerCase());
     if (s.isAdmin || isSelf) {
@@ -1093,8 +890,6 @@ export function AdminPage() {
   const suspendedCount = isDemo
     ? adminUsers.filter((u) => suspended.includes(u.username)).length
     : (userStats?.suspendedAccounts ?? adminUsers.filter((u) => suspended.includes(u.username)).length);
-  const totalAccountsCount = isDemo ? adminUsers.length : (userStats?.totalAccounts ?? adminUsers.length);
-  const activeAccountsCount = isDemo ? totalAccountsCount - suspendedCount : (userStats?.activeAccounts ?? totalAccountsCount - suspendedCount);
 
   const moduleStats = useMemo(() => {
     const m = new Map<string, number>();
@@ -1260,6 +1055,12 @@ export function AdminPage() {
                 {tab === "content" && <Flag className="size-5" />}
                 {tab === "spaces" && <LayoutGrid className="size-5" />}
                 {tab === "users" && <Users className="size-5" />}
+                {tab === "marketplace" && <ShoppingBag className="size-5" />}
+                {tab === "accommodation" && <BedDouble className="size-5" />}
+                {tab === "commute" && <Car className="size-5" />}
+                {tab === "lostfound" && <PackageSearch className="size-5" />}
+                {tab === "tools" && <Wrench className="size-5" />}
+                {tab === "jobs" && <Briefcase className="size-5" />}
               </span>
               <span>{ADMIN_NAMES[tab]}</span>
             </h1>
@@ -1311,93 +1112,7 @@ export function AdminPage() {
               ))}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-3">
-              <Panel title="Needs attention" aside={<AlertCircle className="size-4 text-amber-500" aria-hidden />}>
-                <div className="flex flex-col gap-2.5">
-                  {(
-                    [
-                      ["verifications", "ID verifications to review", pendingVerifications.length, <BadgeCheck key="i" className="size-4 shrink-0 text-blue-500" aria-hidden />, () => openShortcut("verifications", { verifyFilter: "Pending" })],
-                      ["content", "Flagged items to moderate", flaggedItems.length, <Flag key="i" className="size-4 shrink-0 text-amber-500" aria-hidden />, () => openShortcut("content", { contentStatus: "Flagged", contentModule: "All" })],
-                      ["users", "Suspended accounts", suspendedCount, <UserX key="i" className="size-4 shrink-0 text-red-500" aria-hidden />, () => openShortcut("users", { userFilter: "Suspended" })],
-                    ] as const
-                  ).map(([id, label, n, rowIcon, go]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={go}
-                      className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-border px-4 py-3 text-left transition hover:border-accent-bg/40 hover:bg-wash"
-                    >
-                      <span className="flex items-center gap-2.5 text-[13px] text-secondary group-hover:text-primary">
-                        {rowIcon}
-                        {label}
-                      </span>
-                      <span className="flex items-center gap-1.5 text-[22px] font-semibold leading-none text-primary">
-                        {n}
-                        <ArrowUpRight className="size-3.5 text-secondary/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </Panel>
-
-              <Panel title="Platform composition" aside={<PieChart className="size-4 text-blue-500" aria-hidden />}>
-                <div className="flex flex-col gap-4">
-                  <StackBar
-                    title="Accounts"
-                    slices={[
-                      { label: "Active", value: activeAccountsCount, color: "#10b981" },
-                      { label: "Suspended", value: suspendedCount, color: "#ef4444" },
-                    ]}
-                  />
-                  <StackBar
-                    title="Spaces"
-                    slices={[
-                      { label: "Official", value: officialSpaces.length, color: "#3b82f6" },
-                      { label: "Regular", value: regularSpaces.length, color: "#8b5cf6" },
-                    ]}
-                  />
-                  <StackBar
-                    title="Content queue"
-                    slices={[
-                      { label: "Flagged", value: flaggedItems.length, color: "#f59e0b" },
-                      { label: "Cleared", value: modItems.filter((m) => m.status === "approved").length, color: "#10b981" },
-                      { label: "Active", value: modItems.filter((m) => m.status === "active" && !m.flagged).length, color: "#3b82f6" },
-                      { label: "Removed", value: modItems.filter((m) => m.status === "removed").length, color: "#ef4444" },
-                    ]}
-                  />
-                </div>
-              </Panel>
-
-              <Panel
-                title="Recent audit log"
-                aside={
-                  <HStack gap={2} vAlign="center">
-                    <button
-                      type="button"
-                      onClick={() => navigateTab("audit")}
-                      className="text-[12px] font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                    >
-                      View all
-                    </button>
-                    <ShieldCheck className="size-4 text-emerald-500" aria-hidden />
-                  </HStack>
-                }
-              >
-                <div className="flex flex-col divide-y divide-border">
-                  {sortedAudit.slice(0, 5).map((a) => (
-                    <div key={a.id} className="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                      <div className="min-w-0">
-                        <div className="truncate text-[13px] font-medium text-primary">{a.action}</div>
-                        <Meta>{a.target}</Meta>
-                      </div>
-                      <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
-                        {formatRelativeTime(a.createdAt, a.time)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </Panel>
-            </div>
+            <OverviewCharts a={analytics} />
 
             <div className="grid shrink-0 grid-cols-2 items-stretch gap-3 sm:grid-cols-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
               {(
@@ -1458,6 +1173,13 @@ export function AdminPage() {
             </div>
           </>
         )}
+
+        {tab === "marketplace" && <MarketplaceInsights items={analytics?.items ?? []} />}
+        {tab === "accommodation" && <AccommodationInsights items={analytics?.items ?? []} />}
+        {tab === "commute" && <CommuteInsights items={analytics?.items ?? []} />}
+        {tab === "lostfound" && <LostFoundInsights items={analytics?.items ?? []} />}
+        {tab === "tools" && <ToolsInsights a={analytics} />}
+        {tab === "jobs" && <JobModeration items={analytics?.items ?? []} onRemove={removeJob} busyKey={busyKey} />}
 
         {tab === "students" && (
           <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-12">

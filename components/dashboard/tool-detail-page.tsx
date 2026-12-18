@@ -1,6 +1,9 @@
 "use client";
 
 import NextLink from "next/link";
+import { useEffect } from "react";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -79,6 +82,10 @@ function renderToolWorkspace(slug: ToolSlug) {
 
 export function ToolDetailPage({ slug }: { slug: string }) {
   const tool = TOOL_BY_SLUG[slug];
+  // count the open for the admin Tools Insights; best effort, never blocks the tool
+  useEffect(() => {
+    if (tool && !isDemo) api("/usage", { method: "POST", body: { tool: slug } }).catch(() => {});
+  }, [tool, slug]);
   if (!tool) return null;
 
   const Icon = TOOL_ICONS[tool.slug];
