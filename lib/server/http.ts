@@ -124,13 +124,18 @@ export async function me(req: NextRequest): Promise<User> {
   return u ?? fail(401, "Sign in first.");
 }
 
-/** Signed-in user who is on the ADMIN_USERNAMES list (comma separated; none in production unless set) */
-export async function admin(req: NextRequest): Promise<User> {
-  const u = await me(req);
+/** True if `username` is on the ADMIN_USERNAMES list (comma separated; none in production unless set) */
+export function isAdminUsername(username: string): boolean {
   // fail closed: in production nobody is an admin until ADMIN_USERNAMES is set; the demo admin is only a dev default
   const raw = process.env.ADMIN_USERNAMES ?? (process.env.NODE_ENV === "production" ? "" : "tanvir_01");
   const list = raw.toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
-  return list.includes(u.username.toLowerCase()) ? u : fail(403, "Admins only.");
+  return list.includes(username.toLowerCase());
+}
+
+/** Signed-in user who is on the ADMIN_USERNAMES list (comma separated; none in production unless set) */
+export async function admin(req: NextRequest): Promise<User> {
+  const u = await me(req);
+  return isAdminUsername(u.username) ? u : fail(403, "Admins only.");
 }
 
 // shortcut: counters live in this server process, so each instance counts alone and a restart clears them;

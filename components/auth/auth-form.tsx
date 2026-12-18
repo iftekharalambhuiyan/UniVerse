@@ -361,6 +361,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
       const { name, username, university, department, year, email } = profile();
       saveDemoAccount({ name, username, university, department, year, email });
       saveProfile({ name, username, university, department, year });
+      try {
+        localStorage.setItem("universe:onboarding-tour", "pending");
+        localStorage.removeItem("universe:onboarding-done");
+      } catch {}
       setStep("done");
     });
   };

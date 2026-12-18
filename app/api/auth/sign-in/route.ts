@@ -1,5 +1,5 @@
 import { q } from "@/lib/server/db";
-import { body, checkPassword, fail, hashPassword, ip, limit, route, startSession, str } from "@/lib/server/http";
+import { body, checkPassword, fail, hashPassword, ip, isAdminUsername, limit, route, startSession, str } from "@/lib/server/http";
 
 // checked against when the account does not exist, so unknown and known users take the same time
 const DUMMY = hashPassword("no such account");
@@ -30,7 +30,13 @@ export const POST = route(async (req: Request) => {
   if (!(await checkPassword(str(b.password, "password"), u?.password_hash ?? (await DUMMY))) || !u)
     fail(401, "Wrong email, username or password.");
   if (!u.verified_at) fail(403, "Verify your university email first.");
-  if (u.suspended_at) fail(403, "Your account is currently suspended.");
+  if (u.suspended_at) {
+    if (isAdminUsername(u.username)) {
+      await q("UPDATE users SET suspended_at = NULL WHERE id=$1", [u.id]);
+    } else {
+      fail(403, "Your account is currently suspended.");
+    }
+  }
   return startSession(u.id, {
     me: {
       username: u.username,

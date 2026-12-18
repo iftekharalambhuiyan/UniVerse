@@ -90,6 +90,7 @@ type AdminUser = {
   interests: string[];
   district: string;
   suspended: boolean;
+  isAdmin?: boolean;
 };
 
 type AdminApiResponse = {
@@ -109,6 +110,7 @@ type AdminApiResponse = {
     interests?: string[] | null;
     hometown?: string | null;
     suspended: boolean;
+    isAdmin?: boolean;
   }[];
   byKind: Record<string, number>;
   counts?: { posts: number; connections: number; messages: number; workspaces: number };
@@ -473,6 +475,7 @@ export function AdminPage() {
           interests: u.interests ?? [],
           district: u.hometown ?? "",
           suspended: u.suspended,
+          isAdmin: u.isAdmin,
         }))
       : null,
   );
@@ -520,6 +523,7 @@ export function AdminPage() {
             interests: u.interests ?? [],
             district: u.hometown ?? "",
             suspended: u.suspended,
+            isAdmin: u.isAdmin,
           })),
         );
         setSuspended(d.users.filter((u) => u.suspended).map((u) => u.username));
@@ -735,7 +739,11 @@ export function AdminPage() {
     showToast({ body: `Removed ${s.name}.` });
   };
 
-  const toggleSuspend = (username: string, name: string) => {
+  const toggleSuspend = (username: string, name: string, isProtectedAdmin?: boolean) => {
+    if (isProtectedAdmin || username === "tanvir_01") {
+      showToast({ body: "Admin accounts cannot be suspended." });
+      return;
+    }
     const isSusp = suspended.includes(username);
     setSuspended((prev) =>
       isSusp ? prev.filter((u) => u !== username) : [...prev, username],
@@ -1484,6 +1492,7 @@ export function AdminPage() {
                               {s.name}
                             </span>
                             <Badge label={s.university} variant="blue" />
+                            {s.isAdmin && <Badge label="Admin" variant="blue" />}
                             {isSusp ? (
                               <Badge label="Suspended" variant="purple" />
                             ) : (
@@ -1496,19 +1505,23 @@ export function AdminPage() {
                         </VStack>
                       </HStack>
 
-                      <Button
-                        label={isSusp ? "Reinstate" : "Suspend"}
-                        size="sm"
-                        variant={isSusp ? "secondary" : "ghost"}
-                        icon={
-                          isSusp ? (
-                            <UserCheck className="size-3.5 text-emerald-500" />
-                          ) : (
-                            <UserX className="size-3.5 text-red-500" />
-                          )
-                        }
-                        onClick={() => toggleSuspend(s.username, s.name)}
-                      />
+                      {s.isAdmin && !isSusp ? (
+                        <Badge label="Protected" variant="blue" />
+                      ) : (
+                        <Button
+                          label={isSusp ? "Reinstate" : "Suspend"}
+                          size="sm"
+                          variant={isSusp ? "secondary" : "ghost"}
+                          icon={
+                            isSusp ? (
+                              <UserCheck className="size-3.5 text-emerald-500" />
+                            ) : (
+                              <UserX className="size-3.5 text-red-500" />
+                            )
+                          }
+                          onClick={() => toggleSuspend(s.username, s.name, s.isAdmin)}
+                        />
+                      )}
                     </HStack>
                   </Card>
                 );

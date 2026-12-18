@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
-import { admin, body, fail, route, str } from "@/lib/server/http";
+import { admin, body, fail, isAdminUsername, route, str } from "@/lib/server/http";
 import { INITIAL_AUDIT } from "@/lib/data/platform-data";
 
 async function addAudit(actor: string, action: string, target: string) {
@@ -57,12 +57,16 @@ export const GET = route(async (req: NextRequest) => {
   ]);
 
   const byKind = Object.fromEntries(itemCounts.map((r) => [r.kind, r.n]));
-  return { verifications, moderation, audit, spaces, users, byKind, counts };
+  const usersWithRole = (users as { username: string; [k: string]: unknown }[]).map((u) => ({
+    ...u,
+    isAdmin: isAdminUsername(u.username),
+  }));
+  return { verifications, moderation, audit, spaces, users: usersWithRole, byKind, counts };
 });
 
 /** Admin governance & moderation actions persisted in PostgreSQL */
 export const POST = route(async (req: NextRequest) => {
-  await admin(req);
+  const actor = await admin(req);
   const b = await body(req);
   const action = str(b.action, "action", 40);
 
@@ -117,7 +121,9 @@ export const POST = route(async (req: NextRequest) => {
 
   if (action === "toggle_suspend") {
     const username = str(b.username, "username", 80);
-    if (username === "tanvir_01") fail(400, "Cannot suspend the primary demo admin account.");
+    if (isAdminUsername(username) || username.toLowerCase() === actor.username.toLowerCase()) {
+      fail(400, "Admin accounts cannot be suspended.");
+    }
     const [row] = await q<{ name: string; suspended: boolean }>(
       `UPDATE users
        SET suspended_at = CASE WHEN suspended_at IS NULL THEN now() ELSE NULL END

@@ -34,6 +34,7 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { AppFrame } from "@/components/dashboard/app-frame";
 import { formatRelativeTime } from "@/components/dashboard/feature-ui";
 import { DashboardPets } from "@/components/dashboard/dashboard-pets";
+import { WelcomeTour } from "@/components/dashboard/welcome-tour";
 import { MusicBar } from "@/components/dashboard/music-bar";
 import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
@@ -830,6 +831,7 @@ export function Dashboard() {
         </div>
         <DashboardPets />
       </div>
+      <WelcomeTour />
     </AppFrame>
   );
 }
