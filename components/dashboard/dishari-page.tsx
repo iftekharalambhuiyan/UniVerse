@@ -93,7 +93,9 @@ export function DishariPage() {
       }, 900);
       return;
     }
-    api<{ text: string; sources: Source[] }>("/dishari", { method: "POST", body: { question: q } })
+    // Recent turns let Dishari understand follow-ups; sources stay out to keep the request small
+    const history = thread.slice(-6).map((m) => ({ from: m.from, text: m.text }));
+    api<{ text: string; sources: Source[] }>("/dishari", { method: "POST", body: { question: q, history } })
       .then((r) => setThread((t) => [...t, { from: "dishari", text: r.text, sources: r.sources }]))
       .catch((err) => setThread((t) => [...t, { from: "dishari", text: (err as Error).message }]))
       .finally(() => setThinking(false));

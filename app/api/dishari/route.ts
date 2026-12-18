@@ -26,6 +26,9 @@ If the question is not about ${uni}'s rules, procedures, fees, deadlines or serv
 Reply in 1-2 sentences: say kindly that you only help with ${uni}'s academic rules, fees, deadlines and services, and offer one example of something you can help with. For personal records (grades, payments, attendance), say you can't see them and name the office that can, if the DOCUMENTS name it.
 A greeting or thanks gets one short friendly line and an invitation to ask.
 
+# Follow-up questions
+Earlier turns of this chat come before the latest question. Use them to understand short follow-ups ("what about law students?", "and the deadline?", "explain step 3") as continuing the previous topic, then answer from the DOCUMENTS as usual. Answer only the latest question; don't repeat earlier answers. If a follow-up is too vague to link to anything earlier, ask one short clarifying question.
+
 # When the documents don't have the answer
 If the question is in scope but the DOCUMENTS don't answer it, say so plainly: "I couldn't find this in ${uni}'s documents I have." Then name the office most likely to know, only if the DOCUMENTS mention one. Never invent numbers, dates, fees, percentages, office names or procedures. A partial answer is fine only if you clearly say which part is not covered.
 
@@ -78,7 +81,35 @@ async function embedQuestion(text: string): Promise<number[]> {
   return v.map((x) => x / n);
 }
 
-async function generate(system: string, question: string): Promise<string | null> {
+type Turn = { role: "user" | "assistant"; content: string };
+
+/** The last few turns of the chat, checked and trimmed: it comes from the browser */
+function readHistory(v: unknown): Turn[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .slice(-6)
+    .filter((m): m is { from: string; text: string } => !!m && typeof m.text === "string" && (m.from === "you" || m.from === "dishari"))
+    .map((m) => ({ role: m.from === "you" ? "user" : "assistant", content: m.text.slice(0, 1500) }));
+}
+
+// Small talk gets an instant reply: no model call, so it works even when the free models are busy
+// Whole-message matches only, so "hi, how do I pay fees?" still goes to the model
+const WHO = "( there| dishari| bro| everyone| all)?";
+const SMALL_TALK: [RegExp, (uni: string) => string][] = [
+  [new RegExp(`^(hi+|hello+|hey+|hiya|yo|salam|salaam|assalamu ?alaikum|as-?salamu alaykum|good (morning|afternoon|evening))${WHO}$`),
+    (uni) => `Hi! I'm Dishari. Ask me about ${uni}'s rules, fees, deadlines or services, for example "How do I drop a semester?"`],
+  [new RegExp(`^(thanks?|thank you|thanks a lot|thank you so much|many thanks|thx|ty|tnx|dhonnobad|ধন্যবাদ)${WHO}$`),
+    () => "You're welcome! Ask me anything else about your university."],
+  [new RegExp(`^(bye|goodbye|bye bye|see you|see ya|good night)${WHO}$`), () => "Bye! Come back anytime you have a question."],
+  [/^(ok(ay)?|ok thanks|got it|cool|great|nice|alright|perfect)$/, () => "Glad that helped. Anything else you want to know?"],
+  [/^(how are you|how r u|how are you doing)( dishari)?$/, () => "I'm good, thanks for asking! What would you like to know about your university?"],
+];
+const smallTalk = (question: string, uni: string) => {
+  const q = question.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
+  return SMALL_TALK.find(([re]) => re.test(q))?.[1](uni) ?? null;
+};
+
+async function generate(system: string, history: Turn[], question: string): Promise<string | null> {
   // Free models are often rate-limited upstream for a few seconds: one more pass after a short wait
   for (const [i, model] of [...MODELS, ...MODELS].entries()) {
     if (i === MODELS.length) await new Promise((ok) => setTimeout(ok, 4_000));
@@ -96,6 +127,7 @@ async function generate(system: string, question: string): Promise<string | null
         reasoning: { effort: "low", exclude: true },
         messages: [
           { role: "system", content: system },
+          ...history,
           { role: "user", content: question },
         ],
       }),
@@ -124,10 +156,14 @@ function splitSources(text: string, chunks: Chunk[]): { text: string; sources: D
 export const POST = route(async (req: NextRequest) => {
   const u = await me(req);
   limit(`dishari:${u.id}`, 12, 60_000); // free models have small quotas
-  const raw = (await body(req)).question;
-  const question = typeof raw === "string" ? raw.trim().slice(0, 1000) : "";
+  const b = await body(req);
+  const question = typeof b.question === "string" ? b.question.trim().slice(0, 1000) : "";
   if (!question) fail(400, "Ask a question.");
+  const history = readHistory(b.history);
   const uni = universityName(u.university);
+
+  const quick = smallTalk(question, uni);
+  if (quick) return { text: quick, sources: [] };
 
   // The university comes from the account, so a student only ever searches their own university's documents
   const [{ n }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM doc_chunks WHERE university=$1", [u.university]);
@@ -138,7 +174,9 @@ export const POST = route(async (req: NextRequest) => {
     };
   }
 
-  const vec = JSON.stringify(await embedQuestion(question));
+  // A follow-up ("what about law students?") only makes sense with the previous question, so search with both
+  const lastAsked = history.findLast((t) => t.role === "user")?.content;
+  const vec = JSON.stringify(await embedQuestion(lastAsked ? `${lastAsked}\n${question}` : question));
   const chunks = await q<Chunk>(
     `SELECT doc, url, page, content, 1 - (embedding <=> $2::vector) AS sim
      FROM doc_chunks WHERE university=$1 ORDER BY embedding <=> $2::vector LIMIT 8`,
@@ -146,7 +184,7 @@ export const POST = route(async (req: NextRequest) => {
   );
   const passages = chunks.map((c, i) => `[${i + 1}] ${c.doc} | p. ${c.page}\n${c.content}`).join("\n\n");
 
-  const answer = await generate(SYSTEM(uni, passages), question);
+  const answer = await generate(SYSTEM(uni, passages), history, question);
   if (!answer) fail(503, "Dishari is busy right now. Try again in a minute.");
   return splitSources(answer!, chunks);
 });
