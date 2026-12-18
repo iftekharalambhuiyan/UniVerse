@@ -12,25 +12,19 @@ import {
   Wrench,
   ArrowUpRight,
   BadgeCheck,
-  BarChart3,
   Building2,
   Check,
   CheckCircle2,
   Download,
-  Filter,
   Flag,
   FolderKanban,
   GraduationCap,
-  Heart,
   LayoutGrid,
   Link2,
-  MapPin,
   MessageSquare,
   Newspaper,
-  PieChart,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UserCheck,
   UserX,
@@ -51,7 +45,7 @@ import { allUniversities } from "@/components/landing/universities";
 import { UniMark } from "@/components/landing/uni-mark";
 import { placeOf } from "@/components/landing/uni-places";
 import { AppFrame } from "@/components/dashboard/app-frame";
-import { BarList, Columns, Donut, Funnel, Gauge, ListCard, ListRow, Panel, Ranked, Toolbar, Waffle, tally } from "@/components/dashboard/admin-charts";
+import { Gauge, ListCard, ListRow, Panel, Toolbar } from "@/components/dashboard/admin-charts";
 import {
   Chips,
   Empty,
@@ -70,9 +64,10 @@ import {
   LostFoundInsights,
   MarketplaceInsights,
   OverviewCharts,
-  Grid,
+  SafetyCharts,
   Stat,
   Stats,
+  StudentInsights,
   ToolsInsights,
   type AdminAnalytics,
   type AdminItem,
@@ -642,6 +637,40 @@ export function AdminPage() {
             keywords: canon,
           };
         });
+      case "Approval rate":
+        return verifications
+          .filter((v) => v.status !== "pending")
+          .map((v) => ({
+            key: v.id,
+            title: `${v.name} (${v.university})`,
+            sub: `${v.status.toUpperCase()} · @${v.username} · ${v.studentIdNo}`,
+          }));
+      case "IDs waiting":
+        return pendingVerifications.map((v) => ({
+          key: v.id,
+          title: `${v.name} (${v.university})`,
+          sub: `@${v.username} · ID ${v.studentIdNo} · ${v.submittedAt}`,
+        }));
+      case "Flagged items":
+        return flaggedItems.map((m) => ({
+          key: m.id,
+          title: m.title,
+          sub: `${m.module} · ${m.author} · ${m.reason}`,
+        }));
+      case "Content reviewed":
+        return modItems
+          .filter((m) => m.status !== "active")
+          .map((m) => ({
+            key: m.id,
+            title: m.title,
+            sub: `${m.status.toUpperCase()} · ${m.module} · ${m.author}`,
+          }));
+      case "Admin audit log":
+        return sortedAudit.map((a) => ({
+          key: a.id,
+          title: a.action,
+          sub: `${a.actor} · ${a.target} · ${formatRelativeTime(a.createdAt, a.time)}`,
+        }));
       default:
         return [];
     }
@@ -658,40 +687,6 @@ export function AdminPage() {
       .sort((a, b) => b.count - a.count);
   }, [studentUsers]);
 
-  const yearStats = useMemo(() => {
-    const baseOrder = ["1st year", "2nd year", "3rd year", "4th year", "Master's", "Alumni"];
-    const counts = new Map<string, number>(baseOrder.map((y) => [y, 0]));
-    for (const u of studentUsers) {
-      const y = (u.year ?? "").trim() || "Unknown";
-      counts.set(y, (counts.get(y) ?? 0) + 1);
-    }
-    return Array.from(counts.entries()).sort((a, b) => {
-      const ia = baseOrder.indexOf(a[0]);
-      const ib = baseOrder.indexOf(b[0]);
-      if (ia !== -1 && ib !== -1) return ia - ib;
-      if (ia !== -1) return -1;
-      if (ib !== -1) return 1;
-      if (a[0] === "Unknown") return 1;
-      if (b[0] === "Unknown") return -1;
-      return a[0].localeCompare(b[0]);
-    });
-  }, [studentUsers]);
-  const deptStats = useMemo(() => tally(studentUsers.map((u) => deptName(canonicalDept(u.department))), 5), [studentUsers]);
-  const skillStats = useMemo(() => tally(studentUsers.flatMap((u) => u.skills), 5), [studentUsers]);
-  const interestStats = useMemo(() => tally(studentUsers.flatMap((u) => u.interests), 5), [studentUsers]);
-  const districtStats = useMemo(() => tally(studentUsers.map((u) => u.district), 5), [studentUsers]);
-  const withDistrictCount = useMemo(() => studentUsers.filter((u) => u.district.trim()).length, [studentUsers]);
-  const genderStats = useMemo(() => {
-    const n = (g: string) => studentUsers.filter((u) => u.gender === g).length;
-    const known = n("Male") + n("Female") + n("Other") + n("Prefer not to say");
-    return [
-      { label: "Male", value: n("Male"), color: "#3b82f6" },
-      { label: "Female", value: n("Female"), color: "#ec4899" },
-      { label: "Other", value: n("Other"), color: "#8b5cf6" },
-      { label: "Prefer not to say", value: n("Prefer not to say"), color: "#94a3b8" },
-      { label: "Not provided", value: studentUsers.length - known, color: "#475569" },
-    ].filter((x) => x.value > 0);
-  }, [studentUsers]);
   const decided = verifications.filter((v) => v.status !== "pending").length;
   const approvedN = verifications.filter((v) => v.status === "approved").length;
   const avgFollowers = spaces.length ? Math.round(spaces.reduce((n, x) => n + (x.members ?? 0), 0) / spaces.length) : 0;
@@ -962,11 +957,11 @@ export function AdminPage() {
 
   // filteredAudit is computed above sortedAudit -> exportAudit
   // Each list shows only as many rows as fit the screen, so no tab scrolls
-  const auditPages = usePaged(filteredAudit, 7, auditQ);
-  const verifyPages = usePaged(filteredVerifications, 4, `${verifyFilter}|${verifyQ}`);
-  const contentPages = usePaged(filteredModeration, 4, `${contentStatus}|${contentModule}|${contentQ}`);
-  const spacePages = usePaged(filteredSpaces, 5, `${spaceFilter}|${spaceQ}`);
-  const userPages = usePaged(filteredUsers, 6, `${userFilter}|${userQ}`);
+  const auditPages = usePaged(filteredAudit, 5, auditQ);
+  const verifyPages = usePaged(filteredVerifications, 3, `${verifyFilter}|${verifyQ}`);
+  const contentPages = usePaged(filteredModeration, 3, `${contentStatus}|${contentModule}|${contentQ}`);
+  const spacePages = usePaged(filteredSpaces, 4, `${spaceFilter}|${spaceQ}`);
+  const userPages = usePaged(filteredUsers, 5, `${userFilter}|${userQ}`);
 
   if (accessState === "checking") {
     return (
@@ -1043,7 +1038,7 @@ export function AdminPage() {
         content: flaggedItems.length,
       }}
     >
-      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
+      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-3 px-4 py-4 sm:px-6 lg:h-dvh lg:overflow-hidden lg:px-8 lg:py-5">
         <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
             <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-tight text-primary">
@@ -1159,12 +1154,19 @@ export function AdminPage() {
                   <div key={label} className="h-full">{tile}</div>
                 );
               })}
-              <div className="h-full">
+              <button
+                type="button"
+                onClick={() => setDetail("Approval rate")}
+                className="group block h-full w-full cursor-pointer rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent"
+              >
                 <Card padding={3} width="100%" className="h-full" variant="muted">
                   <div className="flex h-full flex-col justify-between gap-1.5">
                     <HStack hAlign="between" vAlign="center" gap={2}>
                       <Meta>{decided ? `Approval rate (${approvedN}/${decided})` : "Approval rate"}</Meta>
-                      <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden />
+                      <span className="inline-flex items-center gap-1">
+                        <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden />
+                        <ArrowUpRight className="size-3 text-secondary/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
+                      </span>
                     </HStack>
                     <Gauge
                       small
@@ -1173,7 +1175,7 @@ export function AdminPage() {
                     />
                   </div>
                 </Card>
-              </div>
+              </button>
             </div>
           </>
         )}
@@ -1185,87 +1187,61 @@ export function AdminPage() {
         {tab === "tools" && <ToolsInsights a={analytics} />}
         {tab === "jobs" && <JobModeration items={analytics?.items ?? []} onRemove={removeJob} busyKey={busyKey} />}
 
-        {tab === "students" && (
-          <>
-            <Stats>
-              <Stat label="Students" value={studentUsers.length} sub={`${uniStats.length} universities`} />
-              <Stat label="Departments" value={new Set(studentUsers.map((u) => canonicalDept(u.department))).size} sub={deptStats[0] ? `most: ${deptStats[0][0]}` : undefined} />
-              <Stat label="Hometown set" value={`${studentUsers.length ? Math.round((withDistrictCount / studentUsers.length) * 100) : 0}%`} sub={`${withDistrictCount} of ${studentUsers.length}`} />
-              <Stat label="Top university" value={uniStats[0]?.uni ?? "—"} sub={uniStats[0] ? `${uniStats[0].count} students` : undefined} />
-            </Stats>
-            <Grid>
-              <Panel title="By year of study" aside={<Meta>{studentUsers.length} students</Meta>}>
-                <Columns rows={yearStats} />
-              </Panel>
-              <Panel title="Gender" aside={<PieChart className="size-4 text-blue-600 dark:text-blue-400" aria-hidden />}>
-                <Donut centre={String(studentUsers.length)} caption="students" slices={genderStats} />
-              </Panel>
-              <Panel title="Top universities" aside={<Building2 className="size-4 text-emerald-500" aria-hidden />}>
-                <BarList rows={uniStats.slice(0, 5).map((u) => [u.uni, u.count])} />
-              </Panel>
-              <Panel title="Top departments" aside={<GraduationCap className="size-4 text-blue-500" aria-hidden />}>
-                <Ranked rows={deptStats.slice(0, 5)} of={studentUsers.length} />
-              </Panel>
-              <Panel title="Top skills" aside={<Sparkles className="size-4 text-amber-500" aria-hidden />}>
-                <BarList rows={skillStats} />
-              </Panel>
-              <Panel title="Top interests" aside={<Heart className="size-4 text-rose-500" aria-hidden />}>
-                <BarList rows={interestStats} />
-              </Panel>
-              <Panel title="Top hometowns" aside={<Meta>{withDistrictCount}/{studentUsers.length} set</Meta>}>
-                <Ranked rows={districtStats} of={withDistrictCount} />
-              </Panel>
-            </Grid>
-          </>
-        )}
+        {tab === "students" && <StudentInsights users={studentUsers} />}
 
         {tab === "moderation" && (
           <>
             <Stats>
-              <Stat label="IDs waiting" value={verifyCount("pending")} sub={`of ${verifications.length} submitted`} />
-              <Stat label="Flagged items" value={flaggedItems.length} sub="waiting in Content Queue" />
-              <Stat label="Approval rate" value={decided ? `${Math.round((approvedN / decided) * 100)}%` : "—"} sub={`${approvedN} of ${decided} ID reviews`} />
-              <Stat label="Content reviewed" value={clearedModCount + removedModCount} sub={`${clearedModCount} cleared · ${removedModCount} removed`} />
+              <Stat label="IDs waiting" value={verifyCount("pending")} sub={`of ${verifications.length} submitted`} onClick={() => setDetail("IDs waiting")} />
+              <Stat label="Flagged items" value={flaggedItems.length} sub="waiting in Content Queue" onClick={() => setDetail("Flagged items")} />
+              <Stat label="Approval rate" value={decided ? `${Math.round((approvedN / decided) * 100)}%` : "—"} sub={`${approvedN} of ${decided} ID reviews`} onClick={() => setDetail("Approval rate")} />
+              <Stat label="Content reviewed" value={clearedModCount + removedModCount} sub={`${clearedModCount} cleared · ${removedModCount} removed`} onClick={() => setDetail("Content reviewed")} />
             </Stats>
-            <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2">
-              <Panel title="ID verification funnel" aside={<Filter className="size-4 text-blue-500" aria-hidden />}>
-                <Funnel steps={[["Submitted", verifications.length], ["Reviewed", decided], ["Approved", approvedN]]} />
-              </Panel>
-              <Panel title="Request status" aside={<CheckCircle2 className="size-4 text-emerald-500" aria-hidden />}>
-                <Donut
-                  centre={String(verifications.length)}
-                  caption="requests"
-                  slices={[
-                    { label: "Pending", value: verifyCount("pending"), color: "#3b82f6" },
-                    { label: "Approved", value: verifyCount("approved"), color: "#10b981" },
-                    { label: "Rejected", value: verifyCount("rejected"), color: "#f59e0b" },
-                  ]}
-                />
-              </Panel>
-              <Panel title="Flagged by module" aside={<Meta>{flaggedItems.length} outstanding</Meta>}>
-                <Waffle rows={moduleStats} />
-              </Panel>
-            <Panel title="Recent admin actions" aside={<Button label="Open audit log" size="sm" variant="ghost" onClick={() => navigateTab("audit")} />}>
-              <ul className="flex flex-col">
-                {sortedAudit.slice(0, 5).map((a) => (
-                  <li key={a.id} className="flex items-center justify-between gap-3 border-border/60 py-2.5 [&+&]:border-t">
-                    <div className="min-w-0">
-                      <div className="truncate text-[14px] font-medium text-primary">{a.action}</div>
-                      <Meta>{a.actor} · {a.target}</Meta>
-                    </div>
-                    <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
-                      {formatRelativeTime(a.createdAt, a.time)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-            </div>
+            <SafetyCharts
+              submitted={verifications.length}
+              reviewed={decided}
+              approved={approvedN}
+              status={[
+                { name: "Pending", value: verifyCount("pending") },
+                { name: "Approved", value: verifyCount("approved") },
+                { name: "Rejected", value: verifyCount("rejected") },
+              ]}
+              modules={moduleStats.map(([name, value]) => ({ name, value }))}
+              onStatus={(v) => {
+                const next = (VERIFY_FILTERS as readonly string[]).includes(v) ? (v as VerifyFilter) : "All";
+                setVerifyFilter(next);
+                setTab("verifications");
+                pushRoute(currentRouteState({ tab: "verifications", verifyFilter: next }));
+              }}
+              onModule={(m) => {
+                const mod = (CONTENT_MODULES as readonly string[]).includes(m) ? (m as ContentModuleFilter) : "All";
+                setContentModule(mod);
+                setContentStatus("Flagged");
+                setTab("content");
+                pushRoute(currentRouteState({ tab: "content", contentModule: mod, contentStatus: "Flagged" }));
+              }}
+            />
+            <Card padding={3} width="100%" className="shrink-0">
+              <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
+                <div className="min-w-0">
+                  <span className="text-[13px] font-semibold text-primary">Recent admin actions</span>
+                  {sortedAudit[0] && (
+                    <Meta>
+                      Latest: {sortedAudit[0].action} · {sortedAudit[0].target} ({formatRelativeTime(sortedAudit[0].createdAt, sortedAudit[0].time)})
+                    </Meta>
+                  )}
+                </div>
+                <HStack gap={2}>
+                  <Button label="Search all actions" size="sm" variant="secondary" onClick={() => setDetail("Admin audit log")} />
+                  <Button label="Open audit tab" size="sm" variant="ghost" onClick={() => navigateTab("audit")} />
+                </HStack>
+              </HStack>
+            </Card>
           </>
         )}
 
         {tab === "audit" && (
-          <VStack gap={4}>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
             <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
               <div className="min-w-60 flex-1">
                 <SearchBox
@@ -1314,6 +1290,7 @@ export function AdminPage() {
               />
             ) : (
               <>
+                <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
                 <ListCard>
                     {auditPages.page.map((a) => (
                       <ListRow key={a.id}>
@@ -1330,14 +1307,15 @@ export function AdminPage() {
                       </ListRow>
                     ))}
                 </ListCard>
+                </div>
                 {auditPages.pager}
               </>
             )}
-          </VStack>
+          </div>
         )}
 
         {tab === "verifications" && (
-          <VStack gap={3}>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
             <Toolbar>
             <SearchBox
               label="Search verifications"
@@ -1386,6 +1364,7 @@ export function AdminPage() {
                 }
               />
             )}
+            <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
             <ListCard>
             {verifyPages.page.map((v) => (
               <ListRow key={v.id}>
@@ -1441,12 +1420,13 @@ export function AdminPage() {
                 </ListRow>
             ))}
             </ListCard>
+            </div>
             {verifyPages.pager}
-          </VStack>
+          </div>
         )}
 
         {tab === "content" && (
-          <VStack gap={4}>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
               <SearchBox
                 label="Search moderation queue"
@@ -1516,6 +1496,7 @@ export function AdminPage() {
               />
             ) : (
               <>
+<div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
 <ListCard>
                 {contentPages.page.map((item) => (
                   <ListRow key={item.id}>
@@ -1561,14 +1542,15 @@ export function AdminPage() {
                     </ListRow>
                 ))}
               </ListCard>
+              </div>
               {contentPages.pager}
               </>
             )}
-          </VStack>
+          </div>
         )}
 
         {tab === "spaces" && (
-          <VStack gap={4}>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
             <Toolbar>
             <SearchBox
               label="Search spaces"
@@ -1608,6 +1590,7 @@ export function AdminPage() {
                 body={spaceQ.trim() ? `Nothing matches "${spaceQ.trim()}".` : `No ${spaceFilter.toLowerCase()} spaces found.`}
               />
             )}
+            <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
             <ListCard>
               {spacePages.page.map((s) => {
                 const official = isOfficialSpace(s);
@@ -1652,12 +1635,13 @@ export function AdminPage() {
                 );
               })}
             </ListCard>
+            </div>
             {spacePages.pager}
-          </VStack>
+          </div>
         )}
 
         {tab === "users" && (
-          <VStack gap={4}>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
             <Toolbar>
             <SearchBox
               label="Search users"
@@ -1697,6 +1681,7 @@ export function AdminPage() {
                 body={userQ.trim() ? `Nothing matches "${userQ.trim()}".` : `No ${userFilter.toLowerCase()} accounts.`}
               />
             )}
+            <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
             <ListCard>
               {userPages.page.map((s) => {
                 const isSusp = suspended.includes(s.username);
@@ -1758,8 +1743,9 @@ export function AdminPage() {
                 );
               })}
             </ListCard>
+            </div>
             {userPages.pager}
-          </VStack>
+          </div>
         )}
         </div>
         )}
