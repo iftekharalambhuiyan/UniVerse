@@ -709,7 +709,7 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:mt-2 lg:min-h-0 lg:gap-3 lg:flex-1 lg:grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:mt-2 lg:min-h-0 lg:gap-x-3 lg:gap-y-5 lg:flex-1 lg:grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel
             id="space"
             eyebrow="Campus & clubs"
