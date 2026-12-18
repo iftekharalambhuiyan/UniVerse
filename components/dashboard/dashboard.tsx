@@ -61,6 +61,7 @@ import {
   spacePosts,
 } from "@/components/dashboard/demo-data";
 import { currentSemester, deptName } from "@/components/auth/departments";
+import { DishariBot } from "@/components/dashboard/dishari-bot";
 
 type IconType = LucideIcon;
 
@@ -96,21 +97,6 @@ function useToday() {
     getNowSnapshot,
     () => "Hello|",
   ).split("|");
-}
-
-function WavingRobot() {
-  return (
-    <span className="dishari-robot-body relative inline-flex size-12 shrink-0 items-center justify-center">
-      {/* eslint-disable-next-line @next/next/no-img-element -- transparent 256px WebP mascot cutout */}
-      <img
-        src="/dishari-robot.webp?v=4"
-        alt=""
-        width={48}
-        height={48}
-        className="dishari-robot-tilt size-12 object-contain drop-shadow-[0_6px_14px_rgba(37,99,235,0.28)] transition-transform duration-200 group-hover:scale-110"
-      />
-    </span>
-  );
 }
 
 /** A titled card; the id lets the side nav jump straight to it */
@@ -347,7 +333,7 @@ export function Dashboard() {
                   aria-label="Open Dishari AI"
                   className="group -my-1 inline-flex rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  <WavingRobot />
+                  <DishariBot size={48} />
                 </NextLink>
               </div>
             </div>

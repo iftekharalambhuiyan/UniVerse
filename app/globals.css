@@ -265,20 +265,6 @@ input:-webkit-autofill:active {
   }
   .glitter-icon { animation: glitter 4.5s ease-in-out infinite; }
 
-  @keyframes robot-greet {
-    0%, 58%, 100% { transform: rotate(0deg); }
-    14% { transform: rotate(-3.5deg); }
-    28% { transform: rotate(3deg); }
-    42% { transform: rotate(-2deg); }
-  }
-  .dishari-robot-body {
-    transform-origin: 50% 96%;
-  }
-  .dishari-robot-tilt {
-    transform-origin: 50% 96%;
-    animation: robot-greet 3.8s ease-in-out infinite;
-  }
-
   /* Dashboard companion pets — natural articulated gaits */
   @keyframes pet-leg-a {
     0%, 100% { transform: rotate(-22deg); }

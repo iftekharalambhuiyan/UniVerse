@@ -31,3 +31,7 @@ Portraits downloaded from Pexels (https://www.pexels.com), used under the Pexels
 - Ruhul Amin: https://www.pexels.com/photo/41473146/
 - Tanvir Hasan: https://www.pexels.com/photo/27825002/
 - Tanzim Rahman: https://www.pexels.com/photo/40430507/
+
+## AI-generated student portraits
+
+The other photos, named `<username>.jpg`, are AI-generated portraits of people who do not exist, made with Pollinations.ai (FLUX model) for the demo student accounts. Each student has a different image. Real accounts never get one; they upload their own photo.

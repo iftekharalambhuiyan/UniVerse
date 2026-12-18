@@ -10,7 +10,9 @@
     "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts",
     "db:seed": "jiti scripts/seed.ts",
     "postinstall": "node -e \"const fs=require('fs');fs.mkdirSync('public/maplibre',{recursive:true});for(const f of ['maplibre-gl-worker.mjs','maplibre-gl-shared.mjs'])fs.copyFileSync('node_modules/maplibre-gl/dist/'+f,'public/maplibre/'+f)\"",
-    "docs:ingest": "jiti scripts/ingest-docs.ts"
+    "docs:ingest": "jiti scripts/ingest-docs.ts",
+    "predev": "node scripts/copy-boopface.mjs",
+    "prebuild": "node scripts/copy-boopface.mjs"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.18",
@@ -18,6 +20,7 @@
     "@astryxdesign/theme-neutral": "^0.7.18",
     "@imgly/background-removal": "^1.7.0",
     "@stylexjs/stylex": "^0.19.2",
+    "boopface": "^0.10.3",
     "clsx": "^2.1.1",
     "fflate": "^0.8.4",
     "gsap": "^3.15.1",

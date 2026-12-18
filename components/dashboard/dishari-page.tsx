@@ -6,6 +6,7 @@ import { ArrowUp, FileText, RotateCcw } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { LogoMark } from "@/components/landing/wordmark";
 import { FeaturePage } from "@/components/dashboard/feature-ui";
+import { DishariBot } from "@/components/dashboard/dishari-bot";
 import { useProfile } from "@/components/dashboard/profile-store";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -106,19 +107,7 @@ export function DishariPage() {
       id="dishari"
       title="Dishari AI"
       description={`Ask about rules, fees and deadlines at ${university}. Every answer shows the page it came from.`}
-      titleBadge={
-        // Dishari's mascot beside the title; same cutout and idle animation as on the dashboard
-        <span aria-hidden className="dishari-robot-body inline-flex size-12 shrink-0 items-center justify-center sm:size-14">
-          {/* eslint-disable-next-line @next/next/no-img-element -- transparent WebP mascot cutout */}
-          <img
-            src="/dishari-robot.webp?v=4"
-            alt=""
-            width={56}
-            height={56}
-            className="dishari-robot-tilt size-full object-contain drop-shadow-[0_6px_14px_rgba(37,99,235,0.3)]"
-          />
-        </span>
-      }
+      titleBadge={<DishariBot size={56} />}
       action={
         thread.length > 0 && (
           <Button
