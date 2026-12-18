@@ -141,8 +141,8 @@ function Panel({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="h-full scroll-mt-6">
-      <Card padding={4} width="100%" height="100%">
-        <VStack gap={3} height="100%">
+      <Card padding={3} width="100%" height="100%">
+        <VStack gap={2} height="100%">
           <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
             <VStack gap={0.5}>
               {eyebrow && (
@@ -158,7 +158,10 @@ function Panel({
             </VStack>
             {empty ? emptyAction : action}
           </HStack>
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{empty ?? children}</div>
+          {/* laptops: rows that don't fit wrap into a hidden second column, so a short screen drops a row instead of scrolling */}
+          <div className="flex min-h-0 flex-1 flex-col lg:overflow-hidden lg:[&>ul]:h-full lg:[&>ul]:flex-wrap lg:[&>ul>li]:w-full">
+            {empty ?? children}
+          </div>
         </VStack>
       </Card>
     </section>
@@ -313,7 +316,7 @@ export function Dashboard() {
     <AppFrame selected={current} onSelect={setCurrent} onDashboard>
       <div
         id="home"
-        className="flex min-h-full w-full flex-1 flex-col gap-4 px-5 pt-6 pb-1 sm:px-7 lg:h-full lg:min-h-0 lg:px-8 lg:pt-7 lg:pb-1"
+        className="flex min-h-full w-full flex-1 flex-col gap-4 px-5 pt-6 pb-1 sm:px-7 lg:h-full lg:min-h-0 lg:gap-3 lg:px-8 lg:pt-6 lg:pb-0"
       >
         {/* Greeting */}
         <header className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-4 sm:flex sm:flex-nowrap sm:justify-between sm:gap-3">
@@ -706,7 +709,7 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="grid grid-cols-1 items-stretch gap-4 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-stretch gap-4 lg:min-h-0 lg:gap-3 lg:flex-1 lg:grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel
             id="space"
             eyebrow="Campus & clubs"
