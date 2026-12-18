@@ -145,10 +145,13 @@ function Panel({
         <VStack gap={2} height="100%">
           <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
             <VStack gap={0.5}>
+              {/* hidden on laptops so three rows fit without the page scrolling */}
               {eyebrow && (
-                <Text type="supporting" color="secondary">
-                  {eyebrow}
-                </Text>
+                <span className="lg:hidden">
+                  <Text type="supporting" color="secondary">
+                    {eyebrow}
+                  </Text>
+                </span>
               )}
               <span id={`${id}-title`}>
                 <Heading level={2} accessibilityLevel={2}>
