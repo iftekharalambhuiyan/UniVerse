@@ -20,7 +20,7 @@ import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
 type Profile = {
   username: string; name: string; university: string; department: string; year: string;
   headline?: string; bio?: string; hometown?: string; skills?: string[]; interests?: string[]; languages?: string[];
-  lookingFor?: string[]; github?: string; linkedin?: string; portfolio?: string; avatarUrl: string | null;
+  lookingFor?: string[]; github?: string; linkedin?: string; portfolio?: string; avatarUrl: string | null; supporterBadge?: boolean;
 };
 
 export function ProfileDialog({
@@ -88,7 +88,7 @@ export function ProfileDialog({
           <VStack gap={0.5}>
             <div className="flex flex-wrap items-center gap-2">
               <Text type="body">{p?.headline || `@${username}`}</Text>
-              {demo.isUserSupporter(username) && <SupporterBadge compact />}
+              {demo.isUserSupporter(username, p?.supporterBadge) && <SupporterBadge compact />}
             </div>
             {p?.hometown && <Text type="supporting" color="secondary">From {p.hometown}</Text>}
           </VStack>

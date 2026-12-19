@@ -21,6 +21,9 @@ import {
   type SupportFrequency,
 } from "@/components/dashboard/monetization-store";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { saveMe, useMe, type Me } from "@/components/dashboard/use-me";
+import { api } from "@/lib/api";
+import { isDemo } from "@/lib/auth";
 
 const PRESETS = [100, 250, 500] as const;
 
@@ -28,8 +31,14 @@ export function SupportPage() {
   const router = useRouter();
   const showToast = useToast();
   const profile = useProfile();
+  const me = useMe();
   const demo = useMonetizationDemo();
   const { support } = demo.state;
+
+  const serverBadge = !isDemo ? me?.profile?.supporterBadge : undefined;
+  const effectiveContributed = support.contributed || Boolean(serverBadge);
+  const effectiveBadge =
+    typeof serverBadge === "boolean" ? serverBadge : support.showBadge;
 
   const [frequency, setFrequency] = useState<SupportFrequency>(support.frequency || "once");
   const [selectedPreset, setSelectedPreset] = useState<number | "custom">(
@@ -42,10 +51,20 @@ export function SupportPage() {
   const [err, setErr] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const showBadge = badgeOverride ?? support.showBadge;
+  const showBadge = badgeOverride ?? (effectiveContributed ? effectiveBadge : true);
   const resolvedAmount =
     selectedPreset === "custom" ? Number(customAmount) : selectedPreset;
   const isValidAmount = Number.isFinite(resolvedAmount) && Math.round(resolvedAmount) >= 1;
+
+  const syncServerBadge = (nextVisible: boolean) => {
+    if (isDemo) return;
+    api<Me>("/me", {
+      method: "PATCH",
+      body: { profile: { supporterBadge: nextVisible } },
+    })
+      .then((updated) => saveMe(updated))
+      .catch(() => {});
+  };
 
   return (
     <FeaturePage
@@ -60,6 +79,7 @@ export function SupportPage() {
           icon={<RotateCcw className="size-4" />}
           onClick={() => {
             demo.resetDemo();
+            syncServerBadge(false);
             setBadgeOverride(null);
             setErr("");
             showToast({ body: "Support status reset." });
@@ -173,7 +193,7 @@ export function SupportPage() {
         </Card>
 
         <Card padding={6} width="100%">
-          {support.contributed ? (
+          {effectiveContributed ? (
             <VStack gap={4}>
               <HStack gap={2} vAlign="center">
                 <CheckCircle2 className="size-5 text-accent" aria-hidden />
@@ -196,17 +216,18 @@ export function SupportPage() {
                     <span className="text-[15px] font-semibold text-primary">
                       {profile.name}
                     </span>
-                    {support.showBadge && <SupporterBadge compact />}
+                    {effectiveBadge && <SupporterBadge compact />}
                   </HStack>
                 </VStack>
               </div>
 
               <CheckboxInput
                 label="Show Supporter badge"
-                value={support.showBadge}
+                value={effectiveBadge}
                 onChange={(checked) => {
                   setBadgeOverride(null);
                   demo.setSupporterBadgeVisible(checked);
+                  syncServerBadge(checked);
                 }}
               />
 
@@ -270,6 +291,7 @@ export function SupportPage() {
             amount: resolvedAmount,
             showBadge,
           });
+          syncServerBadge(showBadge);
           setBadgeOverride(null);
           showToast({
             body: `Thank you! ${frequency === "monthly" ? "Monthly" : "One-time"} support recorded.`,

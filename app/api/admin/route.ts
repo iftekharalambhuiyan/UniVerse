@@ -117,6 +117,7 @@ export const GET = route(async (req: NextRequest) => {
               profile->'skills' AS skills,
               profile->'interests' AS interests,
               profile->>'hometown' AS hometown,
+              COALESCE((profile->>'supporterBadge')::boolean, false) AS "supporterBadge",
               (suspended_at IS NOT NULL) AS suspended
        FROM users
        WHERE username <> 'universe_official'

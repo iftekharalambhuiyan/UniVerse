@@ -991,6 +991,7 @@ export type Student = {
   lookingFor: string;
   bio: string;
   avatar: string;
+  supporterBadge?: boolean;
 };
 
 export const students: Student[] = [

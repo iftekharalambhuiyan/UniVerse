@@ -4,6 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { isDemo } from "@/lib/auth";
 import { sampleProfile } from "@/components/dashboard/demo-data";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { useMe } from "@/components/dashboard/use-me";
 import type { JobListing, JobType } from "@/lib/data/platform-data";
 import type { Listing, Product } from "@/components/dashboard/samples";
 
@@ -298,6 +299,7 @@ const subscribe = (cb: () => void) => {
 
 export function useMonetizationDemo() {
   const profile = useProfile();
+  const me = useMe();
   const activeScope = (profile.username || sampleProfile.username).toLowerCase();
 
   const snapshot = useSyncExternalStore(
@@ -625,11 +627,17 @@ export function useMonetizationDemo() {
     return isBoostActive(b) ? b : null;
   };
 
-  const isUserSupporter = (username?: string | null): boolean => {
+  const isSelfSupporter =
+    !isDemo && typeof me?.profile?.supporterBadge === "boolean"
+      ? me.profile.supporterBadge
+      : state.support.contributed && state.support.showBadge;
+
+  const isUserSupporter = (username?: string | null, serverFlag?: boolean): boolean => {
+    if (serverFlag) return true;
     if (!username || typeof window === "undefined") return false;
     const normalized = username.toLowerCase();
     if (normalized === scope) {
-      return state.support.contributed && state.support.showBadge;
+      return isSelfSupporter;
     }
     const raw = readRawForScope(normalized);
     if (!raw) return false;
@@ -642,6 +650,7 @@ export function useMonetizationDemo() {
     state,
     isBoosted,
     getBoost,
+    isSelfSupporter,
     isUserSupporter,
     recordBoostViews,
     recordBoostClick,

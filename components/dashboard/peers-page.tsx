@@ -60,6 +60,7 @@ type ApiPeer = {
   bio: string;
   lookingFor: string[] | string | null;
   interests?: string[] | null;
+  supporterBadge?: boolean;
 };
 
 export function PeersPage() {
@@ -123,6 +124,7 @@ export function PeersPage() {
               lookingFor: lf || sampleMatch?.lookingFor || "Collaboration",
               bio: r.bio || sampleMatch?.bio || "",
               avatar: fileAvatarUrl(r.username, r.avatarV) ?? photoOf(r.name) ?? "",
+              supporterBadge: Boolean(r.supporterBadge),
             };
           })
         : null,
@@ -450,7 +452,7 @@ export function PeersPage() {
                               >
                                 {s.name}
                               </button>
-                              {demo.isUserSupporter(s.username) && <SupporterBadge compact />}
+                              {demo.isUserSupporter(s.username, s.supporterBadge) && <SupporterBadge compact />}
                             </div>
                             <Meta>@{s.username}</Meta>
                           </VStack>
@@ -637,7 +639,7 @@ export function PeersPage() {
                       <BadgeCheck className="size-3.5" aria-hidden />
                       Verified student
                     </span>
-                    {demo.isUserSupporter(open.username) && <SupporterBadge compact />}
+                    {demo.isUserSupporter(open.username, open.supporterBadge) && <SupporterBadge compact />}
                   </div>
                 </VStack>
               </HStack>

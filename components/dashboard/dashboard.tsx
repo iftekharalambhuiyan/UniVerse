@@ -42,6 +42,8 @@ import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import { universityName } from "@/components/landing/universities";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { SupporterBadge } from "@/components/dashboard/monetization-ui";
+import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
 import { useStored } from "@/components/dashboard/local-store";
 import { useChats } from "@/components/dashboard/use-chats";
 import { avatarUrl, profileSteps, useMe } from "@/components/dashboard/use-me";
@@ -215,6 +217,7 @@ function Stat({
 
 export function Dashboard() {
   const profile = useProfile();
+  const demo = useMonetizationDemo();
   const me = useMe();
   const steps = profileSteps(me?.profile ?? {});
   const todo = steps.filter(([, done]) => !done).map(([t]) => t);
@@ -366,6 +369,7 @@ export function Dashboard() {
                 <BadgeCheck className="size-4" aria-hidden />
                 Verified student
               </span>
+              {demo.isSelfSupporter && <SupporterBadge compact />}
               <Text type="body" color="secondary">
                 · {universityName(profile.university)} · {deptName(profile.department)} ·{" "}
                 {profile.year}

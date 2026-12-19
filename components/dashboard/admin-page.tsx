@@ -112,6 +112,7 @@ type AdminUser = {
   district: string;
   suspended: boolean;
   verified?: boolean;
+  supporterBadge?: boolean;
   isAdmin?: boolean;
   isStaff?: boolean;
 };
@@ -138,6 +139,7 @@ type AdminApiResponse = {
     department: string;
     year: string;
     verified?: boolean;
+    supporterBadge?: boolean;
     avatarV: string | null;
     gender: string | null;
     skills?: string[] | null;
@@ -411,6 +413,7 @@ export function AdminPage() {
           district: u.hometown ?? "",
           suspended: u.suspended,
           verified: u.verified,
+          supporterBadge: Boolean(u.supporterBadge),
           isAdmin: u.isAdmin,
           isStaff: u.isStaff ?? isStaffAccount(u),
         }))
@@ -471,6 +474,7 @@ export function AdminPage() {
           district: u.hometown ?? "",
           suspended: u.suspended,
           verified: u.verified,
+          supporterBadge: Boolean(u.supporterBadge),
           isAdmin: u.isAdmin,
           isStaff: u.isStaff ?? isStaffAccount(u),
         })),
@@ -1724,7 +1728,7 @@ export function AdminPage() {
                             ) : (
                               <Badge label="Verified" variant="blue" />
                             )}
-                            {demo.isUserSupporter(s.username) && <SupporterBadge compact />}
+                            {demo.isUserSupporter(s.username, s.supporterBadge) && <SupporterBadge compact />}
                           </HStack>
                           <Meta>
                             @{s.username} · {deptName(s.department)} · {s.year}

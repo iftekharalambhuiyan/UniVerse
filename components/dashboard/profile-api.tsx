@@ -160,9 +160,8 @@ function splitName(full: string): [string, string] {
 
 export function ApiProfileForm() {
   const showToast = useToast();
-  const { state: monetization } = useMonetizationDemo();
-  const showSupporterBadge =
-    monetization.support.contributed && monetization.support.showBadge;
+  const monetization = useMonetizationDemo();
+  const showSupporterBadge = monetization.isSelfSupporter;
   const demoBase = useProfile();
   const [apiMe, setApiMe] = useState<Me | null>(null);
   const [error, setError] = useState("");

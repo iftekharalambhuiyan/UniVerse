@@ -11,7 +11,7 @@ export type Extra = {
   gender?: string;
   headline?: string; bio?: string; hometown?: string;
   skills?: string[]; interests?: string[]; languages?: string[]; lookingFor?: string[];
-  github?: string; linkedin?: string; portfolio?: string; cvPublic?: boolean;
+  github?: string; linkedin?: string; portfolio?: string; cvPublic?: boolean; supporterBadge?: boolean;
   avatarV?: number; idCardV?: number; idCardBackV?: number; cvName?: string; cvSize?: number; cvV?: number;
 };
 export type Me = {

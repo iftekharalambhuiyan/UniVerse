@@ -12,7 +12,8 @@ export const GET = route(async (req: NextRequest) => {
             profile->>'avatarV' AS "avatarV",
             COALESCE(profile->'skills', '[]'::jsonb) AS skills,
             COALESCE(profile->>'bio', '') AS bio,
-            profile->'lookingFor' AS "lookingFor"
+            profile->'lookingFor' AS "lookingFor",
+            COALESCE((profile->>'supporterBadge')::boolean, false) AS "supporterBadge"
      FROM users
      WHERE verified_at IS NOT NULL AND suspended_at IS NULL AND id<>$1
        AND username <> 'universe_official' AND username <> ALL($4::text[])

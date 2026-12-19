@@ -64,6 +64,7 @@ export function cleanProfile(raw: unknown) {
     portfolio: (v) => link(v, "portfolio"),
     routine,
     cvPublic: (v) => (typeof v === "boolean" ? v : fail(400, "Check CV visibility.")),
+    supporterBadge: (v) => (typeof v === "boolean" ? v : fail(400, "Check supporter badge.")),
   };
   for (const k of Object.keys(rules)) if (k in r) out[k] = rules[k](r[k]);
   return out;
