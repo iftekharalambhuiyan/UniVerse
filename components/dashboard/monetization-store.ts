@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { isDemo } from "@/lib/auth";
 import { sampleProfile } from "@/components/dashboard/demo-data";
+import { useProfile } from "@/components/dashboard/profile-store";
 import type { JobListing, JobType } from "@/lib/data/platform-data";
 import type { Listing, Product } from "@/components/dashboard/samples";
 
@@ -215,7 +216,7 @@ export function createInitialMonetizationState(): MonetizationDemoState {
       frequency: "once",
       amount: 250,
       activeMonthly: false,
-      showBadge: false,
+      showBadge: true,
       lastContributedAt: null,
     },
   };
@@ -296,17 +297,17 @@ const subscribe = (cb: () => void) => {
 };
 
 export function useMonetizationDemo() {
+  const profile = useProfile();
+  const activeScope = (profile.username || sampleProfile.username).toLowerCase();
+
   const snapshot = useSyncExternalStore(
     subscribe,
-    () => {
-      const scope = getAccountScope();
-      return `${scope}::${readRawForScope(scope) ?? "__init__"}`;
-    },
+    () => `${activeScope}::${readRawForScope(activeScope) ?? "__init__"}`,
     () => `${sampleProfile.username}::__init__`,
   );
 
   const sep = snapshot.indexOf("::");
-  const scope = sep >= 0 ? snapshot.slice(0, sep) : sampleProfile.username;
+  const scope = sep >= 0 ? snapshot.slice(0, sep) : activeScope;
   const rawPart = sep >= 0 ? snapshot.slice(sep + 2) : "__init__";
 
   const state = useMemo(
@@ -315,17 +316,15 @@ export function useMonetizationDemo() {
   );
 
   const update = (updater: (prev: MonetizationDemoState) => MonetizationDemoState) => {
-    const currentScope = getAccountScope();
-    const cur = parseState(readRawForScope(currentScope));
+    const cur = parseState(readRawForScope(scope));
     const next = updater(cur);
-    writeStateForScope(currentScope, next);
+    writeStateForScope(scope, next);
     return next;
   };
 
   const resetDemo = () => {
-    const currentScope = getAccountScope();
     const fresh = createInitialMonetizationState();
-    writeStateForScope(currentScope, fresh);
+    writeStateForScope(scope, fresh);
   };
 
   const setHiringFee = (fee: number) => {
@@ -382,8 +381,7 @@ export function useMonetizationDemo() {
     applicantId: string,
     feeAmount: number,
   ): { ok: true; invoice: DemoInvoice } | { ok: false; duplicate: boolean } => {
-    const currentScope = getAccountScope();
-    const cur = parseState(readRawForScope(currentScope));
+    const cur = parseState(readRawForScope(scope));
     const vacancy = cur.vacancies.find((v) => v.id === vacancyId);
     const applicant = vacancy?.applicants.find((a) => a.id === applicantId);
     if (!vacancy || !applicant) return { ok: false, duplicate: false };
@@ -407,7 +405,7 @@ export function useMonetizationDemo() {
       createdAt: now,
     };
 
-    writeStateForScope(currentScope, {
+    writeStateForScope(scope, {
       ...cur,
       vacancies: cur.vacancies.map((v) =>
         v.id !== vacancyId
@@ -574,8 +572,7 @@ export function useMonetizationDemo() {
 
   const recordBoostViews = (section: BoostSection, itemIds: string[]) => {
     if (!itemIds.length) return;
-    const currentScope = getAccountScope();
-    const cur = parseState(readRawForScope(currentScope));
+    const cur = parseState(readRawForScope(scope));
     let changed = false;
     const nextBoosts = { ...cur.boosts };
     const nowMs = Date.now();
@@ -590,20 +587,19 @@ export function useMonetizationDemo() {
       nextBoosts[key] = { ...existing, views: (existing.views ?? 0) + 1 };
       changed = true;
     }
-    if (changed) writeStateForScope(currentScope, { ...cur, boosts: nextBoosts });
+    if (changed) writeStateForScope(scope, { ...cur, boosts: nextBoosts });
   };
 
   const recordBoostClick = (section: BoostSection, itemId: string) => {
     const key = `${section}:${itemId}`;
-    const currentScope = getAccountScope();
-    const cur = parseState(readRawForScope(currentScope));
+    const cur = parseState(readRawForScope(scope));
     const existing = cur.boosts[key];
     if (!existing) return;
     const expMs = existing.expiresAt
       ? new Date(existing.expiresAt).getTime()
       : new Date(existing.boostedAt).getTime() + existing.days * 86_400_000;
     if (expMs <= Date.now()) return;
-    writeStateForScope(currentScope, {
+    writeStateForScope(scope, {
       ...cur,
       boosts: {
         ...cur.boosts,
