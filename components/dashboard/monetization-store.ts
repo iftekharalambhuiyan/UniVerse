@@ -157,7 +157,7 @@ export function makeSeedJob(university: string): JobListing & { _mine?: boolean;
 }
 
 export function createInitialMonetizationState(): MonetizationDemoState {
-  const now = new Date().toISOString();
+  const now = "2026-12-17T10:00:00.000Z";
   return {
     hiringFee: 1500,
     vacancies: [

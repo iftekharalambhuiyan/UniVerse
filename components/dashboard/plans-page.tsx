@@ -7,7 +7,6 @@ import {
   Building2,
   CheckCircle2,
   Heart,
-  MapPin,
   Megaphone,
   Plus,
   Receipt,
@@ -114,38 +113,34 @@ export function PlansPage() {
   const paramTab = searchParams.get("tab");
   const paramListing = searchParams.get("listing");
 
-  const [activePanel, setActivePanel] = useState<PanelId | null>(() =>
+  const urlPanel: PanelId | null =
     paramPanel === "hiring" || paramPanel === "promotions" || paramPanel === "support"
       ? paramPanel
-      : null,
-  );
-  const [promoTab, setPromoTab] = useState<PromoTab>(() =>
-    paramTab === "ad" ? "ad" : "boost",
-  );
-  const [selectedBoostKey, setSelectedBoostKey] = useState<string>(
-    paramListing ?? "",
-  );
+      : null;
+  const [localPanel, setLocalPanel] = useState<PanelId | null>(urlPanel);
+  const activePanel = urlPanel ?? localPanel;
 
-  // Sync URL query params if user arrives from "For employers" or a card's "Boost" button
+  const urlTab: PromoTab | null =
+    paramTab === "ad" ? "ad" : paramTab === "boost" ? "boost" : null;
+  const [localPromoTab, setLocalPromoTab] = useState<PromoTab>("boost");
+  const promoTab = urlTab ?? localPromoTab;
+
+  const [localBoostKey, setLocalBoostKey] = useState<string>("");
+  const selectedBoostKey = paramListing ?? localBoostKey;
+
   useEffect(() => {
-    if (paramPanel === "hiring" || paramPanel === "promotions" || paramPanel === "support") {
-      setActivePanel(paramPanel);
-      if (paramPanel === "promotions") {
-        setPromoTab(paramTab === "ad" ? "ad" : "boost");
-        if (paramListing) setSelectedBoostKey(paramListing);
-      }
-      const timer = window.setTimeout(() => {
-        panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 60);
-      return () => window.clearTimeout(timer);
-    }
-  }, [paramPanel, paramTab, paramListing]);
+    if (!activePanel) return;
+    const timer = window.setTimeout(() => {
+      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [activePanel]);
 
   const openPanel = (panel: PanelId, opts?: { tab?: PromoTab; listing?: string }) => {
-    setActivePanel(panel);
+    setLocalPanel(panel);
     if (panel === "promotions") {
-      if (opts?.tab) setPromoTab(opts.tab);
-      if (opts?.listing) setSelectedBoostKey(opts.listing);
+      if (opts?.tab) setLocalPromoTab(opts.tab);
+      if (opts?.listing) setLocalBoostKey(opts.listing);
     }
     const nextParams = new URLSearchParams();
     nextParams.set("panel", panel);
@@ -154,9 +149,6 @@ export function PlansPage() {
       if (opts?.listing) nextParams.set("listing", opts.listing);
     }
     router.replace(`/plans?${nextParams.toString()}`, { scroll: false });
-    window.setTimeout(() => {
-      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 40);
   };
 
   const cards: {
@@ -225,7 +217,7 @@ export function PlansPage() {
           icon={<RotateCcw className="size-4" />}
           onClick={() => {
             demo.resetDemo();
-            setSelectedBoostKey("");
+            setLocalBoostKey("");
             showToast({ body: "Monetization demo restored to sample records." });
           }}
         />
@@ -282,14 +274,21 @@ export function PlansPage() {
               profile={profile}
               promoTab={promoTab}
               onTabChange={(nextTab) => {
-                setPromoTab(nextTab);
+                setLocalPromoTab(nextTab);
                 const nextParams = new URLSearchParams(searchParams.toString());
                 nextParams.set("panel", "promotions");
                 nextParams.set("tab", nextTab);
                 router.replace(`/plans?${nextParams.toString()}`, { scroll: false });
               }}
               selectedBoostKey={selectedBoostKey}
-              onSelectBoostKey={setSelectedBoostKey}
+              onSelectBoostKey={(key) => {
+                setLocalBoostKey(key);
+                const nextParams = new URLSearchParams(searchParams.toString());
+                nextParams.set("panel", "promotions");
+                nextParams.set("tab", "boost");
+                nextParams.set("listing", key);
+                router.replace(`/plans?${nextParams.toString()}`, { scroll: false });
+              }}
             />
           )}
           {activePanel === "support" && <SupportPanel demo={demo} />}
@@ -306,16 +305,13 @@ function HiringPanel({ demo }: { demo: ReturnType<typeof useMonetizationDemo> })
   const { state } = demo;
   const [expandedVacancyId, setExpandedVacancyId] = useState<string | null>(null);
   const [postOpen, setPostOpen] = useState(false);
-  const [feeText, setFeeText] = useState(String(state.hiringFee));
+  const [feeDraft, setFeeDraft] = useState<string | null>(null);
   const [pendingHire, setPendingHire] = useState<{
     vacancy: DemoVacancy;
     applicant: DemoApplicant;
   } | null>(null);
 
-  useEffect(() => {
-    setFeeText(String(state.hiringFee));
-  }, [state.hiringFee]);
-
+  const feeText = feeDraft ?? String(state.hiringFee);
   const parsedFee = Number(feeText);
   const activeFee =
     Number.isFinite(parsedFee) && parsedFee > 0 ? Math.round(parsedFee) : state.hiringFee;
@@ -342,10 +338,15 @@ function HiringPanel({ demo }: { demo: ReturnType<typeof useMonetizationDemo> })
                 value={feeText}
                 onChange={(v) => {
                   const digits = v.replace(/[^\d]/g, "");
-                  setFeeText(digits);
                   const n = Number(digits);
-                  if (Number.isFinite(n) && n > 0) demo.setHiringFee(n);
+                  if (Number.isFinite(n) && n > 0) {
+                    demo.setHiringFee(n);
+                    setFeeDraft(null);
+                  } else {
+                    setFeeDraft(digits);
+                  }
                 }}
+                onBlur={() => setFeeDraft(null)}
                 width="100%"
               />
             </div>
@@ -862,10 +863,8 @@ function PromotionsPanel({
   const activeCandidate =
     candidates.find((c) => c.key === selectedBoostKey) ?? candidates[0] ?? null;
 
-  const [boostPriceText, setBoostPriceText] = useState(String(state.boostPrice));
-  useEffect(() => {
-    setBoostPriceText(String(state.boostPrice));
-  }, [state.boostPrice]);
+  const [boostPriceDraft, setBoostPriceDraft] = useState<string | null>(null);
+  const boostPriceText = boostPriceDraft ?? String(state.boostPrice);
   const parsedBoostPrice = Number(boostPriceText);
   const activeBoostPrice =
     Number.isFinite(parsedBoostPrice) && parsedBoostPrice > 0
@@ -885,13 +884,10 @@ function PromotionsPanel({
   );
   const [adCampus, setAdCampus] = useState(profile.university || "BUET");
   const [adCta, setAdCta] = useState("View campus offer");
-  const [adPriceText, setAdPriceText] = useState(String(state.adPrice));
+  const [adPriceDraft, setAdPriceDraft] = useState<string | null>(null);
   const [confirmAdOpen, setConfirmAdOpen] = useState(false);
 
-  useEffect(() => {
-    setAdPriceText(String(state.adPrice));
-  }, [state.adPrice]);
-
+  const adPriceText = adPriceDraft ?? String(state.adPrice);
   const parsedAdPrice = Number(adPriceText);
   const activeAdPrice =
     Number.isFinite(parsedAdPrice) && parsedAdPrice > 0
@@ -984,10 +980,15 @@ function PromotionsPanel({
                   value={boostPriceText}
                   onChange={(v) => {
                     const digits = v.replace(/[^\d]/g, "");
-                    setBoostPriceText(digits);
                     const n = Number(digits);
-                    if (Number.isFinite(n) && n > 0) demo.setBoostPrice(n);
+                    if (Number.isFinite(n) && n > 0) {
+                      demo.setBoostPrice(n);
+                      setBoostPriceDraft(null);
+                    } else {
+                      setBoostPriceDraft(digits);
+                    }
                   }}
+                  onBlur={() => setBoostPriceDraft(null)}
                   width="100%"
                 />
               </div>
@@ -1108,10 +1109,15 @@ function PromotionsPanel({
                     value={adPriceText}
                     onChange={(v) => {
                       const digits = v.replace(/[^\d]/g, "");
-                      setAdPriceText(digits);
                       const n = Number(digits);
-                      if (Number.isFinite(n) && n > 0) demo.setAdPrice(n);
+                      if (Number.isFinite(n) && n > 0) {
+                        demo.setAdPrice(n);
+                        setAdPriceDraft(null);
+                      } else {
+                        setAdPriceDraft(digits);
+                      }
                     }}
+                    onBlur={() => setAdPriceDraft(null)}
                     width="100%"
                   />
                 </div>
@@ -1314,13 +1320,10 @@ function SupportPanel({ demo }: { demo: ReturnType<typeof useMonetizationDemo> }
   const [customAmount, setCustomAmount] = useState(
     SUPPORT_PRESETS.includes(support.amount as 100 | 250 | 500) ? "" : String(support.amount),
   );
-  const [showBadge, setShowBadge] = useState(support.showBadge);
+  const [badgeOverride, setBadgeOverride] = useState<boolean | null>(null);
+  const showBadge = badgeOverride ?? support.showBadge;
   const [err, setErr] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
-
-  useEffect(() => {
-    setShowBadge(support.showBadge);
-  }, [support.showBadge]);
 
   const resolvedAmount =
     selectedPreset === "custom" ? Number(customAmount) : selectedPreset;
@@ -1384,7 +1387,7 @@ function SupportPanel({ demo }: { demo: ReturnType<typeof useMonetizationDemo> }
                 description="Opt-in and distinct from student verification. Amounts are never displayed."
                 value={support.showBadge}
                 onChange={(checked) => {
-                  setShowBadge(checked);
+                  setBadgeOverride(null);
                   demo.setSupporterBadgeVisible(checked);
                 }}
               />
@@ -1456,7 +1459,7 @@ function SupportPanel({ demo }: { demo: ReturnType<typeof useMonetizationDemo> }
             label="Show Supporter badge"
             description="Opt-in badge in Settings → Profile → Preview. Kept visually separate from Verified and never shows your amount."
             value={showBadge}
-            onChange={setShowBadge}
+            onChange={setBadgeOverride}
           />
 
           <HStack gap={3} vAlign="center" wrap="wrap">
@@ -1495,6 +1498,7 @@ function SupportPanel({ demo }: { demo: ReturnType<typeof useMonetizationDemo> }
             amount: resolvedAmount,
             showBadge,
           });
+          setBadgeOverride(null);
           showToast({
             body: `Thank you! ${frequency === "monthly" ? "Monthly" : "One-time"} demo support recorded.`,
           });

@@ -73,6 +73,9 @@ export function formatRelativeTime(iso?: string | null, fallback = "Just now"): 
   const date = new Date(iso);
   const ms = date.getTime();
   if (Number.isNaN(ms)) return fallback;
+  if (typeof window === "undefined") {
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  }
   const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
   if (diffSec < 60) return "Just now";
   const mins = Math.floor(diffSec / 60);

@@ -179,8 +179,9 @@ export function MarketplacePage() {
         : search.filter((p) => p.category === c).length,
     ]),
   ) as Record<(typeof ALL)[number], number>;
+  const [nowMs] = useState(() => (typeof window === "undefined" ? 0 : Date.now()));
   const createdMs = (p: Product & { _createdAt?: string }) =>
-    p._createdAt ? new Date(p._createdAt).getTime() : Date.now() - p.posted * 3_600_000;
+    p._createdAt ? new Date(p._createdAt).getTime() : nowMs - p.posted * 3_600_000;
   const shown = sortWithBoost(
     search
       .filter((p) => cat === "All" || p.category === cat)
