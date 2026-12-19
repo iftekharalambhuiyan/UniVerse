@@ -629,21 +629,16 @@ export function useMonetizationDemo() {
     return isBoostActive(b) ? b : null;
   };
 
-const DEMO_SUPPORTERS = new Set(["nafisa.r", "sadia.islam", "mahin_c"]);
-
   const isUserSupporter = (username?: string | null): boolean => {
-    if (!username) return false;
+    if (!username || typeof window === "undefined") return false;
     const normalized = username.toLowerCase();
-    if (typeof window === "undefined") return DEMO_SUPPORTERS.has(normalized);
     if (normalized === scope) {
       return state.support.contributed && state.support.showBadge;
     }
     const raw = readRawForScope(normalized);
-    if (raw) {
-      const parsed = parseState(raw);
-      return parsed.support.contributed && parsed.support.showBadge;
-    }
-    return DEMO_SUPPORTERS.has(normalized);
+    if (!raw) return false;
+    const parsed = parseState(raw);
+    return parsed.support.contributed && parsed.support.showBadge;
   };
 
   return {
