@@ -21,6 +21,8 @@ import { useToast } from "@astryxdesign/core/Toast";
 import NextLink from "next/link";
 import { departments, YEARS } from "@/components/auth/departments";
 import { saveProfile, useProfile } from "@/components/dashboard/profile-store";
+import { SupporterBadge } from "@/components/dashboard/monetization-ui";
+import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
 import { PhotoCropper } from "@/components/dashboard/photo-cropper";
 import { SettingsCard } from "@/components/dashboard/settings-ui";
 import { api } from "@/lib/api";
@@ -158,6 +160,9 @@ function splitName(full: string): [string, string] {
 
 export function ApiProfileForm() {
   const showToast = useToast();
+  const { state: monetization } = useMonetizationDemo();
+  const showSupporterBadge =
+    monetization.support.contributed && monetization.support.showBadge;
   const demoBase = useProfile();
   const [apiMe, setApiMe] = useState<Me | null>(null);
   const [error, setError] = useState("");
@@ -488,6 +493,7 @@ export function ApiProfileForm() {
                         <BadgeCheck className="size-3.5" aria-hidden />
                         Verified
                       </span>
+                      {showSupporterBadge && <SupporterBadge compact />}
                     </div>
                     <p className="text-[13px] text-secondary">@{f.username}</p>
                     {p.headline ? (

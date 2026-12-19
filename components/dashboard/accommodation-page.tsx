@@ -12,6 +12,7 @@ import {
   MapPin,
   Plus,
   Search,
+  Sparkles,
   X,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -44,6 +45,13 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { PromotedBadge } from "@/components/dashboard/monetization-ui";
+import {
+  SEED_ACCOM_ID,
+  makeSeedAccommodation,
+  sortWithBoost,
+  useMonetizationDemo,
+} from "@/components/dashboard/monetization-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -168,7 +176,9 @@ function AskButton({ label, by, owner, about }: { label: string; by: string; own
 }
 
 export function AccommodationPage() {
+  const router = useRouter();
   const profile = useProfile();
+  const demo = useMonetizationDemo();
   const [tab, setTab] = useState<"offers" | "wanted">("offers");
   const [q, setQ] = useState("");
   const [type, setType] = useState<(typeof TYPES)[number]>("All");
@@ -182,31 +192,38 @@ export function AccommodationPage() {
   const apiWanted = useItemKind<Wanted>("wanted");
   const [open, setOpen] = useState(false);
 
+  const seedOwned = !demo.state.removedSeeds.includes(SEED_ACCOM_ID)
+    ? [makeSeedAccommodation(profile.name, profile.username, profile.university)]
+    : [];
   const allOffers: (Listing & { _owner?: string; _createdAt?: string })[] = isDemo
-    ? [...mine.offers, ...listingsAll]
-    : (apiListings.rows ?? []);
+    ? [...mine.offers, ...seedOwned, ...listingsAll]
+    : [...seedOwned, ...(apiListings.rows ?? [])];
   const allWanted: (Wanted & { _owner?: string; _createdAt?: string })[] = isDemo
     ? [...mine.wanted, ...wantedAll]
     : (apiWanted.rows ?? []);
   const offersLoading = !isDemo && apiListings.rows === null;
   const wantedLoading = !isDemo && apiWanted.rows === null;
-  const myIds = new Set(
-    isDemo
+  const myIds = new Set([
+    ...(isDemo
       ? [...mine.offers, ...mine.wanted].map((x) => x.id)
       : [
           ...(apiListings.rows ?? []).filter((x) => x._mine).map((x) => x.id),
           ...(apiWanted.rows ?? []).filter((x) => x._mine).map((x) => x.id),
-        ],
-  );
+        ]),
+    ...seedOwned.map((x) => x.id),
+  ]);
 
   const fits = (t: PlaceType, g: Gender, rent: number) =>
     (type === "All" || t === type) &&
     (forWho === "Anyone" || g === forWho || g === "Anyone") &&
     (budget === "any" || rent <= Number(budget));
-  const offers = allOffers.filter(
-    (l) =>
-      fits(l.type, l.for, l.rent) &&
-      matches(q, l.title, l.area, l.near, ...l.amenities),
+  const offers = sortWithBoost(
+    allOffers.filter(
+      (l) =>
+        fits(l.type, l.for, l.rent) &&
+        matches(q, l.title, l.area, l.near, ...l.amenities),
+    ),
+    (id) => demo.isBoosted("accommodation", id),
   );
   const wanted = allWanted.filter(
     (w) =>
@@ -287,6 +304,7 @@ export function AccommodationPage() {
                     <VStack gap={3}>
                       <PlacePhoto listing={l} />
                       <HStack gap={1.5} wrap="wrap">
+                        {demo.isBoosted("accommodation", l.id) && <PromotedBadge />}
                         <Badge label={l.type} variant="blue" />
                         {l.for !== "Anyone" && (
                           <Badge label={l.for} variant="purple" />
@@ -331,21 +349,36 @@ export function AccommodationPage() {
                           </Meta>
                         </HStack>
                         {myIds.has(l.id) ? (
-                          <Button
-                            label="Remove"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              if (isDemo) {
-                                setMine((m) => ({
-                                  ...m,
-                                  offers: m.offers.filter((x) => x.id !== l.id),
-                                }));
-                              } else {
-                                void apiListings.remove(l.id);
+                          <HStack gap={1.5} wrap="wrap">
+                            <Button
+                              label={demo.isBoosted("accommodation", l.id) ? "Boosted" : "Boost"}
+                              size="sm"
+                              variant="secondary"
+                              icon={<Sparkles className="size-3.5" />}
+                              onClick={() =>
+                                router.push(
+                                  `/plans?panel=promotions&tab=boost&listing=${encodeURIComponent(`accommodation:${l.id}`)}`,
+                                )
                               }
-                            }}
-                          />
+                            />
+                            <Button
+                              label="Remove"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                if (l.id === SEED_ACCOM_ID) {
+                                  demo.removeSeedListing(SEED_ACCOM_ID, "accommodation");
+                                } else if (isDemo) {
+                                  setMine((m) => ({
+                                    ...m,
+                                    offers: m.offers.filter((x) => x.id !== l.id),
+                                  }));
+                                } else {
+                                  void apiListings.remove(l.id);
+                                }
+                              }}
+                            />
+                          </HStack>
                         ) : (
                           <AskButton
                             label="Ask about it"

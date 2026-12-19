@@ -2,11 +2,13 @@
 
 // Job Board: employers post full-time, part-time, and remote roles; verified students browse and apply.
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Briefcase,
   Building2,
   CheckCircle2,
   MapPin,
+  Sparkles,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
@@ -31,6 +33,13 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { PromotedBadge } from "@/components/dashboard/monetization-ui";
+import {
+  SEED_JOB_ID,
+  makeSeedJob,
+  sortWithBoost,
+  useMonetizationDemo,
+} from "@/components/dashboard/monetization-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -52,8 +61,10 @@ const TYPE_BADGE: Record<JobType, "blue" | "purple" | "green"> = {
 const cleanCompany = (name: string) => name.replace(/\s*\(sample\)\s*/gi, " ").trim();
 
 export function JobsPage() {
+  const router = useRouter();
   const profile = useProfile();
   const showToast = useToast();
+  const demo = useMonetizationDemo();
   const [tab, setTab] = useState<"browse" | "applied">("browse");
   const [type, setType] = useState<(typeof JOB_TYPES)[number]>("All");
   const [q, setQ] = useState("");
@@ -66,13 +77,37 @@ export function JobsPage() {
   const [applyingTo, setApplyingTo] = useState<JobListing | null>(null);
   const [viewing, setViewing] = useState<JobListing | null>(null);
 
-  const allJobs: (JobListing & { _createdAt?: string })[] = isDemo ? [...postedJobs, ...INITIAL_JOBS] : (apiJobs.rows ?? []);
+  const seedOwnedJob = !demo.state.removedSeeds.includes(SEED_JOB_ID)
+    ? [makeSeedJob(profile.university)]
+    : [];
+  const localEmployerJobs: (JobListing & { _createdAt?: string })[] = demo.state.vacancies
+    .filter((v) => !v.isSeed)
+    .map((v) => ({
+      id: v.id,
+      title: v.title,
+      company: v.company,
+      type: v.type,
+      location: v.location,
+      salary: v.salary,
+      skills: v.skills,
+      posted: v.posted,
+      description: v.description,
+      _createdAt: v.createdAt,
+    }));
+
+  const baseJobs: (JobListing & { _createdAt?: string })[] = isDemo
+    ? [...postedJobs, ...localEmployerJobs, ...seedOwnedJob, ...INITIAL_JOBS]
+    : [...localEmployerJobs, ...seedOwnedJob, ...(apiJobs.rows ?? [])];
+  const allJobs = baseJobs;
   const loading = !isDemo && apiJobs.rows === null;
-  const myIds = new Set(
-    isDemo
+  const localVacancyIds = new Set(localEmployerJobs.map((j) => j.id));
+  const myIds = new Set([
+    ...(isDemo
       ? postedJobs.map((j) => j.id)
-      : (apiJobs.rows ?? []).filter((j) => j._mine).map((j) => j.id),
-  );
+      : (apiJobs.rows ?? []).filter((j) => j._mine).map((j) => j.id)),
+    ...seedOwnedJob.map((j) => j.id),
+    ...localEmployerJobs.map((j) => j.id),
+  ]);
   const isApplied = (id: string) =>
     isDemo
       ? Boolean(applied[id])
@@ -82,19 +117,22 @@ export function JobsPage() {
         );
   const appliedCount = allJobs.filter((j) => isApplied(j.id)).length;
 
-  const filtered = allJobs.filter((j) => {
-    if (tab === "applied" && !isApplied(j.id)) return false;
-    if (type !== "All" && j.type !== type) return false;
-    if (
-      q.trim() &&
-      !`${j.title} ${j.company} ${j.location} ${j.description} ${j.skills.join(" ")}`
-        .toLowerCase()
-        .includes(q.trim().toLowerCase())
-    ) {
-      return false;
-    }
-    return true;
-  });
+  const filtered = sortWithBoost(
+    allJobs.filter((j) => {
+      if (tab === "applied" && !isApplied(j.id)) return false;
+      if (type !== "All" && j.type !== type) return false;
+      if (
+        q.trim() &&
+        !`${j.title} ${j.company} ${j.location} ${j.description} ${j.skills.join(" ")}`
+          .toLowerCase()
+          .includes(q.trim().toLowerCase())
+      ) {
+        return false;
+      }
+      return true;
+    }),
+    (id) => demo.isBoosted("jobs", id),
+  );
 
   const pages = usePaged(filtered, 6, `${tab}|${type}|${q}`);
 
@@ -113,6 +151,14 @@ export function JobsPage() {
       id="jobs"
       title="Job Board"
       description="Full-time, part-time, and remote roles for verified university students."
+      action={
+        <Button
+          label="For employers"
+          variant="secondary"
+          icon={<Building2 className="size-4" />}
+          onClick={() => router.push("/plans?panel=hiring")}
+        />
+      }
     >
       <VStack gap={4}>
         <TabList
@@ -171,6 +217,7 @@ export function JobsPage() {
                           </VStack>
                         </HStack>
                         <HStack gap={1.5} wrap="wrap">
+                          {demo.isBoosted("jobs", job.id) && <PromotedBadge />}
                           <Badge
                             label={job.type}
                             variant={TYPE_BADGE[job.type]}
@@ -207,23 +254,40 @@ export function JobsPage() {
                         </Meta>
                       )}
 
-                      <HStack vAlign="center" gap={2}>
+                      <HStack vAlign="center" gap={2} wrap="wrap">
                         <Button label="View details" size="sm" variant="secondary" onClick={() => setViewing(job)} />
                         {myIds.has(job.id) ? (
-                          <Button
-                            label="Remove listing"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              if (isDemo) {
-                                setPostedJobs((list) =>
-                                  list.filter((x) => x.id !== job.id),
-                                );
-                              } else {
-                                void apiJobs.remove(job.id);
+                          <>
+                            <Button
+                              label={demo.isBoosted("jobs", job.id) ? "Boosted" : "Boost"}
+                              size="sm"
+                              variant="secondary"
+                              icon={<Sparkles className="size-3.5" />}
+                              onClick={() =>
+                                router.push(
+                                  `/plans?panel=promotions&tab=boost&listing=${encodeURIComponent(`jobs:${job.id}`)}`,
+                                )
                               }
-                            }}
-                          />
+                            />
+                            <Button
+                              label="Remove listing"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => {
+                                if (job.id === SEED_JOB_ID) {
+                                  demo.removeSeedListing(SEED_JOB_ID, "jobs");
+                                } else if (localVacancyIds.has(job.id)) {
+                                  demo.removeLocalVacancy(job.id);
+                                } else if (isDemo) {
+                                  setPostedJobs((list) =>
+                                    list.filter((x) => x.id !== job.id),
+                                  );
+                                } else {
+                                  void apiJobs.remove(job.id);
+                                }
+                              }}
+                            />
+                          </>
                         ) : app ? (
                           <Button
                             label="Applied · Withdraw"

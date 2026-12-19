@@ -179,7 +179,7 @@ const nav: {
     section: "Campus life",
     page: "/jobs",
   },
-  { id: "plans", label: "Plans", icon: Gem, section: "Account", page: "/plans" },
+  { id: "plans", label: "Plans & Support", icon: Gem, section: "Account", page: "/plans" },
 ];
 
 const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));

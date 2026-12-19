@@ -4,7 +4,7 @@
 import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
@@ -33,6 +33,13 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
+import { PromotedBadge } from "@/components/dashboard/monetization-ui";
+import {
+  SEED_MARKET_ID,
+  makeSeedProduct,
+  sortWithBoost,
+  useMonetizationDemo,
+} from "@/components/dashboard/monetization-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
 import { DISTRICTS_BY_DIVISION, placeOf } from "@/components/landing/uni-places";
@@ -107,6 +114,7 @@ function Tile({
 export function MarketplacePage() {
   const profile = useProfile();
   const showToast = useToast();
+  const demo = useMonetizationDemo();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<(typeof ALL)[number]>("All");
   const [condition, setCondition] = useState("any");
@@ -118,13 +126,19 @@ export function MarketplacePage() {
   const router = useRouter();
   const [open, setOpen] = useState<(Product & { _owner?: string; _createdAt?: string }) | null>(null);
   const [selling, setSelling] = useState(false);
-  const all: (Product & { _owner?: string; _createdAt?: string })[] = isDemo ? [...mine, ...productsAll] : (apiProducts.rows ?? []);
+  const seedOwned = !demo.state.removedSeeds.includes(SEED_MARKET_ID)
+    ? [makeSeedProduct(profile.name, profile.username, profile.university)]
+    : [];
+  const all: (Product & { _owner?: string; _createdAt?: string })[] = isDemo
+    ? [...mine, ...seedOwned, ...productsAll]
+    : [...seedOwned, ...(apiProducts.rows ?? [])];
   const loading = !isDemo && apiProducts.rows === null;
-  const myIds = new Set(
-    isDemo
+  const myIds = new Set([
+    ...(isDemo
       ? mine.map((m) => m.id)
-      : (apiProducts.rows ?? []).filter((m) => m._mine).map((m) => m.id),
-  );
+      : (apiProducts.rows ?? []).filter((m) => m._mine).map((m) => m.id)),
+    ...seedOwned.map((m) => m.id),
+  ]);
 
   const messageSeller = (p: Product & { _owner?: string }) => {
     const about = `Hi ${p.by.split(" ")[0]}, I'm interested in your "${p.title}" (${p.category} · ${p.condition} · ${taka(p.price)}${p.negotiable ? ", negotiable" : ""}). Is it still available?`;
@@ -134,7 +148,9 @@ export function MarketplacePage() {
   };
 
   const markAsSold = (id: string) => {
-    if (isDemo) {
+    if (id === SEED_MARKET_ID) {
+      demo.removeSeedListing(SEED_MARKET_ID, "marketplace");
+    } else if (isDemo) {
       setMine((m) => m.filter((x) => x.id !== id));
     } else {
       void apiProducts.remove(id);
@@ -165,15 +181,18 @@ export function MarketplacePage() {
   ) as Record<(typeof ALL)[number], number>;
   const createdMs = (p: Product & { _createdAt?: string }) =>
     p._createdAt ? new Date(p._createdAt).getTime() : Date.now() - p.posted * 3_600_000;
-  const shown = search
-    .filter((p) => cat === "All" || p.category === cat)
-    .sort((a, b) =>
-      sort === "low"
-        ? a.price - b.price
-        : sort === "high"
-          ? b.price - a.price
-          : createdMs(b) - createdMs(a),
-    );
+  const shown = sortWithBoost(
+    search
+      .filter((p) => cat === "All" || p.category === cat)
+      .sort((a, b) =>
+        sort === "low"
+          ? a.price - b.price
+          : sort === "high"
+            ? b.price - a.price
+            : createdMs(b) - createdMs(a),
+      ),
+    (id) => demo.isBoosted("marketplace", id),
+  );
   const pages = usePaged(shown, 12, `${q}|${cat}|${condition}|${sort}|${district}|${price}`);
 
   return (
@@ -263,6 +282,11 @@ export function MarketplacePage() {
                   >
                     <Tile category={p.category} src={p.image} alt={p.title} />
                     <span className="flex flex-col gap-1 px-1">
+                      {demo.isBoosted("marketplace", p.id) && (
+                        <span className="pb-0.5">
+                          <PromotedBadge />
+                        </span>
+                      )}
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="text-[17px] font-semibold text-primary">
                           {taka(p.price)}
@@ -279,12 +303,25 @@ export function MarketplacePage() {
                   </button>
                   <div className="px-1 pt-0.5">
                     {myIds.has(p.id) ? (
-                      <Button
-                        label="Mark as sold"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => markAsSold(p.id)}
-                      />
+                      <HStack gap={1.5} wrap="wrap">
+                        <Button
+                          label={demo.isBoosted("marketplace", p.id) ? "Boosted" : "Boost"}
+                          size="sm"
+                          variant="secondary"
+                          icon={<Sparkles className="size-3.5" />}
+                          onClick={() =>
+                            router.push(
+                              `/plans?panel=promotions&tab=boost&listing=${encodeURIComponent(`marketplace:${p.id}`)}`,
+                            )
+                          }
+                        />
+                        <Button
+                          label="Mark as sold"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => markAsSold(p.id)}
+                        />
+                      </HStack>
                     ) : (
                       <Button
                         label="Message seller"
@@ -343,13 +380,25 @@ export function MarketplacePage() {
                   </Meta>
                 </VStack>
               </HStack>
-              <HStack gap={2} hAlign="end">
+              <HStack gap={2} hAlign="end" wrap="wrap">
                 {myIds.has(open.id) ? (
-                  <Button
-                    label="Mark as sold"
-                    variant="secondary"
-                    onClick={() => markAsSold(open.id)}
-                  />
+                  <>
+                    <Button
+                      label={demo.isBoosted("marketplace", open.id) ? "Boosted" : "Boost"}
+                      variant="secondary"
+                      icon={<Sparkles className="size-4" />}
+                      onClick={() => {
+                        const target = encodeURIComponent(`marketplace:${open.id}`);
+                        setOpen(null);
+                        router.push(`/plans?panel=promotions&tab=boost&listing=${target}`);
+                      }}
+                    />
+                    <Button
+                      label="Mark as sold"
+                      variant="ghost"
+                      onClick={() => markAsSold(open.id)}
+                    />
+                  </>
                 ) : (
                   <Button
                     label="Message seller"
