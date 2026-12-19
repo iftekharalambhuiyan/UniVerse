@@ -154,26 +154,28 @@ function RideCard(props: {
   actions: ReactNode;
 }) {
   return (
-    <Card padding={5} width="100%" height="100%">
-      <div className="@container flex h-full flex-col gap-4">
-        <span className="flex flex-col gap-0.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-            <Clock className="size-3" aria-hidden />
-            Departs
+    <Card padding={5} width="100%" height="100%" className="flex flex-col">
+      <div className="@container flex h-full flex-1 flex-col justify-between gap-4">
+        <div className="flex flex-col gap-4">
+          <span className="flex flex-col gap-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              <Clock className="size-3" aria-hidden />
+              Departs
+            </span>
+            <span className="text-[20px] font-semibold leading-tight text-primary">
+              {props.departs}
+              {props.days && <span className="text-[14px] font-medium text-secondary"> · {props.days}</span>}
+            </span>
           </span>
-          <span className="text-[20px] font-semibold leading-tight text-primary">
-            {props.departs}
-            {props.days && <span className="text-[14px] font-medium text-secondary"> · {props.days}</span>}
-          </span>
-        </span>
-        <Route from={props.from} to={props.to} />
-        <div className="flex flex-wrap gap-2">
-          {props.badges}
-          {props.facts}
+          <Route from={props.from} to={props.to} />
+          <div className="flex flex-wrap gap-2">
+            {props.badges}
+            {props.facts}
+          </div>
+          {props.note && (
+            <p className="line-clamp-2 text-[14px] leading-relaxed text-secondary">{props.note}</p>
+          )}
         </div>
-        {props.note && (
-          <p className="line-clamp-2 text-[14px] leading-relaxed text-secondary">{props.note}</p>
-        )}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
           {props.person}
           {props.actions}

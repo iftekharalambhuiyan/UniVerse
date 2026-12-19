@@ -50,6 +50,7 @@ import { useStored } from "@/components/dashboard/local-store";
 import {
   BoostAnalyticsDialog,
   BoostListingDialog,
+  PROMOTED_CARD_CLASS,
   PromotedBadge,
   type BoostTarget,
 } from "@/components/dashboard/monetization-ui";
@@ -335,7 +336,13 @@ export function AccommodationPage() {
             <>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {offerPages.page.map((l) => (
-                  <Card key={l.id} padding={5} width="100%" height="100%">
+                  <Card
+                    key={l.id}
+                    padding={5}
+                    width="100%"
+                    height="100%"
+                    className={demo.isBoosted("accommodation", l.id) ? PROMOTED_CARD_CLASS : undefined}
+                  >
                     <div className="flex h-full flex-col justify-between gap-3">
                     <VStack gap={3}>
                       <PlacePhoto listing={l} />

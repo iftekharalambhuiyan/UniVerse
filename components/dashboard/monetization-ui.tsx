@@ -30,12 +30,16 @@ export function SupporterBadge({ compact = false }: { compact?: boolean }) {
   );
 }
 
+/** Visual highlight for promoted cards so they stand out from regular posts */
+export const PROMOTED_CARD_CLASS =
+  "!border-accent-bg/55 bg-gradient-to-b from-accent/[0.08] via-accent/[0.02] to-transparent shadow-[0_0_0_1px_color-mix(in_srgb,var(--color-accent)_30%,transparent)]";
+
 /** Label shown on boosted Marketplace, Accommodation, and Job Board cards */
 export function PromotedBadge() {
   return (
     <Badge
       label="Promoted"
-      variant="purple"
+      variant="blue"
       icon={<Sparkles className="size-3" aria-hidden />}
     />
   );
@@ -236,13 +240,16 @@ export function BoostListingDialog({
   );
 }
 
-function formatRemainingHoursMinutes(expiresAt: string, nowMs: number | null): string {
+function formatRemainingTime(expiresAt: string, nowMs: number | null): string {
   if (nowMs === null) return "—";
   const diffMs = Math.max(0, new Date(expiresAt).getTime() - nowMs);
   const totalMinutes = Math.floor(diffMs / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
   const mins = totalMinutes % 60;
-  return `${hours}h ${mins}m left`;
+  if (days > 0) return `${days}d ${hours}h ${mins}m left`;
+  if (hours > 0) return `${hours}h ${mins}m left`;
+  return `${mins}m left`;
 }
 
 /** Basic analytics popup for an active boosted listing */
@@ -332,7 +339,7 @@ export function BoostAnalyticsDialog({
               <HStack gap={2} vAlign="center">
                 <span className="inline-flex items-center gap-1 text-[12.5px] font-medium tabular-nums text-primary">
                   <Clock className="size-3.5 text-accent" aria-hidden />
-                  {formatRemainingHoursMinutes(expiresAt, nowMs)}
+                  {formatRemainingTime(expiresAt, nowMs)}
                 </span>
                 <Badge label="Active" variant="blue" />
               </HStack>
