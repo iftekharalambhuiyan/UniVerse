@@ -29,6 +29,8 @@ import { UniMark } from "@/components/landing/uni-mark";
 import { students, type Student } from "@/components/dashboard/samples";
 import { refreshPeers, resolveDemoStudent, usePeers, usePeople } from "@/components/dashboard/use-peers";
 import { useProfile } from "@/components/dashboard/profile-store";
+import { SupporterBadge } from "@/components/dashboard/monetization-ui";
+import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
 import { api } from "@/lib/api";
 import { fetchCached, useCachedValue } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
@@ -78,6 +80,7 @@ export function PeersPage() {
   const [lookingFor, setLookingFor] = useState("all");
   const [open, setOpen] = useState<Student | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<Student | null>(null);
+  const demo = useMonetizationDemo();
 
   useEffect(() => {
     if (isDemo) return;
@@ -439,13 +442,16 @@ export function PeersPage() {
                         <HStack gap={3} vAlign="center">
                           <Avatar name={s.name} src={s.avatar} size="lg" />
                           <VStack gap={0}>
-                            <button
-                              type="button"
-                              onClick={() => setOpen(s)}
-                              className="text-left text-[16px] font-semibold leading-snug text-primary hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-                            >
-                              {s.name}
-                            </button>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setOpen(s)}
+                                className="text-left text-[16px] font-semibold leading-snug text-primary hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                              >
+                                {s.name}
+                              </button>
+                              {demo.isUserSupporter(s.username) && <SupporterBadge compact />}
+                            </div>
                             <Meta>@{s.username}</Meta>
                           </VStack>
                         </HStack>
@@ -626,10 +632,13 @@ export function PeersPage() {
                   <Meta>
                     {deptName(open.department)} · {open.year}
                   </Meta>
-                  <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-blue-600 dark:text-blue-400">
-                    <BadgeCheck className="size-3.5" aria-hidden />
-                    Verified student
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-blue-600 dark:text-blue-400">
+                      <BadgeCheck className="size-3.5" aria-hidden />
+                      Verified student
+                    </span>
+                    {demo.isUserSupporter(open.username) && <SupporterBadge compact />}
+                  </div>
                 </VStack>
               </HStack>
               <Text type="body">{open.bio}</Text>

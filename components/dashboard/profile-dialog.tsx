@@ -14,6 +14,8 @@ import { isDemo } from "@/lib/auth";
 import { photoOf, usernameOf } from "@/lib/people";
 import { students } from "@/components/dashboard/samples";
 import { deptName } from "@/components/auth/departments";
+import { SupporterBadge } from "@/components/dashboard/monetization-ui";
+import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
 
 type Profile = {
   username: string; name: string; university: string; department: string; year: string;
@@ -31,6 +33,7 @@ export function ProfileDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const demo = useMonetizationDemo();
   const username = explicitUsername || usernameOf(name);
   const [apiProfile, setApiProfile] = useState<Profile | null>(null);
   const [error, setError] = useState("");
@@ -83,7 +86,10 @@ export function ProfileDialog({
         <HStack gap={3} vAlign="center">
           <Avatar name={name} src={photo} size={72} />
           <VStack gap={0.5}>
-            <Text type="body">{p?.headline || `@${username}`}</Text>
+            <div className="flex flex-wrap items-center gap-2">
+              <Text type="body">{p?.headline || `@${username}`}</Text>
+              {demo.isUserSupporter(username) && <SupporterBadge compact />}
+            </div>
             {p?.hometown && <Text type="supporting" color="secondary">From {p.hometown}</Text>}
           </VStack>
         </HStack>

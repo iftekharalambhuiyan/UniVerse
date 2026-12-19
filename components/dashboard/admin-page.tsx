@@ -57,6 +57,8 @@ import {
 } from "@/components/dashboard/feature-ui";
 import { useMe } from "@/components/dashboard/use-me";
 import { useStored } from "@/components/dashboard/local-store";
+import { SupporterBadge } from "@/components/dashboard/monetization-ui";
+import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
 import {
   AccommodationInsights,
   CommuteInsights,
@@ -371,6 +373,7 @@ const ADMIN_TITLES: Record<AdminTab, string> = {
 export function AdminPage() {
   const showToast = useToast();
   const me = useMe();
+  const demo = useMonetizationDemo();
   const initialRoute = useMemo<AdminRouteState>(
     () => (typeof window === "undefined" ? parseAdminUrl("") : parseAdminUrl(window.location.search)),
     [],
@@ -1721,6 +1724,7 @@ export function AdminPage() {
                             ) : (
                               <Badge label="Verified" variant="blue" />
                             )}
+                            {demo.isUserSupporter(s.username) && <SupporterBadge compact />}
                           </HStack>
                           <Meta>
                             @{s.username} · {deptName(s.department)} · {s.year}

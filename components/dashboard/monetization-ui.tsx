@@ -15,16 +15,16 @@ import {
   type DemoCampusAd,
 } from "@/components/dashboard/monetization-store";
 
-/** Opt-in community supporter badge — warm amber/rose heart pill, visually distinct from the blue Verified tick */
+/** Subtle community supporter badge — muted pill, visually distinct and non-distracting */
 export function SupporterBadge({ compact = false }: { compact?: boolean }) {
   return (
     <span
       title="UniVerse BD Community Supporter"
-      className={`inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-gradient-to-r from-amber-500/15 to-rose-500/15 font-semibold text-amber-700 dark:border-amber-400/35 dark:text-amber-300 ${
-        compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-[12px]"
+      className={`inline-flex items-center gap-1 rounded-full border border-border/80 bg-black/[0.03] font-medium text-secondary dark:bg-white/[0.05] ${
+        compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-0.5 text-[11.5px]"
       }`}
     >
-      <Heart className="size-3 fill-rose-500 text-rose-500 dark:fill-rose-400 dark:text-rose-400" aria-hidden />
+      <Heart className="size-2.5 fill-rose-500/75 text-rose-500/80 dark:fill-rose-400/75 dark:text-rose-400/80" aria-hidden />
       <span>Supporter</span>
     </span>
   );

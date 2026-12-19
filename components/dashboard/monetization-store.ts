@@ -629,11 +629,22 @@ export function useMonetizationDemo() {
     return isBoostActive(b) ? b : null;
   };
 
+  const isUserSupporter = (username?: string | null): boolean => {
+    if (!username || typeof window === "undefined") return false;
+    const normalized = username.toLowerCase();
+    if (normalized === scope) {
+      return state.support.contributed && state.support.showBadge;
+    }
+    const parsed = parseState(readRawForScope(normalized));
+    return parsed.support.contributed && parsed.support.showBadge;
+  };
+
   return {
     scope,
     state,
     isBoosted,
     getBoost,
+    isUserSupporter,
     recordBoostViews,
     recordBoostClick,
     resetDemo,

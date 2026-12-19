@@ -14,7 +14,7 @@ import {
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
-import { FeaturePage, Meta, errorOf, taka } from "@/components/dashboard/feature-ui";
+import { FeaturePage, errorOf, taka } from "@/components/dashboard/feature-ui";
 import { DemoConfirmDialog, SupporterBadge } from "@/components/dashboard/monetization-ui";
 import {
   useMonetizationDemo,
@@ -74,9 +74,6 @@ export function SupportPage() {
               <h2 className="text-[19px] font-semibold text-primary">
                 Contribute to UniVerse
               </h2>
-              <Text type="supporting" color="secondary">
-                Optional community support. Every student feature stays free either way.
-              </Text>
             </VStack>
 
             <div>
@@ -148,7 +145,7 @@ export function SupportPage() {
 
             <CheckboxInput
               label="Show Supporter badge on profile"
-              description="Opt-in only. Contribution amounts stay private."
+              description="Contribution amounts stay private."
               value={showBadge}
               onChange={setBadgeOverride}
             />
@@ -171,7 +168,6 @@ export function SupportPage() {
                   setConfirmOpen(true);
                 }}
               />
-              <Meta>Amounts are never shown publicly</Meta>
             </HStack>
           </VStack>
         </Card>
