@@ -433,7 +433,8 @@ export function PeersPage() {
               <>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                   {pages.page.map((s) => (
-                    <Card key={s.id} padding={5} width="100%">
+                    <Card key={s.id} padding={5} width="100%" height="100%">
+                      <div className="flex h-full flex-col justify-between gap-3">
                       <VStack gap={3}>
                         <HStack gap={3} vAlign="center">
                           <Avatar name={s.name} src={s.avatar} size="lg" />
@@ -474,6 +475,7 @@ export function PeersPage() {
                             <Badge label={`+${s.skills.length - 4}`} />
                           )}
                         </HStack>
+                      </VStack>
                         <HStack gap={2} wrap="wrap">
                           {action(s)}
                           <Button
@@ -483,7 +485,7 @@ export function PeersPage() {
                             onClick={() => setOpen(s)}
                           />
                         </HStack>
-                      </VStack>
+                      </div>
                     </Card>
                   ))}
                 </div>
