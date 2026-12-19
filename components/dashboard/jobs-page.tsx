@@ -4,11 +4,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  BarChart3,
   Briefcase,
   Building2,
   CheckCircle2,
   MapPin,
   Sparkles,
+  User,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
@@ -33,12 +35,18 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
-import { PromotedBadge } from "@/components/dashboard/monetization-ui";
+import {
+  BoostAnalyticsDialog,
+  BoostListingDialog,
+  PromotedBadge,
+  type BoostTarget,
+} from "@/components/dashboard/monetization-ui";
 import {
   SEED_JOB_ID,
   makeSeedJob,
   sortWithBoost,
   useMonetizationDemo,
+  type DemoBoost,
 } from "@/components/dashboard/monetization-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
@@ -65,7 +73,7 @@ export function JobsPage() {
   const profile = useProfile();
   const showToast = useToast();
   const demo = useMonetizationDemo();
-  const [tab, setTab] = useState<"browse" | "applied">("browse");
+  const [tab, setTab] = useState<"browse" | "applied" | "mine">("browse");
   const [type, setType] = useState<(typeof JOB_TYPES)[number]>("All");
   const [q, setQ] = useState("");
   const [postedJobs, setPostedJobs] = useStored<JobListing[]>("jobs-posted", []);
@@ -76,6 +84,8 @@ export function JobsPage() {
   const apiJobs = useItemKind<JobListing>("jobs");
   const [applyingTo, setApplyingTo] = useState<JobListing | null>(null);
   const [viewing, setViewing] = useState<JobListing | null>(null);
+  const [boostTarget, setBoostTarget] = useState<BoostTarget | null>(null);
+  const [analyticsBoost, setAnalyticsBoost] = useState<DemoBoost | null>(null);
 
   const seedOwnedJob = !demo.state.removedSeeds.includes(SEED_JOB_ID)
     ? [makeSeedJob(profile.university)]
@@ -120,6 +130,7 @@ export function JobsPage() {
   const filtered = sortWithBoost(
     allJobs.filter((j) => {
       if (tab === "applied" && !isApplied(j.id)) return false;
+      if (tab === "mine" && !myIds.has(j.id)) return false;
       if (type !== "All" && j.type !== type) return false;
       if (
         q.trim() &&
@@ -156,14 +167,14 @@ export function JobsPage() {
           label="For employers"
           variant="secondary"
           icon={<Building2 className="size-4" />}
-          onClick={() => router.push("/plans?panel=hiring")}
+          onClick={() => router.push("/recruit")}
         />
       }
     >
       <VStack gap={4}>
         <TabList
           value={tab}
-          onChange={(v) => setTab(v as "browse" | "applied")}
+          onChange={(v) => setTab(v as "browse" | "applied" | "mine")}
           hasDivider
         >
           <Tab
@@ -177,6 +188,12 @@ export function JobsPage() {
             label="My applications"
             icon={<CheckCircle2 className="size-4" />}
             endContent={<Badge label={String(appliedCount)} />}
+          />
+          <Tab
+            value="mine"
+            label="My listings"
+            icon={<User className="size-4" />}
+            endContent={<Badge label={String(allJobs.filter((j) => myIds.has(j.id)).length)} />}
           />
         </TabList>
 
@@ -258,17 +275,30 @@ export function JobsPage() {
                         <Button label="View details" size="sm" variant="secondary" onClick={() => setViewing(job)} />
                         {myIds.has(job.id) ? (
                           <>
-                            <Button
-                              label={demo.isBoosted("jobs", job.id) ? "Boosted" : "Boost"}
-                              size="sm"
-                              variant="secondary"
-                              icon={<Sparkles className="size-3.5" />}
-                              onClick={() =>
-                                router.push(
-                                  `/plans?panel=promotions&tab=boost&listing=${encodeURIComponent(`jobs:${job.id}`)}`,
-                                )
-                              }
-                            />
+                            {demo.getBoost("jobs", job.id) ? (
+                              <Button
+                                label="Analytics"
+                                size="sm"
+                                variant="secondary"
+                                icon={<BarChart3 className="size-3.5" />}
+                                onClick={() => setAnalyticsBoost(demo.getBoost("jobs", job.id))}
+                              />
+                            ) : (
+                              <Button
+                                label="Boost"
+                                size="sm"
+                                variant="secondary"
+                                icon={<Sparkles className="size-3.5" />}
+                                onClick={() =>
+                                  setBoostTarget({
+                                    section: "jobs",
+                                    itemId: job.id,
+                                    title: job.title,
+                                    subtitle: `${job.company} · ${job.type}`,
+                                  })
+                                }
+                              />
+                            )}
                             <Button
                               label="Remove listing"
                               size="sm"
@@ -352,6 +382,33 @@ export function JobsPage() {
             body: `Application sent to ${cleanCompany(applyingTo?.company ?? "employer")}.`,
           });
           setApplyingTo(null);
+        }}
+      />
+
+      <BoostListingDialog
+        target={boostTarget}
+        onClose={() => setBoostTarget(null)}
+        onConfirm={(days, price) => {
+          if (!boostTarget) return;
+          demo.confirmBoost({
+            section: boostTarget.section,
+            itemId: boostTarget.itemId,
+            title: boostTarget.title,
+            subtitle: boostTarget.subtitle,
+            price,
+            days,
+          });
+          showToast({ body: `"${boostTarget.title}" boosted for ${days} days.` });
+          setBoostTarget(null);
+        }}
+      />
+
+      <BoostAnalyticsDialog
+        boost={analyticsBoost}
+        onClose={() => setAnalyticsBoost(null)}
+        onStop={(b) => {
+          demo.removeBoost(b.section, b.itemId);
+          showToast({ body: `Stopped boost on "${b.title}".` });
         }}
       />
     </FeaturePage>

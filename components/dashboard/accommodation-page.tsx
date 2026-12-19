@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
 import { useRef, useState } from "react";
 import {
+  BarChart3,
   BedDouble,
   ChevronLeft,
   ChevronRight,
@@ -13,6 +14,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  User,
   X,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -45,12 +47,18 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
-import { PromotedBadge } from "@/components/dashboard/monetization-ui";
+import {
+  BoostAnalyticsDialog,
+  BoostListingDialog,
+  PromotedBadge,
+  type BoostTarget,
+} from "@/components/dashboard/monetization-ui";
 import {
   SEED_ACCOM_ID,
   makeSeedAccommodation,
   sortWithBoost,
   useMonetizationDemo,
+  type DemoBoost,
 } from "@/components/dashboard/monetization-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
@@ -176,10 +184,10 @@ function AskButton({ label, by, owner, about }: { label: string; by: string; own
 }
 
 export function AccommodationPage() {
-  const router = useRouter();
+  const showToast = useToast();
   const profile = useProfile();
   const demo = useMonetizationDemo();
-  const [tab, setTab] = useState<"offers" | "wanted">("offers");
+  const [tab, setTab] = useState<"offers" | "wanted" | "mine">("offers");
   const [q, setQ] = useState("");
   const [type, setType] = useState<(typeof TYPES)[number]>("All");
   const [forWho, setForWho] = useState("Anyone");
@@ -191,6 +199,8 @@ export function AccommodationPage() {
   const apiListings = useItemKind<Listing>("listings");
   const apiWanted = useItemKind<Wanted>("wanted");
   const [open, setOpen] = useState(false);
+  const [boostTarget, setBoostTarget] = useState<BoostTarget | null>(null);
+  const [analyticsBoost, setAnalyticsBoost] = useState<DemoBoost | null>(null);
 
   const seedOwned = !demo.state.removedSeeds.includes(SEED_ACCOM_ID)
     ? [makeSeedAccommodation(profile.name, profile.username, profile.university)]
@@ -217,7 +227,7 @@ export function AccommodationPage() {
     (type === "All" || t === type) &&
     (forWho === "Anyone" || g === forWho || g === "Anyone") &&
     (budget === "any" || rent <= Number(budget));
-  const offers = sortWithBoost(
+  const baseOffers = sortWithBoost(
     allOffers.filter(
       (l) =>
         fits(l.type, l.for, l.rent) &&
@@ -225,12 +235,13 @@ export function AccommodationPage() {
     ),
     (id) => demo.isBoosted("accommodation", id),
   );
+  const offers = tab === "mine" ? baseOffers.filter((l) => myIds.has(l.id)) : baseOffers;
   const wanted = allWanted.filter(
     (w) =>
       fits(w.type, w.for, w.budget) &&
       matches(q, w.areas, w.university, w.note),
   );
-  const offerPages = usePaged(offers, 6, `${q}|${type}|${forWho}|${budget}`);
+  const offerPages = usePaged(offers, 6, `${tab}|${q}|${type}|${forWho}|${budget}`);
   const wantedPages = usePaged(wanted, 4, `${q}|${type}|${forWho}|${budget}`);
 
   return (
@@ -257,13 +268,19 @@ export function AccommodationPage() {
             value="offers"
             label="Places available"
             icon={<BedDouble className="size-4" />}
-            endContent={<Badge label={String(offers.length)} />}
+            endContent={<Badge label={String(baseOffers.length)} />}
           />
           <Tab
             value="wanted"
             label="Looking for a place"
             icon={<Search className="size-4" />}
             endContent={<Badge label={String(wanted.length)} />}
+          />
+          <Tab
+            value="mine"
+            label="My listings"
+            icon={<User className="size-4" />}
+            endContent={<Badge label={String(allOffers.filter((l) => myIds.has(l.id)).length)} />}
           />
         </TabList>
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px_200px]">
@@ -293,7 +310,7 @@ export function AccommodationPage() {
         </div>
         <Chips options={TYPES} value={type} onChange={setType} />
 
-        {tab === "offers" ? (
+        {tab !== "wanted" ? (
           offersLoading ? (
             <PageLoader variant="cards" label="Loading accommodation…" />
           ) : offers.length ? (
@@ -350,17 +367,30 @@ export function AccommodationPage() {
                         </HStack>
                         {myIds.has(l.id) ? (
                           <HStack gap={1.5} wrap="wrap">
-                            <Button
-                              label={demo.isBoosted("accommodation", l.id) ? "Boosted" : "Boost"}
-                              size="sm"
-                              variant="secondary"
-                              icon={<Sparkles className="size-3.5" />}
-                              onClick={() =>
-                                router.push(
-                                  `/plans?panel=promotions&tab=boost&listing=${encodeURIComponent(`accommodation:${l.id}`)}`,
-                                )
-                              }
-                            />
+                            {demo.getBoost("accommodation", l.id) ? (
+                              <Button
+                                label="Analytics"
+                                size="sm"
+                                variant="secondary"
+                                icon={<BarChart3 className="size-3.5" />}
+                                onClick={() => setAnalyticsBoost(demo.getBoost("accommodation", l.id))}
+                              />
+                            ) : (
+                              <Button
+                                label="Boost"
+                                size="sm"
+                                variant="secondary"
+                                icon={<Sparkles className="size-3.5" />}
+                                onClick={() =>
+                                  setBoostTarget({
+                                    section: "accommodation",
+                                    itemId: l.id,
+                                    title: l.title,
+                                    subtitle: `${l.type} · ${l.area} · ${taka(l.rent)}/mo`,
+                                  })
+                                }
+                              />
+                            )}
                             <Button
                               label="Remove"
                               size="sm"
@@ -502,6 +532,33 @@ export function AccommodationPage() {
             void apiWanted.create(post.wanted);
           }
           setTab(post.kind === "offer" ? "offers" : "wanted");
+        }}
+      />
+
+      <BoostListingDialog
+        target={boostTarget}
+        onClose={() => setBoostTarget(null)}
+        onConfirm={(days, price) => {
+          if (!boostTarget) return;
+          demo.confirmBoost({
+            section: boostTarget.section,
+            itemId: boostTarget.itemId,
+            title: boostTarget.title,
+            subtitle: boostTarget.subtitle,
+            price,
+            days,
+          });
+          showToast({ body: `"${boostTarget.title}" boosted for ${days} days.` });
+          setBoostTarget(null);
+        }}
+      />
+
+      <BoostAnalyticsDialog
+        boost={analyticsBoost}
+        onClose={() => setAnalyticsBoost(null)}
+        onStop={(b) => {
+          demo.removeBoost(b.section, b.itemId);
+          showToast({ body: `Stopped boost on "${b.title}".` });
         }}
       />
     </FeaturePage>

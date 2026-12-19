@@ -4,12 +4,13 @@
 import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
 import { useState } from "react";
-import { Plus, Sparkles } from "lucide-react";
+import { BarChart3, Plus, ShoppingBag, Sparkles, User } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { Button } from "@astryxdesign/core/Button";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Avatar } from "@astryxdesign/core/Avatar";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
@@ -33,12 +34,18 @@ import {
   usePaged,
 } from "@/components/dashboard/feature-ui";
 import { useStored } from "@/components/dashboard/local-store";
-import { PromotedBadge } from "@/components/dashboard/monetization-ui";
+import {
+  BoostAnalyticsDialog,
+  BoostListingDialog,
+  PromotedBadge,
+  type BoostTarget,
+} from "@/components/dashboard/monetization-ui";
 import {
   SEED_MARKET_ID,
   makeSeedProduct,
   sortWithBoost,
   useMonetizationDemo,
+  type DemoBoost,
 } from "@/components/dashboard/monetization-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
@@ -115,6 +122,7 @@ export function MarketplacePage() {
   const profile = useProfile();
   const showToast = useToast();
   const demo = useMonetizationDemo();
+  const [tab, setTab] = useState<"browse" | "mine">("browse");
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<(typeof ALL)[number]>("All");
   const [condition, setCondition] = useState("any");
@@ -126,6 +134,8 @@ export function MarketplacePage() {
   const router = useRouter();
   const [open, setOpen] = useState<(Product & { _owner?: string; _createdAt?: string }) | null>(null);
   const [selling, setSelling] = useState(false);
+  const [boostTarget, setBoostTarget] = useState<BoostTarget | null>(null);
+  const [analyticsBoost, setAnalyticsBoost] = useState<DemoBoost | null>(null);
   const seedOwned = !demo.state.removedSeeds.includes(SEED_MARKET_ID)
     ? [makeSeedProduct(profile.name, profile.username, profile.university)]
     : [];
@@ -160,7 +170,8 @@ export function MarketplacePage() {
   };
 
   const [lo, hi] = PRICES.find((r) => r.value === price)?.range ?? [0, Infinity];
-  const search = all.filter(
+  const scoped = tab === "mine" ? all.filter((p) => myIds.has(p.id)) : all;
+  const search = scoped.filter(
     (p) =>
       (condition === "any" || p.condition === condition) &&
       (district === "any" || placeOf(p.university)?.district === district) &&
@@ -194,7 +205,15 @@ export function MarketplacePage() {
       ),
     (id) => demo.isBoosted("marketplace", id),
   );
-  const pages = usePaged(shown, 12, `${q}|${cat}|${condition}|${sort}|${district}|${price}`);
+  const pages = usePaged(shown, 12, `${tab}|${q}|${cat}|${condition}|${sort}|${district}|${price}`);
+
+  const openBoostFor = (p: Product) =>
+    setBoostTarget({
+      section: "marketplace",
+      itemId: p.id,
+      title: p.title,
+      subtitle: `${p.category} · ${taka(p.price)}`,
+    });
 
   return (
     <FeaturePage
@@ -211,6 +230,24 @@ export function MarketplacePage() {
       }
     >
       <VStack gap={4}>
+        <TabList
+          value={tab}
+          onChange={(v) => setTab(v as "browse" | "mine")}
+          hasDivider
+        >
+          <Tab
+            value="browse"
+            label="Browse"
+            icon={<ShoppingBag className="size-4" />}
+            endContent={<Badge label={String(all.length)} />}
+          />
+          <Tab
+            value="mine"
+            label="My items"
+            icon={<User className="size-4" />}
+            endContent={<Badge label={String(all.filter((p) => myIds.has(p.id)).length)} />}
+          />
+        </TabList>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
           <SearchBox
             label="Search the marketplace"
@@ -305,17 +342,23 @@ export function MarketplacePage() {
                   <div className="px-1 pt-0.5">
                     {myIds.has(p.id) ? (
                       <HStack gap={1.5} wrap="wrap">
-                        <Button
-                          label={demo.isBoosted("marketplace", p.id) ? "Boosted" : "Boost"}
-                          size="sm"
-                          variant="secondary"
-                          icon={<Sparkles className="size-3.5" />}
-                          onClick={() =>
-                            router.push(
-                              `/plans?panel=promotions&tab=boost&listing=${encodeURIComponent(`marketplace:${p.id}`)}`,
-                            )
-                          }
-                        />
+                        {demo.getBoost("marketplace", p.id) ? (
+                          <Button
+                            label="Analytics"
+                            size="sm"
+                            variant="secondary"
+                            icon={<BarChart3 className="size-3.5" />}
+                            onClick={() => setAnalyticsBoost(demo.getBoost("marketplace", p.id))}
+                          />
+                        ) : (
+                          <Button
+                            label="Boost"
+                            size="sm"
+                            variant="secondary"
+                            icon={<Sparkles className="size-3.5" />}
+                            onClick={() => openBoostFor(p)}
+                          />
+                        )}
                         <Button
                           label="Mark as sold"
                           size="sm"
@@ -384,16 +427,29 @@ export function MarketplacePage() {
               <HStack gap={2} hAlign="end" wrap="wrap">
                 {myIds.has(open.id) ? (
                   <>
-                    <Button
-                      label={demo.isBoosted("marketplace", open.id) ? "Boosted" : "Boost"}
-                      variant="secondary"
-                      icon={<Sparkles className="size-4" />}
-                      onClick={() => {
-                        const target = encodeURIComponent(`marketplace:${open.id}`);
-                        setOpen(null);
-                        router.push(`/plans?panel=promotions&tab=boost&listing=${target}`);
-                      }}
-                    />
+                    {demo.getBoost("marketplace", open.id) ? (
+                      <Button
+                        label="Analytics"
+                        variant="secondary"
+                        icon={<BarChart3 className="size-4" />}
+                        onClick={() => {
+                          const b = demo.getBoost("marketplace", open.id);
+                          setOpen(null);
+                          setAnalyticsBoost(b);
+                        }}
+                      />
+                    ) : (
+                      <Button
+                        label="Boost"
+                        variant="secondary"
+                        icon={<Sparkles className="size-4" />}
+                        onClick={() => {
+                          const target = open;
+                          setOpen(null);
+                          openBoostFor(target);
+                        }}
+                      />
+                    )}
                     <Button
                       label="Mark as sold"
                       variant="ghost"
@@ -412,6 +468,33 @@ export function MarketplacePage() {
           </>
         )}
       </Dialog>
+
+      <BoostListingDialog
+        target={boostTarget}
+        onClose={() => setBoostTarget(null)}
+        onConfirm={(days, price) => {
+          if (!boostTarget) return;
+          demo.confirmBoost({
+            section: boostTarget.section,
+            itemId: boostTarget.itemId,
+            title: boostTarget.title,
+            subtitle: boostTarget.subtitle,
+            price,
+            days,
+          });
+          showToast({ body: `"${boostTarget.title}" boosted for ${days} days.` });
+          setBoostTarget(null);
+        }}
+      />
+
+      <BoostAnalyticsDialog
+        boost={analyticsBoost}
+        onClose={() => setAnalyticsBoost(null)}
+        onStop={(b) => {
+          demo.removeBoost(b.section, b.itemId);
+          showToast({ body: `Stopped boost on "${b.title}".` });
+        }}
+      />
 
       <SellDialog
         isOpen={selling}

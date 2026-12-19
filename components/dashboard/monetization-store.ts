@@ -57,8 +57,15 @@ export type DemoBoost = {
   subtitle: string;
   price: number;
   days: number;
+  views?: number;
+  clicks?: number;
   boostedAt: string;
 };
+
+export const BOOST_OPTIONS = [
+  { days: 3, price: 99, label: "3 days" },
+  { days: 7, price: 199, label: "7 days" },
+] as const;
 
 export type DemoCampusAd = {
   id: string;
@@ -433,6 +440,7 @@ export function useMonetizationDemo() {
     days?: number;
   }) => {
     const key = `${input.section}:${input.itemId}`;
+    const days = input.days ?? 3;
     const boost: DemoBoost = {
       key,
       section: input.section,
@@ -440,7 +448,9 @@ export function useMonetizationDemo() {
       title: input.title,
       subtitle: input.subtitle,
       price: Math.max(1, Math.round(input.price)),
-      days: input.days ?? 3,
+      days,
+      views: days >= 7 ? 310 : 148,
+      clicks: days >= 7 ? 29 : 14,
       boostedAt: new Date().toISOString(),
     };
     update((s) => ({
@@ -562,10 +572,14 @@ export function useMonetizationDemo() {
   const isBoosted = (section: BoostSection, itemId: string) =>
     Boolean(state.boosts[`${section}:${itemId}`]);
 
+  const getBoost = (section: BoostSection, itemId: string): DemoBoost | null =>
+    state.boosts[`${section}:${itemId}`] ?? null;
+
   return {
     scope,
     state,
     isBoosted,
+    getBoost,
     resetDemo,
     setHiringFee,
     postLocalVacancy,

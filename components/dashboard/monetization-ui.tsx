@@ -1,13 +1,19 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Coffee, GraduationCap, Heart, Info, MapPin, Megaphone, Sparkles } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { BarChart3, Coffee, GraduationCap, Heart, Info, MapPin, Megaphone, Sparkles } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
-import type { DemoCampusAd } from "@/components/dashboard/monetization-store";
+import { taka } from "@/components/dashboard/feature-ui";
+import {
+  BOOST_OPTIONS,
+  type BoostSection,
+  type DemoBoost,
+  type DemoCampusAd,
+} from "@/components/dashboard/monetization-store";
 
 /** Opt-in community supporter badge — warm amber/rose heart pill, visually distinct from the blue Verified tick */
 export function SupporterBadge({ compact = false }: { compact?: boolean }) {
@@ -162,6 +168,135 @@ export function DemoConfirmDialog({
           />
         </HStack>
       </VStack>
+    </Dialog>
+  );
+}
+
+export type BoostTarget = {
+  section: BoostSection;
+  itemId: string;
+  title: string;
+  subtitle: string;
+};
+
+/** Inline popup for boosting an owned listing directly from Marketplace, Accommodation, or Job Board */
+export function BoostListingDialog({
+  target,
+  onClose,
+  onConfirm,
+}: {
+  target: BoostTarget | null;
+  onClose: () => void;
+  onConfirm: (days: number, price: number) => void;
+}) {
+  const [days, setDays] = useState<number>(BOOST_OPTIONS[0].days);
+  const selected = BOOST_OPTIONS.find((o) => o.days === days) ?? BOOST_OPTIONS[0];
+
+  return (
+    <DemoConfirmDialog
+      isOpen={target !== null}
+      onOpenChange={(o) => !o && onClose()}
+      title="Boost listing"
+      subtitle={target?.title}
+      confirmLabel={`Boost · ${taka(selected.price)}`}
+      onConfirm={() => onConfirm(selected.days, selected.price)}
+    >
+      {target && (
+        <VStack gap={3}>
+          <Text type="supporting" color="secondary">
+            {target.subtitle} · Shown near the top of matching results with a Promoted label.
+          </Text>
+          <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Boost duration">
+            {BOOST_OPTIONS.map((opt) => {
+              const active = opt.days === selected.days;
+              return (
+                <button
+                  key={opt.days}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setDays(opt.days)}
+                  className={`flex flex-col items-start gap-0.5 rounded-xl border px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                    active
+                      ? "border-accent-bg bg-accent-bg/10 text-primary"
+                      : "border-border text-secondary hover:border-accent-bg/40 hover:text-primary"
+                  }`}
+                >
+                  <span className="text-[14px] font-semibold text-primary">{opt.label}</span>
+                  <span className="text-[13px] font-medium tabular-nums text-accent">
+                    {taka(opt.price)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </VStack>
+      )}
+    </DemoConfirmDialog>
+  );
+}
+
+/** Basic analytics popup for an active boosted listing */
+export function BoostAnalyticsDialog({
+  boost,
+  onClose,
+  onStop,
+}: {
+  boost: DemoBoost | null;
+  onClose: () => void;
+  onStop: (boost: DemoBoost) => void;
+}) {
+  const views = boost?.views ?? (boost && boost.days >= 7 ? 310 : 148);
+  const clicks = boost?.clicks ?? (boost && boost.days >= 7 ? 29 : 14);
+  const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : "0.0";
+
+  return (
+    <Dialog isOpen={boost !== null} onOpenChange={(o) => !o && onClose()} width={460}>
+      {boost && (
+        <>
+          <DialogHeader
+            title="Boost analytics"
+            subtitle={boost.title}
+            onOpenChange={onClose}
+          />
+          <VStack gap={4}>
+            <div className="mt-3 grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl border border-border bg-black/[0.02] p-3 dark:bg-white/[0.03]">
+                <p className="text-[11.5px] font-medium text-secondary">Views</p>
+                <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-primary">{views}</p>
+              </div>
+              <div className="rounded-xl border border-border bg-black/[0.02] p-3 dark:bg-white/[0.03]">
+                <p className="text-[11.5px] font-medium text-secondary">Clicks</p>
+                <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-primary">{clicks}</p>
+              </div>
+              <div className="rounded-xl border border-border bg-black/[0.02] p-3 dark:bg-white/[0.03]">
+                <p className="text-[11.5px] font-medium text-secondary">CTR</p>
+                <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-primary">{ctr}%</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-border/80 px-3.5 py-2.5 text-[13px]">
+              <span className="inline-flex items-center gap-1.5 text-secondary">
+                <BarChart3 className="size-4 text-accent" aria-hidden />
+                {boost.days}-day boost · {taka(boost.price)}
+              </span>
+              <Badge label="Active" variant="green" />
+            </div>
+
+            <HStack gap={2} hAlign="end">
+              <Button
+                label="Stop boost"
+                variant="ghost"
+                onClick={() => {
+                  onStop(boost);
+                  onClose();
+                }}
+              />
+              <Button label="Close" variant="primary" onClick={onClose} />
+            </HStack>
+          </VStack>
+        </>
+      )}
     </Dialog>
   );
 }
