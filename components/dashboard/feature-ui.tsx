@@ -8,7 +8,7 @@ import {
   CalendarClock,
   CalendarDays,
   Car,
-  Gem,
+  Heart,
   House,
   Image as ImageIcon,
   ImagePlus,
@@ -111,7 +111,7 @@ const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
   marketplace: { icon: ShoppingBag, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
   "lost-found": { icon: PackageSearch, color: "bg-amber-500/12 text-amber-600 dark:text-amber-400" },
   jobs: { icon: Briefcase, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
-  plans: { icon: Gem, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
+  support: { icon: Heart, color: "bg-rose-500/12 text-rose-600 dark:text-rose-400" },
   chat: { icon: MessageCircle, color: "bg-blue-500/12 text-blue-600 dark:text-blue-400" },
 };
 

@@ -69,7 +69,8 @@ const footerLinks = [
     title: "Get started",
     links: [
       ["Job Board", "/jobs"],
-      ["Plans & Support", "/plans"],
+      ["Recruiters", "/recruit"],
+      ["Advertise", "/advertise"],
       ["Sign in", "/auth/sign-in"],
     ],
   },

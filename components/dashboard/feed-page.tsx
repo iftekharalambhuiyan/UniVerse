@@ -161,7 +161,7 @@ export function FeedPage() {
       <SponsoredAdCard
         ad={matchingAd}
         note={note}
-        onManage={() => router.push("/plans?panel=promotions&tab=ad")}
+        onManage={() => router.push("/advertise")}
         onAction={() =>
           showToast({ body: `Opened "${matchingAd.sponsor}" campus offer (demo only).` })
         }

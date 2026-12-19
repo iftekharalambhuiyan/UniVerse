@@ -16,7 +16,7 @@ import {
   Share2,
   Car,
   Flag,
-  Gem,
+  Heart,
   House,
   Loader2,
   LogOut,
@@ -81,7 +81,6 @@ const COLORS: Record<string, string> = {
   market: "text-fuchsia-500",
   "lost-found": "text-yellow-500",
   jobs: "text-indigo-500",
-  plans: "text-blue-500",
   tools: "text-emerald-500",
 };
 
@@ -179,8 +178,9 @@ const nav: {
     section: "Campus life",
     page: "/jobs",
   },
-  { id: "plans", label: "Plans & Support", icon: Gem, section: "Account", page: "/plans" },
 ];
+
+const SUPPORT_ICON = tint(Heart, "text-rose-500");
 
 const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));
 
@@ -366,12 +366,20 @@ export function AppFrame({
               href="/dashboard"
             />
           ) : (
-            <SideNavItem
-              label="Settings"
-              icon={SETTINGS}
-              href="/settings"
-              isSelected={selected === "settings"}
-            />
+            <>
+              <SideNavItem
+                label="Support"
+                icon={selected === "support" ? Heart : SUPPORT_ICON}
+                href="/support"
+                isSelected={selected === "support"}
+              />
+              <SideNavItem
+                label="Settings"
+                icon={SETTINGS}
+                href="/settings"
+                isSelected={selected === "settings"}
+              />
+            </>
           )}
           <SideNavItem
             label="Sign out"
@@ -425,7 +433,7 @@ export function AppFrame({
                 })}
             </SideNavSection>
           ))
-        : ["Overview", "Study", "Campus life", "Account"].map((section) => (
+        : ["Overview", "Study", "Campus life"].map((section) => (
             <SideNavSection key={section} title={section}>
               {nav
                 .filter((n) => n.section === section)
