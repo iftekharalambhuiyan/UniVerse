@@ -49,6 +49,7 @@ import {
   useMonetizationDemo,
   type DemoBoost,
 } from "@/components/dashboard/monetization-store";
+import { usePortalStore } from "@/components/portals/portal-store";
 import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
@@ -74,6 +75,7 @@ export function JobsPage() {
   const profile = useProfile();
   const showToast = useToast();
   const demo = useMonetizationDemo();
+  const portal = usePortalStore();
   const [tab, setTab] = useState<"browse" | "applied" | "mine">("browse");
   const [type, setType] = useState<(typeof JOB_TYPES)[number]>("All");
   const [q, setQ] = useState("");
@@ -106,9 +108,24 @@ export function JobsPage() {
       _createdAt: v.createdAt,
     }));
 
+  const portalJobs: (JobListing & { _createdAt?: string })[] = portal.state.jobs
+    .filter((j) => j.status === "Active")
+    .map((j) => ({
+      id: j.id,
+      title: j.title,
+      company: j.company,
+      type: j.type,
+      location: j.location,
+      salary: j.salary,
+      skills: j.skills,
+      posted: formatRelativeTime(j.createdAt),
+      description: j.description,
+      _createdAt: j.createdAt,
+    }));
+
   const baseJobs: (JobListing & { _createdAt?: string })[] = isDemo
-    ? [...postedJobs, ...localEmployerJobs, ...seedOwnedJob, ...INITIAL_JOBS]
-    : [...localEmployerJobs, ...seedOwnedJob, ...(apiJobs.rows ?? [])];
+    ? [...postedJobs, ...localEmployerJobs, ...portalJobs, ...seedOwnedJob, ...INITIAL_JOBS]
+    : [...localEmployerJobs, ...portalJobs, ...seedOwnedJob, ...(apiJobs.rows ?? [])];
   const allJobs = baseJobs;
   const loading = !isDemo && apiJobs.rows === null;
   const localVacancyIds = new Set(localEmployerJobs.map((j) => j.id));
