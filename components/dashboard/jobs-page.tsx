@@ -1,7 +1,7 @@
 "use client";
 
 // Job Board: employers post full-time, part-time, and remote roles; verified students browse and apply.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
@@ -147,6 +147,23 @@ export function JobsPage() {
 
   const pages = usePaged(filtered, 6, `${tab}|${type}|${q}`);
 
+  const seenViewsRef = useRef<Set<string>>(new Set());
+  const visibleBoostKey =
+    tab === "browse"
+      ? pages.page
+          .map((j) => j.id)
+          .filter((id) => demo.isBoosted("jobs", id))
+          .join(",")
+      : "";
+  useEffect(() => {
+    if (!visibleBoostKey) return;
+    const ids = visibleBoostKey.split(",").filter((id) => !seenViewsRef.current.has(id));
+    if (!ids.length) return;
+    ids.forEach((id) => seenViewsRef.current.add(id));
+    demo.recordBoostViews("jobs", ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleBoostKey]);
+
   const withdraw = (job: JobListing) => {
     setApplied((prev) => {
       const next = { ...prev };
@@ -218,7 +235,8 @@ export function JobsPage() {
                     ? { note: "", link: "", appliedAt: "Submitted" }
                     : undefined);
                 return (
-                  <Card key={job.id} padding={5} width="100%">
+                  <Card key={job.id} padding={5} width="100%" height="100%">
+                    <div className="flex h-full flex-col justify-between gap-3">
                     <VStack gap={3}>
                       <HStack hAlign="between" vAlign="start" gap={3}>
                         <HStack gap={3} vAlign="center">
@@ -270,9 +288,20 @@ export function JobsPage() {
                           {app.link ? ` · ${app.link}` : ""}
                         </Meta>
                       )}
+                    </VStack>
 
                       <HStack vAlign="center" gap={2} wrap="wrap">
-                        <Button label="View details" size="sm" variant="secondary" onClick={() => setViewing(job)} />
+                        <Button
+                          label="View details"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            if (demo.isBoosted("jobs", job.id)) {
+                              demo.recordBoostClick("jobs", job.id);
+                            }
+                            setViewing(job);
+                          }}
+                        />
                         {myIds.has(job.id) ? (
                           <>
                             {demo.getBoost("jobs", job.id) ? (
@@ -330,11 +359,16 @@ export function JobsPage() {
                             label="Apply"
                             size="sm"
                             variant="primary"
-                            onClick={() => setApplyingTo(job)}
+                            onClick={() => {
+                              if (demo.isBoosted("jobs", job.id)) {
+                                demo.recordBoostClick("jobs", job.id);
+                              }
+                              setApplyingTo(job);
+                            }}
                           />
                         )}
                       </HStack>
-                    </VStack>
+                    </div>
                   </Card>
                 );
               })}

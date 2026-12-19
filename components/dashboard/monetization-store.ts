@@ -57,9 +57,10 @@ export type DemoBoost = {
   subtitle: string;
   price: number;
   days: number;
-  views?: number;
-  clicks?: number;
+  views: number;
+  clicks: number;
   boostedAt: string;
+  expiresAt: string;
 };
 
 export const BOOST_OPTIONS = [
@@ -441,6 +442,7 @@ export function useMonetizationDemo() {
   }) => {
     const key = `${input.section}:${input.itemId}`;
     const days = input.days ?? 3;
+    const nowMs = Date.now();
     const boost: DemoBoost = {
       key,
       section: input.section,
@@ -449,9 +451,10 @@ export function useMonetizationDemo() {
       subtitle: input.subtitle,
       price: Math.max(1, Math.round(input.price)),
       days,
-      views: days >= 7 ? 310 : 148,
-      clicks: days >= 7 ? 29 : 14,
-      boostedAt: new Date().toISOString(),
+      views: 0,
+      clicks: 0,
+      boostedAt: new Date(nowMs).toISOString(),
+      expiresAt: new Date(nowMs + days * 24 * 3_600_000).toISOString(),
     };
     update((s) => ({
       ...s,
@@ -569,17 +572,70 @@ export function useMonetizationDemo() {
     }));
   };
 
-  const isBoosted = (section: BoostSection, itemId: string) =>
-    Boolean(state.boosts[`${section}:${itemId}`]);
+  const recordBoostViews = (section: BoostSection, itemIds: string[]) => {
+    if (!itemIds.length) return;
+    const currentScope = getAccountScope();
+    const cur = parseState(readRawForScope(currentScope));
+    let changed = false;
+    const nextBoosts = { ...cur.boosts };
+    const nowMs = Date.now();
+    for (const itemId of itemIds) {
+      const key = `${section}:${itemId}`;
+      const existing = nextBoosts[key];
+      if (!existing) continue;
+      const expMs = existing.expiresAt
+        ? new Date(existing.expiresAt).getTime()
+        : new Date(existing.boostedAt).getTime() + existing.days * 86_400_000;
+      if (expMs <= nowMs) continue;
+      nextBoosts[key] = { ...existing, views: (existing.views ?? 0) + 1 };
+      changed = true;
+    }
+    if (changed) writeStateForScope(currentScope, { ...cur, boosts: nextBoosts });
+  };
 
-  const getBoost = (section: BoostSection, itemId: string): DemoBoost | null =>
-    state.boosts[`${section}:${itemId}`] ?? null;
+  const recordBoostClick = (section: BoostSection, itemId: string) => {
+    const key = `${section}:${itemId}`;
+    const currentScope = getAccountScope();
+    const cur = parseState(readRawForScope(currentScope));
+    const existing = cur.boosts[key];
+    if (!existing) return;
+    const expMs = existing.expiresAt
+      ? new Date(existing.expiresAt).getTime()
+      : new Date(existing.boostedAt).getTime() + existing.days * 86_400_000;
+    if (expMs <= Date.now()) return;
+    writeStateForScope(currentScope, {
+      ...cur,
+      boosts: {
+        ...cur.boosts,
+        [key]: { ...existing, clicks: (existing.clicks ?? 0) + 1 },
+      },
+    });
+  };
+
+  const isBoostActive = (b: DemoBoost | null | undefined) => {
+    if (!b) return false;
+    if (typeof window === "undefined") return true;
+    const expMs = b.expiresAt
+      ? new Date(b.expiresAt).getTime()
+      : new Date(b.boostedAt).getTime() + b.days * 86_400_000;
+    return expMs > Date.now();
+  };
+
+  const isBoosted = (section: BoostSection, itemId: string) =>
+    isBoostActive(state.boosts[`${section}:${itemId}`]);
+
+  const getBoost = (section: BoostSection, itemId: string): DemoBoost | null => {
+    const b = state.boosts[`${section}:${itemId}`];
+    return isBoostActive(b) ? b : null;
+  };
 
   return {
     scope,
     state,
     isBoosted,
     getBoost,
+    recordBoostViews,
+    recordBoostClick,
     resetDemo,
     setHiringFee,
     postLocalVacancy,

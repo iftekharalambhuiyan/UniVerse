@@ -179,7 +179,8 @@ export function LostFoundPage() {
               {pages.page.map((p) => {
                 const Icon = icons[p.category];
                 return (
-                  <Card key={p.id} padding={5} width="100%">
+                  <Card key={p.id} padding={5} width="100%" height="100%">
+                    <div className="flex h-full flex-col justify-between gap-3">
                     <VStack gap={3}>
                       {p.image ? (
                         <div className="aspect-[16/10] w-full overflow-hidden rounded-lg bg-black/5 dark:bg-white/5">
@@ -222,6 +223,7 @@ export function LostFoundPage() {
                       <Text type="supporting" color="secondary">
                         {p.description}
                       </Text>
+                    </VStack>
                       <HStack
                         hAlign="between"
                         vAlign="center"
@@ -268,7 +270,7 @@ export function LostFoundPage() {
                           />
                         )}
                       </HStack>
-                    </VStack>
+                    </div>
                   </Card>
                 );
               })}

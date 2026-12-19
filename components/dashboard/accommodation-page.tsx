@@ -3,7 +3,7 @@
 // Accommodation: seats, rooms, flats and hostels on offer, and students looking for a place by type and area.
 import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   BedDouble,
@@ -167,18 +167,19 @@ function PlacePhoto({ listing }: { listing: Listing }) {
 }
 
 /** Opens a chat with whoever posted it, with the first message already written about the post (you read it, add to it, send it) */
-function AskButton({ label, by, owner, about }: { label: string; by: string; owner?: string; about: string }) {
+function AskButton({ label, by, owner, about, onAsk }: { label: string; by: string; owner?: string; about: string; onAsk?: () => void }) {
   const router = useRouter();
   return (
     <Button
       label={label}
       size="sm"
       variant="primary"
-      onClick={() =>
+      onClick={() => {
+        onAsk?.();
         router.push(
           `/chat?with=${encodeURIComponent(owner || usernameOf(by))}&about=${encodeURIComponent(about)}`,
-        )
-      }
+        );
+      }}
     />
   );
 }
@@ -243,6 +244,23 @@ export function AccommodationPage() {
   );
   const offerPages = usePaged(offers, 6, `${tab}|${q}|${type}|${forWho}|${budget}`);
   const wantedPages = usePaged(wanted, 4, `${q}|${type}|${forWho}|${budget}`);
+
+  const seenViewsRef = useRef<Set<string>>(new Set());
+  const visibleBoostKey =
+    tab === "offers"
+      ? offerPages.page
+          .map((l) => l.id)
+          .filter((id) => demo.isBoosted("accommodation", id))
+          .join(",")
+      : "";
+  useEffect(() => {
+    if (!visibleBoostKey) return;
+    const ids = visibleBoostKey.split(",").filter((id) => !seenViewsRef.current.has(id));
+    if (!ids.length) return;
+    ids.forEach((id) => seenViewsRef.current.add(id));
+    demo.recordBoostViews("accommodation", ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleBoostKey]);
 
   return (
     <FeaturePage
@@ -317,7 +335,8 @@ export function AccommodationPage() {
             <>
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {offerPages.page.map((l) => (
-                  <Card key={l.id} padding={5} width="100%">
+                  <Card key={l.id} padding={5} width="100%" height="100%">
+                    <div className="flex h-full flex-col justify-between gap-3">
                     <VStack gap={3}>
                       <PlacePhoto listing={l} />
                       <HStack gap={1.5} wrap="wrap">
@@ -353,6 +372,7 @@ export function AccommodationPage() {
                           ))}
                         </HStack>
                       )}
+                    </VStack>
                       <HStack
                         hAlign="between"
                         vAlign="center"
@@ -415,10 +435,15 @@ export function AccommodationPage() {
                             by={l.by}
                             owner={l._owner}
                             about={`Hi ${l.by.split(" ")[0]}, I'm interested in your listing "${l.title}" (${l.type} · ৳${l.rent.toLocaleString()}/month · ${l.area}, ${l.distance} from ${l.near}). Is it still available?`}
+                            onAsk={() => {
+                              if (demo.isBoosted("accommodation", l.id)) {
+                                demo.recordBoostClick("accommodation", l.id);
+                              }
+                            }}
                           />
                         )}
                       </HStack>
-                    </VStack>
+                    </div>
                   </Card>
                 ))}
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { BarChart3, Coffee, GraduationCap, Heart, Info, MapPin, Megaphone, Sparkles } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { BarChart3, Clock, Coffee, GraduationCap, Heart, MapPin, Megaphone, Sparkles } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -129,7 +129,7 @@ export function SponsoredAdCard({
   );
 }
 
-/** Shared confirmation dialog enforcing the 'Demo only · No money will be charged' notice */
+/** Shared confirmation dialog */
 export function DemoConfirmDialog({
   isOpen,
   onOpenChange,
@@ -151,11 +151,7 @@ export function DemoConfirmDialog({
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} width={500}>
       <DialogHeader title={title} subtitle={subtitle} onOpenChange={onOpenChange} />
       <VStack gap={4}>
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-blue-500/25 bg-blue-500/10 px-3.5 py-2.5 text-[12.5px] font-medium text-blue-700 dark:text-blue-300">
-          <Info className="size-4 shrink-0" aria-hidden />
-          <span>Demo only · No money will be charged</span>
-        </div>
-        {children}
+        <div className="pt-2">{children}</div>
         <HStack gap={2} hAlign="end">
           <Button label="Cancel" variant="ghost" onClick={() => onOpenChange(false)} />
           <Button
@@ -197,15 +193,19 @@ export function BoostListingDialog({
       isOpen={target !== null}
       onOpenChange={(o) => !o && onClose()}
       title="Boost listing"
-      subtitle={target?.title}
       confirmLabel={`Boost · ${taka(selected.price)}`}
       onConfirm={() => onConfirm(selected.days, selected.price)}
     >
       {target && (
         <VStack gap={3}>
-          <Text type="supporting" color="secondary">
-            {target.subtitle} · Shown near the top of matching results with a Promoted label.
-          </Text>
+          <VStack gap={1}>
+            <h3 className="text-[19px] font-semibold leading-snug text-primary">
+              {target.title}
+            </h3>
+            <Text type="supporting" color="secondary">
+              {target.subtitle} · Shown near the top of matching results.
+            </Text>
+          </VStack>
           <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Boost duration">
             {BOOST_OPTIONS.map((opt) => {
               const active = opt.days === selected.days;
@@ -236,6 +236,15 @@ export function BoostListingDialog({
   );
 }
 
+function formatRemainingHoursMinutes(expiresAt: string, nowMs: number | null): string {
+  if (nowMs === null) return "—";
+  const diffMs = Math.max(0, new Date(expiresAt).getTime() - nowMs);
+  const totalMinutes = Math.floor(diffMs / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return `${hours}h ${mins}m left`;
+}
+
 /** Basic analytics popup for an active boosted listing */
 export function BoostAnalyticsDialog({
   boost,
@@ -246,21 +255,61 @@ export function BoostAnalyticsDialog({
   onClose: () => void;
   onStop: (boost: DemoBoost) => void;
 }) {
-  const views = boost?.views ?? (boost && boost.days >= 7 ? 310 : 148);
-  const clicks = boost?.clicks ?? (boost && boost.days >= 7 ? 29 : 14);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [confirmStop, setConfirmStop] = useState(false);
+
+  useEffect(() => {
+    if (!boost) return;
+    const init = window.setTimeout(() => {
+      setConfirmStop(false);
+      setNowMs(Date.now());
+    }, 0);
+    const iv = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    return () => {
+      window.clearTimeout(init);
+      window.clearInterval(iv);
+    };
+  }, [boost]);
+
+  const views = boost?.views ?? 0;
+  const clicks = boost?.clicks ?? 0;
   const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) : "0.0";
+  const expiresAt = boost
+    ? boost.expiresAt ||
+      new Date(new Date(boost.boostedAt).getTime() + boost.days * 86_400_000).toISOString()
+    : "";
 
   return (
-    <Dialog isOpen={boost !== null} onOpenChange={(o) => !o && onClose()} width={460}>
+    <Dialog
+      isOpen={boost !== null}
+      onOpenChange={(o) => {
+        if (!o) {
+          setConfirmStop(false);
+          onClose();
+        }
+      }}
+      width={480}
+    >
       {boost && (
         <>
           <DialogHeader
             title="Boost analytics"
-            subtitle={boost.title}
-            onOpenChange={onClose}
+            onOpenChange={() => {
+              setConfirmStop(false);
+              onClose();
+            }}
           />
           <VStack gap={4}>
-            <div className="mt-3 grid grid-cols-3 gap-2.5">
+            <div className="pt-2">
+              <h3 className="text-[19px] font-semibold leading-snug text-primary">
+                {boost.title}
+              </h3>
+              <Text type="supporting" color="secondary">
+                {boost.subtitle}
+              </Text>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-border bg-black/[0.02] p-3 dark:bg-white/[0.03]">
                 <p className="text-[11.5px] font-medium text-secondary">Views</p>
                 <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-primary">{views}</p>
@@ -275,25 +324,56 @@ export function BoostAnalyticsDialog({
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-border/80 px-3.5 py-2.5 text-[13px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 px-3.5 py-2.5 text-[13px]">
               <span className="inline-flex items-center gap-1.5 text-secondary">
                 <BarChart3 className="size-4 text-accent" aria-hidden />
                 {boost.days}-day boost · {taka(boost.price)}
               </span>
-              <Badge label="Active" variant="green" />
+              <HStack gap={2} vAlign="center">
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-medium tabular-nums text-primary">
+                  <Clock className="size-3.5 text-accent" aria-hidden />
+                  {formatRemainingHoursMinutes(expiresAt, nowMs)}
+                </span>
+                <Badge label="Active" variant="blue" />
+              </HStack>
             </div>
 
-            <HStack gap={2} hAlign="end">
-              <Button
-                label="Stop boost"
-                variant="ghost"
-                onClick={() => {
-                  onStop(boost);
-                  onClose();
-                }}
-              />
-              <Button label="Close" variant="primary" onClick={onClose} />
-            </HStack>
+            {confirmStop ? (
+              <div className="rounded-xl border border-red-500/30 bg-red-500/[0.06] p-3.5">
+                <VStack gap={3}>
+                  <Text type="body">
+                    Stop boosting this listing? It will return to its normal position in results.
+                  </Text>
+                  <HStack gap={2} hAlign="end">
+                    <Button
+                      label="Keep boost"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setConfirmStop(false)}
+                    />
+                    <Button
+                      label="Yes, stop boost"
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => {
+                        setConfirmStop(false);
+                        onStop(boost);
+                        onClose();
+                      }}
+                    />
+                  </HStack>
+                </VStack>
+              </div>
+            ) : (
+              <HStack gap={2} hAlign="end">
+                <Button
+                  label="Stop boost"
+                  variant="ghost"
+                  onClick={() => setConfirmStop(true)}
+                />
+                <Button label="Close" variant="primary" onClick={onClose} />
+              </HStack>
+            )}
           </VStack>
         </>
       )}

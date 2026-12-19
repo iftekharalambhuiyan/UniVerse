@@ -3,7 +3,7 @@
 // Marketplace: buy and sell between verified students. Search, category filter, condition and sort.
 import { useRouter } from "next/navigation";
 import { photoOf, usernameOf } from "@/lib/people";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BarChart3, Plus, ShoppingBag, Sparkles, User } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -207,6 +207,23 @@ export function MarketplacePage() {
   );
   const pages = usePaged(shown, 12, `${tab}|${q}|${cat}|${condition}|${sort}|${district}|${price}`);
 
+  const seenViewsRef = useRef<Set<string>>(new Set());
+  const visibleBoostKey =
+    tab === "browse"
+      ? pages.page
+          .map((p) => p.id)
+          .filter((id) => demo.isBoosted("marketplace", id))
+          .join(",")
+      : "";
+  useEffect(() => {
+    if (!visibleBoostKey) return;
+    const ids = visibleBoostKey.split(",").filter((id) => !seenViewsRef.current.has(id));
+    if (!ids.length) return;
+    ids.forEach((id) => seenViewsRef.current.add(id));
+    demo.recordBoostViews("marketplace", ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleBoostKey]);
+
   const openBoostFor = (p: Product) =>
     setBoostTarget({
       section: "marketplace",
@@ -315,7 +332,12 @@ export function MarketplacePage() {
                 >
                   <button
                     type="button"
-                    onClick={() => setOpen(p)}
+                    onClick={() => {
+                      if (demo.isBoosted("marketplace", p.id)) {
+                        demo.recordBoostClick("marketplace", p.id);
+                      }
+                      setOpen(p);
+                    }}
                     className="flex flex-col gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <Tile category={p.category} src={p.image} alt={p.title} />
@@ -371,7 +393,12 @@ export function MarketplacePage() {
                         label="Message seller"
                         size="sm"
                         variant="secondary"
-                        onClick={() => messageSeller(p)}
+                        onClick={() => {
+                          if (demo.isBoosted("marketplace", p.id)) {
+                            demo.recordBoostClick("marketplace", p.id);
+                          }
+                          messageSeller(p);
+                        }}
                       />
                     )}
                   </div>
