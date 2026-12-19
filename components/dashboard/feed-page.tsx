@@ -15,6 +15,7 @@ import { useToast } from "@astryxdesign/core/Toast";
 import { FeaturePage, InlineLoader, formatRelativeTime } from "@/components/dashboard/feature-ui";
 import { SponsoredAdCard } from "@/components/dashboard/monetization-ui";
 import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
+import { usePortalStore } from "@/components/portals/portal-store";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 import { api, apiUpload } from "@/lib/api";
@@ -149,24 +150,66 @@ export function FeedPage() {
   const me = useMe();
   const profile = useProfile();
   const demo = useMonetizationDemo();
+  const portal = usePortalStore();
   const userCampus = me?.university || profile.university;
-  const matchingAd = demo.state.campaigns.find(
+  const userDept = me?.department || profile.department;
+  const userYear = me?.year || profile.year;
+  const matchingPortalAd = portal.state.ads.find(
+    (a) =>
+      a.status === "Active" &&
+      a.clicks < a.maxClicks &&
+      (a.audience.university === "All" ||
+        a.audience.university.toLowerCase() === userCampus.toLowerCase()) &&
+      (a.audience.department === "All" ||
+        a.audience.department.toLowerCase() === userDept.toLowerCase()) &&
+      (a.audience.year === "All" ||
+        a.audience.year.toLowerCase() === userYear.toLowerCase()),
+  );
+  const matchingLegacyAd = demo.state.campaigns.find(
     (c) =>
       c.status === "active" &&
       (c.campus === "All campuses" ||
         c.campus.toLowerCase() === userCampus.toLowerCase()),
   );
-  const renderSponsoredAd = (note?: string) =>
-    matchingAd ? (
-      <SponsoredAdCard
-        ad={matchingAd}
-        note={note}
-        onManage={() => router.push("/advertise")}
-        onAction={() =>
-          showToast({ body: `Opened "${matchingAd.sponsor}" campus offer (demo only).` })
-        }
-      />
-    ) : null;
+  const renderSponsoredAd = (note?: string) => {
+    if (matchingPortalAd) {
+      return (
+        <SponsoredAdCard
+          ad={{
+            sponsor: matchingPortalAd.sponsor,
+            category: matchingPortalAd.category,
+            headline: matchingPortalAd.headline,
+            details: matchingPortalAd.details,
+            campus:
+              matchingPortalAd.audience.university === "All"
+                ? "All campuses"
+                : matchingPortalAd.audience.university,
+            ctaLabel: matchingPortalAd.ctaLabel,
+            packageLabel: `Sponsored · ${matchingPortalAd.audience.university}`,
+          }}
+          note={note}
+          onManage={() => router.push("/advertise")}
+          onAction={() => {
+            portal.recordAdClick(matchingPortalAd.id);
+            showToast({ body: `Opened "${matchingPortalAd.sponsor}" campus offer.` });
+          }}
+        />
+      );
+    }
+    if (matchingLegacyAd) {
+      return (
+        <SponsoredAdCard
+          ad={matchingLegacyAd}
+          note={note}
+          onManage={() => router.push("/advertise")}
+          onAction={() =>
+            showToast({ body: `Opened "${matchingLegacyAd.sponsor}" campus offer.` })
+          }
+        />
+      );
+    }
+    return null;
+  };
   const initialFeed = isDemo ? null : readCache<{ posts: Post[]; next: string | null }>("feed");
   const [apiPosts, setApiPosts] = useState<Post[] | null>(() => initialFeed?.posts ?? null);
   const [next, setNext] = useState<string | null>(() => initialFeed?.next ?? null); // cursor for the next page; null = no more
@@ -280,8 +323,8 @@ export function FeedPage() {
           <>
             <Blank title="Nothing here yet" body="Posts by you and your connections show up here. Connect with students in Find Peers, or share the first post." />
             {renderSponsoredAd(
-              matchingAd
-                ? `${matchingAd.packageLabel} · Shown after the 2nd post when posts load`
+              matchingPortalAd || matchingLegacyAd
+                ? "Shown after the 2nd post when posts load"
                 : undefined,
             )}
           </>
@@ -323,8 +366,8 @@ export function FeedPage() {
             ))}
             {posts.length === 1 &&
               renderSponsoredAd(
-                matchingAd
-                  ? `${matchingAd.packageLabel} · Appears after the 2nd post as feed grows`
+                matchingPortalAd || matchingLegacyAd
+                  ? "Appears after the 2nd post as feed grows"
                   : undefined,
               )}
           </>

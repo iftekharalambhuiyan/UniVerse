@@ -64,10 +64,43 @@ export const RECRUIT_DURATIONS = [
   { days: 60, fee: 2500, label: "60 days" },
 ] as const;
 
+export const AD_BASE_FEE = 300;
+export const AD_CPC = 5;
+export const AD_CLICK_CAPS = [100, 250, 500] as const;
+
+export type AdAudience = {
+  university: string;
+  department: string;
+  year: string;
+  interests: string[];
+};
+
+export type PortalAd = {
+  id: string;
+  sponsor: string;
+  category: "Nearby café" | "Campus workshop";
+  headline: string;
+  details: string;
+  ctaLabel: string;
+  baseFee: number;
+  cpc: number;
+  maxClicks: number;
+  impressions: number;
+  clicks: number;
+  status: "Active" | "Paused";
+  audience: AdAudience;
+  createdAt: string;
+  viewsByUni: [string, number][];
+  viewsByDept: [string, number][];
+  viewsByYear: [string, number][];
+};
+
 type PortalState = {
   recruiterAccount: PortalAccount | null;
+  advertiserAccount: PortalAccount | null;
   jobs: RecruitJob[];
   applications: RecruitApplication[];
+  ads: PortalAd[];
 };
 
 const STORAGE_KEY = "universe:portals:v1";
@@ -77,6 +110,7 @@ function initialPortalState(): PortalState {
   const seedCreated = "2026-12-18T09:00:00.000Z";
   return {
     recruiterAccount: null,
+    advertiserAccount: null,
     jobs: [
       {
         id: "rec-job-1",
@@ -194,6 +228,46 @@ function initialPortalState(): PortalState {
         appliedAt: "2026-12-18T16:00:00.000Z",
       },
     ],
+    ads: [
+      {
+        id: "port-ad-1",
+        sponsor: "Chayer Adda Café & Study Lounge",
+        category: "Nearby café",
+        headline: "Quiet study tables, fast Wi-Fi & 15% student discount with campus ID",
+        details: "2 min from gate. Filter coffee and power outlets at every booth.",
+        ctaLabel: "View offer",
+        baseFee: AD_BASE_FEE,
+        cpc: AD_CPC,
+        maxClicks: 250,
+        impressions: 640,
+        clicks: 42,
+        status: "Active",
+        audience: {
+          university: "All",
+          department: "All",
+          year: "All",
+          interests: ["Coffee", "Study spots"],
+        },
+        createdAt: seedCreated,
+        viewsByUni: [
+          ["BUET", 260],
+          ["DU", 190],
+          ["NSU", 110],
+          ["BRACU", 80],
+        ],
+        viewsByDept: [
+          ["CSE", 290],
+          ["EEE", 180],
+          ["BBA", 170],
+        ],
+        viewsByYear: [
+          ["2nd year", 220],
+          ["3rd year", 210],
+          ["1st year", 120],
+          ["4th year", 90],
+        ],
+      },
+    ],
   };
 }
 
@@ -213,8 +287,10 @@ function parseState(raw: string | null): PortalState {
     const parsed = JSON.parse(raw) as Partial<PortalState>;
     return {
       recruiterAccount: parsed.recruiterAccount ?? null,
+      advertiserAccount: parsed.advertiserAccount ?? null,
       jobs: Array.isArray(parsed.jobs) && parsed.jobs.length ? parsed.jobs : base.jobs,
       applications: Array.isArray(parsed.applications) ? parsed.applications : base.applications,
+      ads: Array.isArray(parsed.ads) && parsed.ads.length ? parsed.ads : base.ads,
     };
   } catch {
     return base;
@@ -314,11 +390,83 @@ export function usePortalStore() {
     }));
   };
 
+  const setAdvertiserAccount = (account: PortalAccount | null) => {
+    update((s) => ({ ...s, advertiserAccount: account }));
+  };
+
+  const postPortalAd = (input: {
+    sponsor: string;
+    category: "Nearby café" | "Campus workshop";
+    headline: string;
+    details: string;
+    ctaLabel: string;
+    maxClicks: number;
+    audience: AdAudience;
+  }) => {
+    const uni = input.audience.university === "All" ? "BUET" : input.audience.university;
+    const dept = input.audience.department === "All" ? "CSE" : input.audience.department;
+    const yr = input.audience.year === "All" ? "2nd year" : input.audience.year;
+    const ad: PortalAd = {
+      id: `port-ad-${Date.now()}`,
+      sponsor: input.sponsor.trim(),
+      category: input.category,
+      headline: input.headline.trim(),
+      details: input.details.trim(),
+      ctaLabel: input.ctaLabel.trim() || "View offer",
+      baseFee: AD_BASE_FEE,
+      cpc: AD_CPC,
+      maxClicks: Math.max(10, Math.round(input.maxClicks)),
+      impressions: 1,
+      clicks: 0,
+      status: "Active",
+      audience: input.audience,
+      createdAt: new Date().toISOString(),
+      viewsByUni: [[uni, 1]],
+      viewsByDept: [[dept, 1]],
+      viewsByYear: [[yr, 1]],
+    };
+    update((s) => ({ ...s, ads: [ad, ...s.ads] }));
+    return ad;
+  };
+
+  const toggleAdStatus = (adId: string) => {
+    update((s) => ({
+      ...s,
+      ads: s.ads.map((a) =>
+        a.id === adId ? { ...a, status: a.status === "Active" ? "Paused" : "Active" } : a,
+      ),
+    }));
+  };
+
+  const updateAdClickCap = (adId: string, maxClicks: number) => {
+    const cap = Math.max(10, Math.round(maxClicks));
+    update((s) => ({
+      ...s,
+      ads: s.ads.map((a) => (a.id === adId ? { ...a, maxClicks: cap } : a)),
+    }));
+  };
+
+  const recordAdClick = (adId: string) => {
+    update((s) => ({
+      ...s,
+      ads: s.ads.map((a) =>
+        a.id === adId && a.status === "Active" && a.clicks < a.maxClicks
+          ? { ...a, clicks: a.clicks + 1 }
+          : a,
+      ),
+    }));
+  };
+
   return {
     state,
     setRecruiterAccount,
     postRecruitJob,
     toggleJobStatus,
     setApplicationStatus,
+    setAdvertiserAccount,
+    postPortalAd,
+    toggleAdStatus,
+    updateAdClickCap,
+    recordAdClick,
   };
 }
