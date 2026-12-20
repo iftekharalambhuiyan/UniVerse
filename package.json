@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts",
+    "test:e2e": "playwright test",
     "db:seed": "jiti scripts/seed.ts",
     "postinstall": "node -e \"const fs=require('fs');fs.mkdirSync('public/maplibre',{recursive:true});for(const f of ['maplibre-gl-worker.mjs','maplibre-gl-shared.mjs'])fs.copyFileSync('node_modules/maplibre-gl/dist/'+f,'public/maplibre/'+f)\"",
     "docs:ingest": "jiti scripts/ingest-docs.ts",
@@ -48,6 +49,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",

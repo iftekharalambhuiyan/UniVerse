@@ -107,14 +107,15 @@ export function DashboardPets() {
 
   const actors = pets.map((kind, i) => stateMap[kind] ?? createInitialPet(kind, i, pets.length));
 
-  const togglePet = (kind: PetKind) => {
+  // atX: where the pet is on screen right now; mid-walk its state already holds the destination
+  const togglePet = (kind: PetKind, atX: number) => {
     setStateMap((prev) => {
       const cur = prev[kind];
       if (!cur) return prev;
       const next: PetState =
         cur.mode === "sleep"
           ? pickNext({ ...cur, mode: "idle" })
-          : { ...cur, mode: "sleep", durationMs: Math.round(rand(6000, 10000)) };
+          : { ...cur, x: atX, mode: "sleep", durationMs: Math.round(rand(6000, 10000)) };
       schedulePet(kind, next.durationMs);
       return { ...prev, [kind]: next };
     });
@@ -143,7 +144,11 @@ export function DashboardPets() {
           <button
             key={actor.kind}
             type="button"
-            onClick={() => togglePet(actor.kind)}
+            onClick={(e) => {
+              const btn = e.currentTarget.getBoundingClientRect();
+              const strip = e.currentTarget.parentElement!.getBoundingClientRect();
+              togglePet(actor.kind, ((btn.left + btn.width / 2 - strip.left) / strip.width) * 100);
+            }}
             onTransitionEnd={(e) => {
               if (e.propertyName === "left" && actor.mode === "walk") {
                 setStateMap((prev) => {
@@ -166,7 +171,7 @@ export function DashboardPets() {
               transition:
                 actor.mode === "walk"
                   ? `left ${actor.durationMs}ms linear`
-                  : "left 200ms ease-out",
+                  : "none",
             }}
             className="group absolute bottom-0 z-20 flex -translate-x-1/2 cursor-pointer flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >

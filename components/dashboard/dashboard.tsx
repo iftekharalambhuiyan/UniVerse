@@ -42,7 +42,7 @@ import { WelcomeTour } from "@/components/dashboard/welcome-tour";
 import { MusicBar } from "@/components/dashboard/music-bar";
 import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
-import { universityName } from "@/components/landing/universities";
+import { universities, universityName } from "@/components/landing/universities";
 import { useColorMode } from "@/components/theme-mode";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { SupporterBadge } from "@/components/dashboard/monetization-ui";
@@ -285,14 +285,18 @@ export function Dashboard() {
 
   const cachedSpaces = useCachedValue<Space[]>("spaces");
   const allSpaces = isDemo ? readDemoSpaces() : (cachedSpaces ?? readDemoSpaces());
-  const spaceAvatar = (p: { from: string; spaceId?: string; spaceName?: string }) => {
+  const uniLogo = (short?: string | null) =>
+    short && universities.some((u) => u.short === short) ? `/logos/${short.toLowerCase()}.webp` : undefined;
+  const spaceAvatar = (p: { from: string; official?: boolean; spaceId?: string; spaceName?: string; spaceAvatar?: string | null; spaceUniversity?: string | null }) => {
+    if (p.spaceAvatar) return p.spaceAvatar;
     const match = allSpaces.find(
       (s) =>
         (p.spaceId && s.id === p.spaceId) ||
         s.name.toLowerCase() === (p.spaceName || p.from).toLowerCase() ||
         s.name.toLowerCase() === p.from.toLowerCase(),
     );
-    return match?.avatar || photoOf(p.from) || undefined;
+    // no logo of its own: its university's logo; an official notice comes from your own university
+    return match?.avatar || uniLogo(p.spaceUniversity ?? match?.university) || photoOf(p.from) || (p.official ? uniLogo(profile.university) : undefined);
   };
   const spaceLabel = (p: { from: string; spaceName?: string }) =>
     /^class representative$/i.test(p.from.trim()) && p.spaceName

@@ -13,8 +13,9 @@ export const GET = route(async (req: NextRequest) => {
     `SELECT
        (SELECT count(*)::int FROM note_nodes n JOIN workspaces w ON w.id=n.workspace_id
         WHERE w.owner_id=$1 AND n.kind IN ('note','pdf')) AS "noteCount",
-       COALESCE((SELECT json_agg(x.data || jsonb_build_object('_createdAt', x.created_at) ORDER BY x.created_at DESC)
-                 FROM (SELECT i.data, i.created_at FROM items i
+       COALESCE((SELECT json_agg(x.data || jsonb_build_object('_createdAt', x.created_at, 'spaceAvatar', x.avatar, 'spaceUniversity', x.university) ORDER BY x.created_at DESC)
+                 FROM (SELECT i.data, i.created_at, s.avatar, s.university FROM items i
+                       LEFT JOIN spaces s ON s.id::text = i.data->>'spaceId'
                        WHERE i.kind='spaces' AND i.data->>'spaceId' IN
                          (SELECT space_id::text FROM space_members WHERE user_id=$1 AND status='active')
                        ORDER BY i.created_at DESC LIMIT 3) x), '[]'::json) AS spaces,

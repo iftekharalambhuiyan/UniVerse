@@ -391,7 +391,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       if (Object.keys(next).length) return focusFirstError();
       return run(async () => {
         const id = f.identifier.trim();
-        if (isDemo && !adminMode && ["tanvir_01", "universe_admin"].includes(id.toLowerCase())) {
+        if (isDemo && !adminMode && id.toLowerCase() === "universe_admin") {
           throw new Error("Admin accounts cannot sign in as a student. Use “Sign in as admin”.");
         }
         const res = (await signIn(
