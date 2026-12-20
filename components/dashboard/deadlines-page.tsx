@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Circle,
   Clock,
+  List,
   Plus,
   X,
 } from "lucide-react";
@@ -49,6 +50,7 @@ export function DeadlinesPage() {
   const profile = useProfile();
   const showToast = useToast();
   const [tab, setTab] = useState<"upcoming" | "done">("upcoming");
+  const [view, setView] = useState<"list" | "calendar">("list");
   const [cat, setCat] = useState<(typeof CATEGORIES)[number]>("All");
   const [q, setQ] = useState("");
   const [mine, setMine] = useStored<DeadlineItem[]>("deadlines-mine", []);
@@ -119,12 +121,26 @@ export function DeadlinesPage() {
       title="Deadlines"
       description={`Academic calendar, fee windows, and coursework due dates for ${profile.university}.`}
       action={
-        <Button
-          label="Add deadline"
-          variant="primary"
-          icon={<Plus className="size-4" />}
-          onClick={() => setOpen(true)}
-        />
+        <HStack gap={2} vAlign="center">
+          <Button
+            label={view === "calendar" ? "List view" : "Calendar view"}
+            variant="secondary"
+            icon={
+              view === "calendar" ? (
+                <List className="size-4" />
+              ) : (
+                <Calendar className="size-4" />
+              )
+            }
+            onClick={() => setView((v) => (v === "calendar" ? "list" : "calendar"))}
+          />
+          <Button
+            label="Add deadline"
+            variant="primary"
+            icon={<Plus className="size-4" />}
+            onClick={() => setOpen(true)}
+          />
+        </HStack>
       }
     >
       <VStack gap={4}>
@@ -158,6 +174,17 @@ export function DeadlinesPage() {
 
         {loading ? (
           <PageLoader variant="grid" label="Loading deadlines…" />
+        ) : view === "calendar" ? (
+          <DeadlinesCalendarView
+            items={filtered}
+            doneIds={doneIds}
+            myIds={myIds}
+            onToggleDone={toggleDone}
+            onRemove={(id) => {
+              if (isDemo) setMine((m) => m.filter((x) => x.id !== id));
+              else void apiDeadlines.remove(id);
+            }}
+          />
         ) : filtered.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
@@ -293,6 +320,276 @@ function formatTime12h(hhmm: string) {
   const suffix = h >= 12 ? "PM" : "AM";
   const h12 = h % 12 || 12;
   return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+}
+
+function dateKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function resolveDeadlineDate(d: DeadlineItem): Date {
+  const base = startOfDay(new Date());
+  base.setDate(base.getDate() + Math.round(d.inDays));
+  return base;
+}
+
+function DeadlinesCalendarView({
+  items,
+  doneIds,
+  myIds,
+  onToggleDone,
+  onRemove,
+}: {
+  items: DeadlineItem[];
+  doneIds: Set<string>;
+  myIds: Set<string>;
+  onToggleDone: (d: DeadlineItem) => void;
+  onRemove: (id: string) => void;
+}) {
+  const today = startOfDay(new Date());
+  const [viewYear, setViewYear] = useState(() => today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(() => today.getMonth());
+  const [selectedKey, setSelectedKey] = useState(() => {
+    if (items.length) {
+      return dateKey(resolveDeadlineDate(items[0]));
+    }
+    return dateKey(today);
+  });
+
+  const byDay = new Map<string, DeadlineItem[]>();
+  for (const item of items) {
+    const k = dateKey(resolveDeadlineDate(item));
+    const list = byDay.get(k);
+    if (list) list.push(item);
+    else byDay.set(k, [item]);
+  }
+
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: firstDay }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => new Date(viewYear, viewMonth, i + 1)),
+  ];
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  const selectedDate = (() => {
+    const [y, m, d] = selectedKey.split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  })();
+  const selectedItems = byDay.get(selectedKey) ?? [];
+  const todayKey = dateKey(today);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <Card padding={4} width="100%">
+        <VStack gap={3}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[16px] font-semibold text-primary">
+              {MONTHS_FULL[viewMonth]} {viewYear}
+            </h2>
+            <div className="flex items-center gap-1.5">
+              <Button
+                label="Today"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setViewYear(today.getFullYear());
+                  setViewMonth(today.getMonth());
+                  setSelectedKey(todayKey);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Previous month"
+                className="grid size-8 place-items-center rounded-lg border border-border text-secondary transition-colors hover:bg-wash hover:text-primary"
+              >
+                <ChevronLeft className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => shiftMonth(1)}
+                aria-label="Next month"
+                className="grid size-8 place-items-center rounded-lg border border-border text-secondary transition-colors hover:bg-wash hover:text-primary"
+              >
+                <ChevronRight className="size-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {WEEKDAYS.map((w) => (
+              <span
+                key={w}
+                className="py-1 text-[11px] font-semibold uppercase tracking-wide text-secondary"
+              >
+                {w}
+              </span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1.5">
+            {cells.map((cell, idx) => {
+              if (!cell) return <div key={`empty-${idx}`} className="min-h-[72px]" />;
+              const k = dateKey(cell);
+              const dayItems = byDay.get(k) ?? [];
+              const isSelected = k === selectedKey;
+              const isToday = k === todayKey;
+              const hasUrgent = dayItems.some((d) => !doneIds.has(d.id) && d.inDays <= 5);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setSelectedKey(k)}
+                  className={`flex min-h-[72px] flex-col items-start gap-1 rounded-xl border p-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                    isSelected
+                      ? "border-blue-500/70 bg-blue-500/12"
+                      : isToday
+                        ? "border-blue-500/35 bg-blue-500/[0.06] hover:bg-blue-500/10"
+                        : "border-border/70 bg-surface/60 hover:bg-wash"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between">
+                    <span
+                      className={`text-[12px] font-semibold leading-none ${
+                        isSelected
+                          ? "text-blue-700 dark:text-blue-300"
+                          : isToday
+                            ? "text-accent"
+                            : "text-primary"
+                      }`}
+                    >
+                      {cell.getDate()}
+                    </span>
+                    {hasUrgent && (
+                      <span
+                        aria-hidden
+                        className="size-1.5 rounded-full bg-rose-500"
+                      />
+                    )}
+                  </div>
+                  <div className="flex w-full flex-col gap-0.5 overflow-hidden">
+                    {dayItems.slice(0, 2).map((item) => {
+                      const isDone = doneIds.has(item.id);
+                      const urgent = !isDone && item.inDays <= 5;
+                      return (
+                        <span
+                          key={item.id}
+                          className={`block truncate rounded px-1 py-0.5 text-[10px] font-medium leading-tight ${
+                            isDone
+                              ? "bg-border/60 text-secondary line-through"
+                              : urgent
+                                ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
+                          }`}
+                        >
+                          {item.title}
+                        </span>
+                      );
+                    })}
+                    {dayItems.length > 2 && (
+                      <span className="px-1 text-[10px] font-medium text-secondary">
+                        +{dayItems.length - 2} more
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </VStack>
+      </Card>
+
+      <Card padding={4} width="100%">
+        <VStack gap={3}>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[12px] font-medium uppercase tracking-wide text-secondary">
+                Selected Day
+              </p>
+              <h3 className="text-[16px] font-semibold text-primary">
+                {formatDeadlineDate(selectedDate)} {selectedDate.getFullYear()}
+              </h3>
+            </div>
+            <Badge label={String(selectedItems.length)} variant="blue" />
+          </div>
+
+          {selectedItems.length ? (
+            <VStack gap={3}>
+              {selectedItems.map((d) => {
+                const isDone = doneIds.has(d.id);
+                const urgent = !isDone && d.inDays <= 5;
+                return (
+                  <div
+                    key={d.id}
+                    className="flex flex-col gap-2 rounded-xl border border-border/70 bg-wash/40 p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-semibold leading-snug text-primary">
+                          {d.title}
+                        </p>
+                        <Meta>
+                          {d.source}
+                          {d.time ? ` · ${d.time}` : ""}
+                        </Meta>
+                      </div>
+                      <HStack gap={1}>
+                        {urgent && <Badge label="Soon" variant="red" />}
+                        <Badge label={d.category} variant="blue" />
+                      </HStack>
+                    </div>
+                    <Text type="supporting" color="secondary">
+                      {d.notes}
+                    </Text>
+                    <HStack hAlign="between" vAlign="center" gap={2}>
+                      <Button
+                        label={isDone ? "Mark upcoming" : "Mark done"}
+                        size="sm"
+                        variant={isDone ? "secondary" : "primary"}
+                        icon={
+                          isDone ? (
+                            <Circle className="size-3.5" />
+                          ) : (
+                            <CheckCircle2 className="size-3.5" />
+                          )
+                        }
+                        onClick={() => onToggleDone(d)}
+                      />
+                      {myIds.has(d.id) && (
+                        <Button
+                          label="Remove"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => onRemove(d.id)}
+                        />
+                      )}
+                    </HStack>
+                  </div>
+                );
+              })}
+            </VStack>
+          ) : (
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
+              <span className="grid size-10 place-items-center rounded-full bg-blue-500/12 text-blue-600 dark:text-blue-400">
+                <Calendar className="size-5" aria-hidden />
+              </span>
+              <p className="text-[14px] font-medium text-primary">
+                No deadlines on this day
+              </p>
+              <p className="text-[12px] text-secondary">
+                Select another highlighted date or add a new deadline.
+              </p>
+            </div>
+          )}
+        </VStack>
+      </Card>
+    </div>
+  );
 }
 
 function CalendarDatePicker({

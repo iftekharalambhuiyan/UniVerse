@@ -11,24 +11,36 @@ import {
 
 const faqs = [
   [
-    "Who can join?",
-    "Any student at a university in Bangladesh. Sign up with your university email, or verify with your student ID if your university doesn't issue one.",
+    "Who can join UniVerse?",
+    "Any student at 49+ public, private, and international universities in Bangladesh can join as a student. Employers and campus promoters also have their own dedicated tabs inside Sign in and Sign up.",
   ],
   [
-    "My university doesn't give me a student email",
-    "Upload a photo of your student ID. A moderator reviews it, and the scan stays private.",
+    "How does student verification work?",
+    "Sign up with your official university email for instant OTP verification, or upload the front and back of your student ID if your university doesn't issue one. Both sides stay strictly private and are only used for verification.",
   ],
   [
-    "Who can see my room listing?",
-    "Only students of the universities you pick when you post it, even if someone has the link.",
+    "What can I do on UniVerse besides posting?",
+    "Use Spaces for class and club updates, real-time Messages for DMs and group chats, Deadlines with a calendar view and time reminders, My Routine, Notes & Shared Notes, 21+ in-browser Student Tools, Find Peers, Commute Groups with interactive maps, Accommodation with photo galleries, Marketplace, Lost & Found, and the Job Board.",
   ],
   [
-    "What is Dishari?",
-    "Dishari, Bangla for \"the one who shows the way\", answers questions from your university's official documents and cites the page. If the documents don't say, neither does Dishari.",
+    "Who can see my housing listing or profile details?",
+    "Accommodation listings are visible only to students of the 1–3 universities you choose when posting. Your student ID, phone number, and private settings stay hidden—and you can use Profile Preview to see exactly how peers and recruiters view your profile.",
   ],
   [
-    "Is it free?",
-    "Yes, UniVerse is completely free for students. Student-to-student deals happen in person—no money moves between students through the app. Only employers and universities pay for institutional tools.",
+    "What is Dishari AI?",
+    "Dishari, Bangla for \"the one who shows the way\", answers questions from your university's official handbooks, notices, and fee schedules in plain words—and tells you when the documents don't cover an answer.",
+  ],
+  [
+    "Is UniVerse free for students?",
+    "Yes. Student Basic is free forever and includes every core campus feature. Student Pro is an optional upgrade with extended Dishari AI credits, extra storage, and added perks (with bKash, Nagad, and Rocket checkout). Employers and promoters use separate Recruiter and Promoter plans.",
+  ],
+  [
+    "Can employers and advertisers use UniVerse?",
+    "Yes. Switch to the Employer or Advertiser tab on Sign in / Sign up to access a dedicated dashboard for posting student jobs, reviewing applicants, or running capped campus promotions.",
+  ],
+  [
+    "Does it work on mobile and in light mode?",
+    "Yes. UniVerse is fully responsive across phones, tablets, and desktops with both light and dark liquid-glass themes, real-time message/request/notification badges, a built-in focus music player, and optional dashboard pets.",
   ],
 ];
 

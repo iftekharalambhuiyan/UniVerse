@@ -109,14 +109,17 @@ export function useRealtimeSync(enabled: boolean) {
       }
     };
 
-    // Poll every 10s only while the tab is visible so unread counts update fast with minimal serverless load
+    // Poll every 4s only while the tab is visible so request, notification, and message badges update nearly instantly
+    const onRefresh = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
     const sync = () => {
       if (document.visibilityState === "visible") {
-        if (Date.now() - lastPollAt > 5_000) void poll();
+        if (Date.now() - lastPollAt > 2_000) void poll();
         if (!timer) {
           timer = setInterval(() => {
             void poll();
-          }, 10_000);
+          }, 4_000);
         }
       } else if (timer) {
         clearInterval(timer);
@@ -125,9 +128,13 @@ export function useRealtimeSync(enabled: boolean) {
     };
     sync();
     document.addEventListener("visibilitychange", sync);
+    window.addEventListener("focus", onRefresh);
+    window.addEventListener("universe:realtime-refresh", onRefresh);
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("focus", onRefresh);
+      window.removeEventListener("universe:realtime-refresh", onRefresh);
       if (timer) clearInterval(timer);
     };
   }, [enabled, showToast]);

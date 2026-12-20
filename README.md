@@ -127,7 +127,7 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 <td width="50%" valign="top">
 <h3>Plans</h3>
 <img src="./docs/screenshots/plans.jpg" alt="Plans" width="100%" />
-<sub>Free forever for students, with Recruiter and University tiers.</sub>
+<sub>Student Basic (free forever), Student Pro, Recruiter, and Promoter tiers.</sub>
 </td>
 </tr>
 <tr>
@@ -147,37 +147,41 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 ### 🏛️ Campus, Academics & AI
 | Feature | Route | Description |
 |---|---|---|
-| **Interactive Campus Network** | `/` | Live MapLibre GL map of **49 Bangladeshi universities**, logo wall, and verification walkthrough. |
-| **Student Dashboard** | `/dashboard` | Unified home with live clock, quick stats, incoming connection requests, and notifications. |
-| **Campus Feed** | `/feed` | Posts, reactions, comments, and image sharing across verified campus communities. |
-| **Campus Spaces** | `/spaces` | University, department, and batch notices, class updates, events, and shared resources. |
-| **Notes & Shared Notes** | `/notes`, `/shared-notes` | Personal course notes organizer with file uploads and peer-to-peer note sharing. |
-| **Class Routine** | `/routine` | Weekly class schedule builder and course timetable tracker. |
-| **Deadlines** | `/deadlines` | Academic calendar, tuition windows, coursework due dates, and completion tracking. |
-| **Dishari AI Companion** | `/dishari` | Plain-language Q&A over official university handbooks and notices with page citations. |
-| **Student Tools** | `/tools` | 21 private, in-browser utilities: CGPA calculator, target CGPA planner, attendance tracker, marks tracker, exam countdown, Pomodoro timer, Word2PDF, PDF merger and compressor, image resizer, compressor and converter, background remover, video and audio trimmers, and more. |
+| **Interactive Campus Network** | `/` | Live MapLibre GL map of **49 Bangladeshi universities**, logo wall, compact 3×4 Features showcase, Plans & Pricing, interactive Dishari demo, and updated FAQ. |
+| **Student Dashboard** | `/dashboard` | Unified home with live clock, quick stats, incoming connection requests & notification badges, focus music player (vocal CC tracks + ambient synth), optional pets, and quick links. |
+| **Campus Feed** | `/feed` | Posts, reactions, comments, polls, and image sharing across verified campus communities. |
+| **Campus Spaces** | `/spaces` | Official university, department, and club spaces alongside student-created groups with notices, events, and shared resources. |
+| **Messages & Group Chat** | `/chat` | Real-time DMs and group chats with live unread count badges in the sidebar and instant notification sync. |
+| **Notes & Shared Notes** | `/notes`, `/shared-notes` | Personal course notes organizer with folders, PDFs, file uploads, and peer-to-peer note sharing. |
+| **Class Routine** | `/routine` | Weekly class schedule builder showing upcoming classes and course timetables. |
+| **Deadlines** | `/deadlines` | Academic calendar, tuition windows, and coursework due dates with custom calendar/time pickers, auto days-remaining, and a **Calendar View** toggle. |
+| **Dishari AI Companion** | `/dishari` | Plain-language Q&A over official university handbooks and notices. |
+| **Student Tools** | `/tools` | 21 private, in-browser utilities: CGPA calculator, target CGPA planner, attendance tracker, marks tracker, exam countdown, Pomodoro timer, Word2PDF, PDF merger & splitter, image resizer/compressor/converter, background remover, presentation recorder, video and audio trimmers, and more. |
 
 ### 🏠 Campus Life & Marketplace
 | Feature | Route | Description |
 |---|---|---|
-| **Accommodation** | `/accommodation` | Mess seats, rooms, flats, hostels, and sublets scoped to 1–3 target universities. |
-| **Commute Groups** | `/commute` | Own-university shared rides organized by route, schedule, and gender preference. |
+| **Accommodation** | `/accommodation` | Mess seats, rooms, flats, hostels, and sublets scoped to 1–3 target universities, with mandatory photos and interactive photo carousels. |
+| **Commute Groups** | `/commute` | Own-university shared rides with readable color maps, time pickers, gender preference groups, and creator join-request notifications. |
 | **Marketplace** | `/marketplace` | Cross-university buy & sell for textbooks, calculators, electronics, and lab gear. |
 | **Lost & Found** | `/lost-found` | Campus-scoped lost and found board with description-based claim verification. |
 
-### 🤝 Networking, Chat & Careers
+### 🤝 Networking, Careers & Portals
 | Feature | Route | Description |
 |---|---|---|
-| **Find Peers** | `/peers` | Cross-campus teammate discovery by university, department, and skills. |
-| **Connections & Chat** | `/connections`, `/chat` | Manage connection requests and message verified peers directly. |
+| **Find Peers & Connections** | `/peers`, `/connections` | Cross-campus teammate discovery with skill/interest dropdowns, university & department filters, and live request badges. |
 | **Job Board** | `/jobs` | Full-time, part-time, and remote roles posted by employers where students can apply directly. |
+| **Employer / Recruiter Portal** | `/recruit` | Dedicated dashboard for employers to sign up, post student jobs, and review applicants (via the Employer tab on Sign in / Sign up). |
+| **Advertiser / Promoter Portal** | `/advertise` | Dedicated dashboard for running budget-capped campus promotions (via the Advertiser tab on Sign in / Sign up). |
+| **Admin Console** | `/admin` | Analytics, insights (students, marketplace, accommodation, commute, lost & found, tools), ID verifications, content moderation, job posts, spaces, and user management. |
 
-### 🔐 Identity, Plans & Settings
+### 🔐 Identity, Plans, Support & Settings
 | Feature | Route | Description |
 |---|---|---|
-| **Verified Auth** | `/auth/sign-up`, `/auth/sign-in` | University email OTP / ID verification flow with JWT session cookies (`jose`). |
-| **Plans** | `/plans` | Core safety & features are free forever; **Student Plus**, **Recruiter**, and **University** tiers. |
-| **Settings** | `/settings` | Tabbed preferences for profile, password, privacy visibility, notifications, appearance, and account. |
+| **Verified Auth** | `/auth/sign-up`, `/auth/sign-in` | Unified Student, Employer, and Advertiser tabs with OTP email verification, private front & back student ID upload, alumni year option, and JWT session cookies (`jose`). |
+| **Plans & Pricing** | `/plans` | **Student Basic** (free forever), **Student Pro** (extended AI credits, extra storage & perks with mock bKash/Nagad/Rocket checkout), **Recruiter**, and **Promoter** plans. |
+| **Support** | `/support` | Optional campus supporter contribution with toggleable Supporter badge on profile. |
+| **Settings** | `/settings` | Tabbed preferences for profile (64-district hometown dropdown, Peer & Recruiter Profile Preview, front/back ID card upload), security, privacy, notifications, and appearance. |
 
 ---
 
@@ -186,9 +190,10 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 | Layer | Technologies |
 |---|---|
 | **Framework** | Next.js `16.5.0` (App Router, Turbopack), React `19.3.1`, TypeScript `5` |
-| **Design System & UI** | Astryx (`@astryxdesign/core`, `@astryxdesign/theme-neutral`), StyleX `0.19.2`, Tailwind CSS `4.3.5`, Radix UI, Lucide React |
-| **Motion & Maps** | Motion `15`, GSAP `3.15`, Lenis `1.3`, MapLibre GL `6.21` |
-| **Backend & Database** | Next.js Route Handlers (`app/api/*`), PostgreSQL `17` (`pg`), `jose` (JWT), `sharp` (image processing) |
+| **Design System & UI** | Astryx (`@astryxdesign/core`, `@astryxdesign/theme-neutral`), StyleX `0.19.2`, Tailwind CSS `4.3.5`, Radix UI, Lucide React, Recharts |
+| **Motion & Maps** | Motion `15`, GSAP `3.15`, Lenis `1.3`, MapLibre GL `6.21`, OpenFreeMap Liberty tiles |
+| **Backend & Database** | Next.js Route Handlers (`app/api/*`), PostgreSQL `17` (`pg`), `jose` (JWT), `sharp` (image processing), `nodemailer` (OTP emails) |
+| **Hosting & Realtime** | Railway (Node `22`), lightweight visible-tab realtime polling (`/api/realtime?poll=1`) |
 
 ---
 
@@ -232,6 +237,7 @@ Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 | `npm run dev` | Start Next.js development server with Turbopack |
 | `npm run build` | Build production bundle |
 | `npm run start` | Start production server |
+| `npm test` | Run unit and integration tests |
 | `npm run lint` | Run ESLint |
 
 ---
@@ -256,8 +262,12 @@ universe/
 │   ├── lost-found/               # Lost & found board
 │   ├── peers/, connections/, chat/ # Teammate discovery & messaging
 │   ├── jobs/                     # Employer job board & applications
+│   ├── recruit/                  # Employer / recruiter dashboard
+│   ├── advertise/                # Advertiser / promoter dashboard
+│   ├── admin/                    # Governance, analytics & moderation console
 │   ├── tools/                    # Student tools (grades, PDFs, images, video, audio)
-│   ├── plans/                    # Free, Student Plus, Recruiter & University tiers
+│   ├── plans/                    # Student Basic, Student Pro, Recruiter & Promoter tiers
+│   ├── support/                  # Campus supporter badge page
 │   ├── settings/                 # Tabbed user & privacy settings
 │   └── page.tsx                  # Landing page
 ├── components/

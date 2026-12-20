@@ -548,15 +548,15 @@ export function MusicBar() {
       ref={wrapRef}
       data-music-open={expanded ? "" : undefined}
       // Fixed outer footprint so expanding/collapsing never reflows or shakes the dashboard header
-      className="relative h-9 w-9 shrink-0"
+      className="relative h-10 w-10 shrink-0"
     >
       <div
         role="group"
         aria-label="Focus music player"
-        className={`glass-pill absolute right-0 top-0 z-40 flex h-9 items-center justify-end overflow-hidden rounded-full border transition-[width,padding,border-color,box-shadow] duration-300 ease-out ${
+        className={`glass-pill absolute right-0 top-0 z-40 flex h-10 items-center justify-end overflow-hidden rounded-full border transition-[width,padding,border-color,box-shadow] duration-300 ease-out ${
           expanded
-            ? "w-[180px] gap-1 px-1.5 sm:w-[212px]"
-            : "w-9 gap-0 px-0"
+            ? "w-[188px] gap-1 px-1.5 sm:w-[220px]"
+            : "w-10 gap-0 px-0"
         } ${
           playing
             ? "border-blue-500/45 text-blue-700 shadow-sm dark:text-blue-300"
@@ -639,13 +639,13 @@ export function MusicBar() {
           aria-label={expanded ? "Collapse music player" : "Open music player"}
           aria-expanded={expanded}
           title={expanded ? "Collapse" : playing ? `Playing: ${track.title}` : "Focus music"}
-          className={`relative grid size-7 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+          className={`relative grid size-8 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
             expanded
               ? "mr-0 text-secondary hover:bg-wash hover:text-primary"
               : "mx-auto text-blue-600 hover:bg-blue-500/15 dark:text-blue-400"
           }`}
         >
-          {expanded ? <X className="size-3.5" /> : <Music2 className="size-4" />}
+          {expanded ? <X className="size-4" /> : <Music2 className="size-[18px]" />}
           {!expanded && playing && (
             <span
               aria-hidden

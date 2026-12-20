@@ -405,12 +405,12 @@ export function Dashboard() {
               onClick={toggle}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="glass-pill relative grid size-9 place-items-center rounded-full border border-blue-500/35 bg-blue-500/12 text-blue-600 shadow-xs transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-blue-400"
+              className="glass-pill relative grid size-10 place-items-center rounded-full border border-blue-500/35 bg-blue-500/12 text-blue-600 shadow-xs transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-blue-400"
             >
               {isDark ? (
-                <Sun className="size-4 text-yellow-500" aria-hidden />
+                <Sun className="size-[18px] text-yellow-500" aria-hidden />
               ) : (
-                <Moon className="size-4 text-indigo-500" aria-hidden />
+                <Moon className="size-[18px] text-indigo-500" aria-hidden />
               )}
             </button>
 
@@ -423,12 +423,15 @@ export function Dashboard() {
                 onClick={() =>
                   setMenu((m) => (m === "requests" ? null : "requests"))
                 }
-                className="glass-pill relative grid size-9 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-violet-400"
+                className="glass-pill relative grid size-10 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-violet-400"
               >
-                <UserPlus className="size-4" aria-hidden />
+                <UserPlus className="size-[18px]" aria-hidden />
                 {reqCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-bg px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-surface">
-                    {reqCount}
+                  <span
+                    aria-live="polite"
+                    className="pointer-events-none absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-sm ring-2 ring-surface"
+                  >
+                    {reqCount > 99 ? "99+" : reqCount}
                   </span>
                 )}
               </button>
@@ -516,12 +519,15 @@ export function Dashboard() {
                     m === "notifications" ? null : "notifications",
                   )
                 }
-                className="glass-pill relative grid size-9 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-amber-400"
+                className="glass-pill relative grid size-10 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-amber-400"
               >
-                <Bell className="size-4" aria-hidden />
+                <Bell className="size-[18px]" aria-hidden />
                 {unread > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-bg px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-surface">
-                    {unread}
+                  <span
+                    aria-live="polite"
+                    className="pointer-events-none absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow-sm ring-2 ring-surface"
+                  >
+                    {unread > 99 ? "99+" : unread}
                   </span>
                 )}
               </button>
