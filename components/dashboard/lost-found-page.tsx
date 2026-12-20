@@ -10,7 +10,6 @@ import {
   CircleHelp,
   IdCard,
   KeyRound,
-  MapPin,
   Plus,
   Shirt,
   Smartphone,
@@ -214,13 +213,12 @@ export function LostFoundPage() {
                           </Meta>
                         </VStack>
                       </HStack>
-                      <span className="flex items-start gap-1.5 text-[13px] text-primary">
-                        <MapPin
-                          className="mt-0.5 size-3.5 shrink-0 text-secondary"
-                          aria-hidden
-                        />
+                      <Text type="supporting">
+                        <Text type="supporting" weight="semibold">
+                          {p.kind === "lost" ? "Lost location:" : "Found location:"}
+                        </Text>{" "}
                         {p.where}, {p.university}
-                      </span>
+                      </Text>
                       <Text type="supporting" color="secondary">
                         {p.description}
                       </Text>

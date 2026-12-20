@@ -811,7 +811,7 @@ export const lostFoundAll: LfPost[] = [
     description: "BUET ID in a blue holder with a metro card behind it.",
     by: "Tasnim Ara",
     university: "BUET",
-    image: "/lost-found/id-cards.jpg",
+    image: "/lost-found/id-card-holder.jpg",
   },
   {
     id: "lf2",
@@ -824,7 +824,7 @@ export const lostFoundAll: LfPost[] = [
       "Left on a chair near the window. With the canteen manager now.",
     by: "Arif Hossain",
     university: "DU",
-    image: "/lost-found/umbrella.jpg",
+    image: "/lost-found/black-umbrella.jpg",
   },
   {
     id: "lf3",
@@ -837,7 +837,7 @@ export const lostFoundAll: LfPost[] = [
       "Has a small sticker of a cat. Only the case, the buds were in my ears.",
     by: "Maliha Chowdhury",
     university: "NSU",
-    image: "/lost-found/earbuds.jpg",
+    image: "/lost-found/airpods-case.jpg",
   },
   {
     id: "lf4",
@@ -847,10 +847,10 @@ export const lostFoundAll: LfPost[] = [
     where: "ECE building, room 302",
     when: "Today, 11 am",
     description:
-      "Three keys and a red keyring. Tell me the keyring's shape to claim.",
+      "Keys on a red house-shaped keyring. Tell me the keyring's shape to claim.",
     by: "Nabil Karim",
     university: "BUET",
-    image: "/lost-found/keys.jpg",
+    image: "/lost-found/key-bunch.jpg",
   },
   {
     id: "lf5",
@@ -863,7 +863,7 @@ export const lostFoundAll: LfPost[] = [
       "Green spiral notebook, weeks 1 to 8 of lecture notes. Name on the first page.",
     by: "Rakib Hasan",
     university: "IUT",
-    image: "/lost-found/books-notes.jpg",
+    image: "/lost-found/spiral-notebook.jpg",
   },
   {
     id: "lf6",
@@ -876,7 +876,7 @@ export const lostFoundAll: LfPost[] = [
       "Handed to the library desk. Describe what's inside to claim it.",
     by: "Priyanka Das",
     university: "SUST",
-    image: "/lost-found/wallet.jpg",
+    image: "/lost-found/brown-wallet.jpg",
   },
   {
     id: "lf7",
@@ -889,7 +889,7 @@ export const lostFoundAll: LfPost[] = [
       "Grey zip hoodie, size M, BUET Robotics Society logo on the back.",
     by: "Fahim Reza",
     university: "BUET",
-    image: "/lost-found/clothing.jpg",
+    image: "/lost-found/grey-hoodie.jpg",
   },
   {
     id: "lf8",
@@ -902,7 +902,7 @@ export const lostFoundAll: LfPost[] = [
       "Name scratched off. Tell me what's written on the back cover.",
     by: "Lamia Akter",
     university: "AIUB",
-    image: "/marketplace/calculator.jpg",
+    image: "/lost-found/casio-fx991es.jpg",
   },
   {
     id: "lf9",
@@ -914,7 +914,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Two keys and a small bike lock key on a red lanyard.",
     by: "Arif Hossain",
     university: "DU",
-    image: "/lost-found/keys.jpg",
+    image: "/lost-found/keys-red-lanyard.jpg",
   },
   {
     id: "lf10",
@@ -923,10 +923,10 @@ export const lostFoundAll: LfPost[] = [
     category: "Bags and wallets",
     where: "Rickshaw from Nilkhet to TSC",
     when: "Tuesday evening",
-    description: "Brown inside, has my NID copy and a library card.",
+    description: "Has my NID copy and a library card.",
     by: "Nadia Islam",
     university: "DU",
-    image: "/lost-found/wallet.jpg",
+    image: "/lost-found/black-wallet.jpg",
   },
   {
     id: "lf11",
@@ -935,10 +935,10 @@ export const lostFoundAll: LfPost[] = [
     category: "Books and notes",
     where: "ME building, room 305",
     when: "Last week",
-    description: "Cengel, 8th edition, lots of pencil notes in chapter 4.",
+    description: "Cengel, 9th edition, lots of pencil notes in chapter 4.",
     by: "Shuvo Saha",
     university: "RUET",
-    image: "/lost-found/books-notes.jpg",
+    image: "/lost-found/thermo-textbook.jpg",
   },
   {
     id: "lf12",
@@ -950,7 +950,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Steel bottle with stickers. With the library front desk.",
     by: "Priyanka Das",
     university: "SUST",
-    image: "/lost-found/water-bottle.jpg",
+    image: "/lost-found/blue-bottle.jpg",
   },
   {
     id: "lf13",
@@ -962,7 +962,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Tell me the brand and the colour of the buds to claim them.",
     by: "Joy Barua",
     university: "CUET",
-    image: "/lost-found/earbuds.jpg",
+    image: "/lost-found/white-earbuds.jpg",
   },
   {
     id: "lf14",
@@ -974,7 +974,7 @@ export const lostFoundAll: LfPost[] = [
     description: "Left at the counter. I've kept it, the shop has my number.",
     by: "Imran Hossain",
     university: "IUB",
-    image: "/lost-found/id-cards.jpg",
+    image: "/lost-found/library-card.jpg",
   },
 ];
 
