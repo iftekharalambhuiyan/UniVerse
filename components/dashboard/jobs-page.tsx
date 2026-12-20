@@ -109,7 +109,12 @@ export function JobsPage() {
     }));
 
   const portalJobs: (JobListing & { _createdAt?: string })[] = portal.state.jobs
-    .filter((j) => j.status === "Active")
+    .filter(
+      (j) =>
+        j.status === "Active" &&
+        (j.approvalStatus ?? "approved") === "approved" &&
+        (j.paymentStatus ?? "paid") === "paid",
+    )
     .map((j) => ({
       id: j.id,
       title: j.title,

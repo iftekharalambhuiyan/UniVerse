@@ -462,7 +462,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const Icon = step === "done" ? Check : step === "code" ? MailCheck : null;
 
   return (
-    <main className="auth-form auth-glass-shell min-h-svh lg:grid lg:place-items-center lg:px-6 lg:py-4">
+    <main
+      className={`auth-form auth-glass-shell min-h-svh lg:grid lg:place-items-center lg:px-6 lg:py-4 ${
+        adminMode ? "admin-red-shell" : ""
+      }`}
+    >
       <div className="grid min-h-svh w-full lg:min-h-[760px] lg:max-w-[1120px] lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] lg:items-stretch lg:gap-3 lg:rounded-[2.25rem] lg:border lg:border-white/50 lg:bg-white/20 lg:p-2.5 lg:shadow-[0_28px_80px_-24px_rgba(15,23,42,0.18)] lg:backdrop-blur-xl dark:lg:border-white/10 dark:lg:bg-white/[0.03]">
         {/* Brand side: glossy Campus Blue glass panel with the network motif. Hidden on small screens */}
         <aside className="auth-glass-brand relative hidden flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] p-8 text-on-accent lg:flex">

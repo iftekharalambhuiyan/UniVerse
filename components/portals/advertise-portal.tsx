@@ -220,8 +220,8 @@ export function AdvertisePortal() {
                             {a.sponsor}
                           </button>
                           <Badge
-                            label={capReached ? "Cap reached" : a.status}
-                            variant={a.status === "Active" && !capReached ? "blue" : "neutral"}
+                            label={(a.approvalStatus ?? "approved") === "pending_approval" ? "Pending approval" : (a.approvalStatus ?? "approved") === "rejected" ? "Rejected" : (a.paymentStatus ?? "paid") !== "paid" ? "Approved · Unpaid" : capReached ? "Cap reached" : a.status}
+                            variant={(a.approvalStatus ?? "approved") === "pending_approval" ? "warning" : (a.approvalStatus ?? "approved") === "rejected" ? "red" : (a.paymentStatus ?? "paid") !== "paid" || (a.status === "Active" && !capReached) ? "blue" : "neutral"}
                           />
                         </HStack>
                         <Meta>
@@ -237,10 +237,10 @@ export function AdvertisePortal() {
                           onClick={() => setSelectedAdId(a.id)}
                         />
                         <Button
-                          label={a.status === "Active" ? "Pause" : "Resume"}
+                          label={(a.approvalStatus ?? "approved") !== "approved" ? "Awaiting approval" : (a.paymentStatus ?? "paid") !== "paid" ? "Pay & launch" : a.status === "Active" ? "Pause" : "Resume"}
                           size="sm"
                           variant="ghost"
-                          onClick={() => portal.toggleAdStatus(a.id)}
+                          isDisabled={(a.approvalStatus ?? "approved") !== "approved"} onClick={() => { if ((a.paymentStatus ?? "paid") !== "paid") { portal.payPortalAd(a.id); showToast({ body: `"${a.sponsor}" ad is now paid and live in the student feed.` }); } else { portal.toggleAdStatus(a.id); } }}
                         />
                       </HStack>
                     </ListRow>
@@ -521,7 +521,7 @@ export function AdvertisePortal() {
         onOpenChange={setConfirmOpen}
         title="Confirm advertisement"
         subtitle={sponsorValue}
-        confirmLabel={`Pay ${taka(AD_BASE_FEE)} & publish`}
+        confirmLabel="Submit for approval"
         onConfirm={() => {
           const created = portal.postPortalAd({
             sponsor: sponsorValue,
@@ -544,7 +544,7 @@ export function AdvertisePortal() {
           setDetails("");
           setSelectedAdId(created.id);
           setTab("overview");
-          showToast({ body: `Ad published with a ${created.maxClicks}-click postpay cap.` });
+          showToast({ body: `Ad submitted for admin approval. Pay after approval to launch.` });
         }}
       >
         <div className="rounded-xl border border-border bg-black/[0.02] p-3.5 dark:bg-white/[0.03]">

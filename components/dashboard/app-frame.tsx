@@ -22,6 +22,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  Megaphone,
   MessageCircle,
   Moon,
   Sun,
@@ -207,6 +208,7 @@ const ADMIN_COLORS: Record<string, string> = {
   lostfound: "text-amber-500",
   tools: "text-rose-400",
   jobs: "text-red-600 dark:text-red-400",
+  ads: "text-amber-500",
 };
 
 const adminNav: { id: string; label: string; icon: LucideIcon; section: string }[] = [
@@ -218,6 +220,7 @@ const adminNav: { id: string; label: string; icon: LucideIcon; section: string }
   { id: "lostfound", label: "Lost & Found Insights", icon: PackageSearch, section: "Insights" },
   { id: "tools", label: "Tools Insights", icon: Wrench, section: "Insights" },
   { id: "jobs", label: "Job Posts Management", icon: Briefcase, section: "Management" },
+  { id: "ads", label: "Advertisement Management", icon: Megaphone, section: "Management" },
   { id: "spaces", label: "Space Management", icon: LayoutGrid, section: "Management" },
   { id: "users", label: "User Management", icon: UserCog, section: "Management" },
 ];

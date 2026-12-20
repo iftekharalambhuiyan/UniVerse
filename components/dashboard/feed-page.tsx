@@ -157,6 +157,8 @@ export function FeedPage() {
   const matchingPortalAd = portal.state.ads.find(
     (a) =>
       a.status === "Active" &&
+      (a.approvalStatus ?? "approved") === "approved" &&
+      (a.paymentStatus ?? "paid") === "paid" &&
       a.clicks < a.maxClicks &&
       (a.audience.university === "All" ||
         a.audience.university.toLowerCase() === userCampus.toLowerCase()) &&

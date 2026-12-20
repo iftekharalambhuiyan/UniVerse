@@ -20,6 +20,7 @@ import {
   FolderKanban,
   GraduationCap,
   LayoutGrid,
+  Megaphone,
   Link2,
   MessageSquare,
   Newspaper,
@@ -61,6 +62,7 @@ import { SupporterBadge } from "@/components/dashboard/monetization-ui";
 import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
 import {
   AccommodationInsights,
+  AdModeration,
   CommuteInsights,
   JobModeration,
   LostFoundInsights,
@@ -96,7 +98,7 @@ import {
 import { canonicalDept, deptName } from "@/components/auth/departments";
 import { genderOfName } from "@/lib/data/gender";
 
-type AdminTab = "overview" | "students" | "spaces" | "users" | "marketplace" | "accommodation" | "commute" | "lostfound" | "tools" | "jobs";
+type AdminTab = "overview" | "students" | "spaces" | "users" | "marketplace" | "accommodation" | "commute" | "lostfound" | "tools" | "jobs" | "ads";
 
 type AdminUser = {
   id: string;
@@ -187,6 +189,7 @@ const ADMIN_TABS: readonly AdminTab[] = [
   "lostfound",
   "tools",
   "jobs",
+  "ads",
 ];
 
 type VerifyFilter = (typeof VERIFY_FILTERS)[number];
@@ -265,6 +268,7 @@ const ADMIN_NAMES: Record<AdminTab, string> = {
   lostfound: "Lost & Found Insights",
   tools: "Tools Insights",
   jobs: "Job Posts Management",
+  ads: "Advertisement Management",
 };
 
 type DetailRow = { key: string; title: string; sub: string; keywords?: string; avatar?: string; logo?: string; facets?: Record<string, string> };
@@ -352,7 +356,8 @@ const ADMIN_TITLES: Record<AdminTab, string> = {
   commute: "Shared rides and regular groups.",
   lostfound: "Reports and how many get resolved.",
   tools: "Which student tools get used.",
-  jobs: "Review and remove job posts.",
+  jobs: "Approve recruiter posts before payment and publication.",
+  ads: "Approve advertiser campaigns before payment and feed launch.",
 };
 
 export function AdminPage() {
@@ -949,8 +954,8 @@ export function AdminPage() {
   const auditPages = usePaged(filteredAudit, 5, auditQ);
   const verifyPages = usePaged(filteredVerifications, 3, `${verifyFilter}|${verifyQ}`);
   const contentPages = usePaged(filteredModeration, 3, `${contentStatus}|${contentModule}|${contentQ}`);
-  const spacePages = usePaged(filteredSpaces, 4, `${spaceFilter}|${spaceQ}`);
-  const userPages = usePaged(filteredUsers, 5, `${userFilter}|${userQ}`);
+  const spacePages = usePaged(filteredSpaces, 10, `${spaceFilter}|${spaceQ}`);
+  const userPages = usePaged(filteredUsers, 10, `${userFilter}|${userQ}`);
 
   if (accessState === "checking") {
     return (
@@ -1023,7 +1028,7 @@ export function AdminPage() {
       selected={tab}
       onSelect={(id) => navigateTab(id as AdminTab)}
     >
-      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2 px-4 py-2.5 sm:px-6 lg:h-dvh lg:overflow-hidden lg:px-7 lg:py-3">
+      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2 px-4 py-2.5 sm:px-6 lg:h-[calc(100dvh/var(--ui-zoom,1))] lg:overflow-hidden lg:px-7 lg:py-3">
         <header className="flex shrink-0 flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
             <h1 className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-primary">
@@ -1041,6 +1046,7 @@ export function AdminPage() {
                 {tab === "lostfound" && <PackageSearch className="size-4" />}
                 {tab === "tools" && <Wrench className="size-4" />}
                 {tab === "jobs" && <Briefcase className="size-4" />}
+                {tab === "ads" && <Megaphone className="size-4" />}
               </span>
               <span>{ADMIN_NAMES[tab]}</span>
             </h1>
@@ -1141,6 +1147,7 @@ export function AdminPage() {
         {tab === "lostfound" && <LostFoundInsights items={analytics?.items ?? []} />}
         {tab === "tools" && <ToolsInsights a={analytics} />}
         {tab === "jobs" && <JobModeration items={analytics?.items ?? []} onRemove={removeJob} busyKey={busyKey} />}
+        {tab === "ads" && <AdModeration />}
 
         {tab === "students" && <StudentInsights users={studentUsers} />}
 

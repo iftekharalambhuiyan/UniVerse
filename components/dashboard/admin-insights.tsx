@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowUpRight, Clock, Timer, Trash2 } from "lucide-react";
+import { ArrowUpRight, Check, Clock, Megaphone, Timer, Trash2, X } from "lucide-react";
 import { Card } from "@astryxdesign/core/Card";
 import { Button } from "@astryxdesign/core/Button";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -28,6 +28,9 @@ import {
   type Datum,
 } from "@/components/dashboard/admin-viz";
 import { Empty, Meta, SearchBox, formatRelativeTime, usePaged } from "@/components/dashboard/feature-ui";
+import { usePortalStore } from "@/components/portals/portal-store";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Chips } from "@/components/dashboard/feature-ui";
 import { canonicalDept, deptName } from "@/components/auth/departments";
 import { TOOL_BY_SLUG, type ToolSlug } from "@/lib/data/tools";
 
@@ -198,10 +201,10 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
     <ChartGrid>
       <ChartCard
         title="Registrations over time"
-        sub={`${inRange.toLocaleString("en-US")} new accounts, ${regs[from] ? dayLabel(regs[from].name) : ""} – ${regs[to] ? dayLabel(regs[to].name) : ""} · drag the slider to change the range`}
+        sub={`${regs.reduce((n, d) => n + d.value, 0).toLocaleString("en-US")} new accounts, ${regs[0] ? dayLabel(regs[0].name) : ""} – ${regs[regs.length - 1] ? dayLabel(regs[regs.length - 1].name) : ""}`}
         data={regs}
       >
-        <AreaTrend data={regs} unit="new accounts" brush onRange={(f, t) => setRange([f, t])} />
+        <AreaTrend data={regs} unit="new accounts" />
       </ChartCard>
       <ChartCard title="Average usage time" sub="Estimated from activity in the last 30 days" data={toData(daily)}>
         <div className="flex h-full flex-col gap-1.5">
@@ -647,50 +650,243 @@ export function SafetyCharts({
   );
 }
 
-/** Every job post, newest first, with a remove action for ones that break the rules */
+const MOD_FILTERS = ["All", "Pending", "Awaiting payment", "Live", "Rejected"] as const;
+type ModFilter = (typeof MOD_FILTERS)[number];
+
+function workflowStateOf(approval?: string, paid?: string): Exclude<ModFilter, "All"> {
+  if (approval === "pending_approval") return "Pending";
+  if (approval === "rejected") return "Rejected";
+  if ((paid ?? "paid") !== "paid") return "Awaiting payment";
+  return "Live";
+}
+
+function workflowVariant(s: Exclude<ModFilter, "All">) {
+  return s === "Pending" ? "warning" : s === "Rejected" ? "red" : s === "Awaiting payment" ? "blue" : "green";
+}
+
+/** Job Posts Management: recruiter submissions arrive pending approval; approved jobs unlock payment and go live. */
 export function JobModeration({ items, onRemove, busyKey }: { items: AdminItem[]; onRemove: (job: AdminItem) => void; busyKey: string | null }) {
+  const portal = usePortalStore();
   const [q, setQ] = useState("");
-  const jobs = of(items, "jobs").filter((j) =>
-    [s(j.data.title), s(j.data.company), j.ownerName, j.university].join(" ").toLowerCase().includes(q.trim().toLowerCase()),
-  );
-  const jobPages = usePaged(jobs, 4, q);
+  const [filter, setFilter] = useState<ModFilter>("All");
+
+  const portalRows = portal.state.jobs.map((j) => {
+    const wf = workflowStateOf(j.approvalStatus ?? "approved", j.paymentStatus ?? "paid");
+    return {
+      source: "portal" as const,
+      id: j.id,
+      title: j.title,
+      company: j.company,
+      type: j.type,
+      salary: j.salary,
+      location: j.location,
+      fee: j.fee,
+      durationDays: j.durationDays,
+      university: j.audience.university === "All" ? "All campuses" : j.audience.university,
+      createdAt: j.createdAt,
+      wf,
+      ownerLabel: `Recruiter · ${j.company}`,
+      raw: null as AdminItem | null,
+    };
+  });
+
+  const apiRows = of(items, "jobs").map((j) => ({
+    source: "api" as const,
+    id: j.id,
+    title: s(j.data.title) || "Untitled job",
+    company: s(j.data.company) || "Company",
+    type: s(j.data.type),
+    salary: s(j.data.salary),
+    location: s(j.data.location),
+    fee: null as number | null,
+    durationDays: null as number | null,
+    university: j.university,
+    createdAt: j.createdAt,
+    wf: "Live" as Exclude<ModFilter, "All">,
+    ownerLabel: `Posted by ${j.ownerName} (@${j.owner})`,
+    raw: j,
+  }));
+
+  const all = [...portalRows, ...apiRows];
+  const counts = {
+    All: all.length,
+    Pending: all.filter((r) => r.wf === "Pending").length,
+    "Awaiting payment": all.filter((r) => r.wf === "Awaiting payment").length,
+    Live: all.filter((r) => r.wf === "Live").length,
+    Rejected: all.filter((r) => r.wf === "Rejected").length,
+  };
+  const filtered = all.filter((r) => {
+    if (filter !== "All" && r.wf !== filter) return false;
+    if (!q.trim()) return true;
+    return [r.title, r.company, r.ownerLabel, r.university].join(" ").toLowerCase().includes(q.trim().toLowerCase());
+  });
+  const jobPages = usePaged(filtered, 10, `${filter}|${q}`);
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
       <Toolbar>
-        <SearchBox label="Search job posts" placeholder="Search by title, company or poster" value={q} onChange={setQ} />
-        <Meta>{of(items, "jobs").length} job posts</Meta>
+        <SearchBox label="Search job posts" placeholder="Search by title, company or campus…" value={q} onChange={setQ} />
+        <Chips options={MOD_FILTERS} value={filter} onChange={setFilter} counts={counts} />
       </Toolbar>
-      {jobs.length === 0 ? (
-        <Empty title="No job posts" body={q ? "Nothing matches that search." : "Job posts will appear here as they're published."} />
+      {filtered.length === 0 ? (
+        <Empty title="No matching job posts" body={q ? "Nothing matches that search." : "Recruiter submissions will appear here for approval before payment."} />
       ) : (
         <>
           <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
             <ListCard>
-                {jobPages.page.map((j) => (
-                  <ListRow key={j.id}>
-                    <UniMark short={j.university} className="size-8 shrink-0 rounded-full p-0.5" />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[15px] font-semibold text-primary">{s(j.data.title) || "Untitled job"}</div>
-                      <div className="text-[13px] text-secondary">
-                        {[s(j.data.company), s(j.data.type), s(j.data.salary)].filter(Boolean).join(" · ")}
-                      </div>
-                      <Meta>
-                        Posted by {j.ownerName} (@{j.owner}) · {j.university} · {formatRelativeTime(j.createdAt, "")}
-                      </Meta>
+              {jobPages.page.map((j) => (
+                <ListRow key={`${j.source}:${j.id}`}>
+                  <UniMark short={j.university === "All campuses" ? "BUET" : j.university} className="size-8 shrink-0 rounded-full p-0.5" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-[14.5px] font-semibold text-primary">{j.title}</span>
+                      <Badge label={j.wf} variant={workflowVariant(j.wf)} />
+                      {j.fee !== null && (
+                        <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-300">
+                          {taka(j.fee)} · {j.durationDays}d
+                        </span>
+                      )}
                     </div>
+                    <div className="truncate text-[12.5px] text-secondary">
+                      {[j.company, j.type, j.salary, j.location].filter(Boolean).join(" · ")}
+                    </div>
+                    <Meta>
+                      {j.ownerLabel} · {j.university} · {formatRelativeTime(j.createdAt, "")}
+                    </Meta>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {j.source === "portal" && j.wf === "Pending" && (
+                      <>
+                        <Button
+                          label="Approve"
+                          size="sm"
+                          variant="primary"
+                          icon={<Check className="size-3.5" />}
+                          onClick={() => portal.approveRecruitJob(j.id)}
+                        />
+                        <Button
+                          label="Reject"
+                          size="sm"
+                          variant="ghost"
+                          icon={<X className="size-3.5 text-red-500" />}
+                          onClick={() => portal.rejectRecruitJob(j.id)}
+                        />
+                      </>
+                    )}
                     <Button
                       label={busyKey === `job:${j.id}` ? "Removing…" : "Remove"}
                       size="sm"
-                      variant="destructive"
-                      icon={<Trash2 className="size-4" />}
+                      variant="ghost"
+                      icon={<Trash2 className="size-3.5 text-red-500" />}
                       isDisabled={busyKey !== null}
-                      onClick={() => onRemove(j)}
+                      onClick={() => {
+                        if (j.source === "portal") portal.removeRecruitJob(j.id);
+                        else if (j.raw) onRemove(j.raw);
+                      }}
                     />
-                  </ListRow>
-                ))}
+                  </div>
+                </ListRow>
+              ))}
             </ListCard>
           </div>
           {jobPages.pager}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Advertisement Management: advertiser campaigns require admin approval before payment and feed launch. */
+export function AdModeration() {
+  const portal = usePortalStore();
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<ModFilter>("All");
+
+  const rows = portal.state.ads.map((a) => ({
+    ...a,
+    wf: workflowStateOf(a.approvalStatus ?? "approved", a.paymentStatus ?? "paid"),
+    spend: a.baseFee + a.clicks * a.cpc,
+    maxSpend: a.baseFee + a.maxClicks * a.cpc,
+  }));
+
+  const counts = {
+    All: rows.length,
+    Pending: rows.filter((r) => r.wf === "Pending").length,
+    "Awaiting payment": rows.filter((r) => r.wf === "Awaiting payment").length,
+    Live: rows.filter((r) => r.wf === "Live").length,
+    Rejected: rows.filter((r) => r.wf === "Rejected").length,
+  };
+
+  const filtered = rows.filter((a) => {
+    if (filter !== "All" && a.wf !== filter) return false;
+    if (!q.trim()) return true;
+    return [a.sponsor, a.headline, a.category, a.audience.university].join(" ").toLowerCase().includes(q.trim().toLowerCase());
+  });
+
+  const adPages = usePaged(filtered, 10, `${filter}|${q}`);
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+      <Toolbar>
+        <SearchBox label="Search advertisements" placeholder="Search by brand, headline or category…" value={q} onChange={setQ} />
+        <Chips options={MOD_FILTERS} value={filter} onChange={setFilter} counts={counts} />
+      </Toolbar>
+      {filtered.length === 0 ? (
+        <Empty title="No matching advertisements" body={q ? "Nothing matches that search." : "Advertiser campaigns will appear here for approval before payment."} />
+      ) : (
+        <>
+          <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
+            <ListCard>
+              {adPages.page.map((a) => (
+                <ListRow key={a.id}>
+                  <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-red-500/12 text-red-600 dark:text-red-400">
+                    <Megaphone className="size-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-[14.5px] font-semibold text-primary">{a.sponsor}</span>
+                      <Badge label={a.wf} variant={workflowVariant(a.wf)} />
+                      <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-300">
+                        {taka(a.baseFee)} base · cap {taka(a.maxSpend)}
+                      </span>
+                    </div>
+                    <div className="truncate text-[12.5px] text-secondary">{a.headline}</div>
+                    <Meta>
+                      {a.category} · {a.audience.university} · {a.clicks}/{a.maxClicks} clicks · {formatRelativeTime(a.createdAt, "")}
+                    </Meta>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    {a.wf === "Pending" && (
+                      <>
+                        <Button
+                          label="Approve"
+                          size="sm"
+                          variant="primary"
+                          icon={<Check className="size-3.5" />}
+                          onClick={() => portal.approvePortalAd(a.id)}
+                        />
+                        <Button
+                          label="Reject"
+                          size="sm"
+                          variant="ghost"
+                          icon={<X className="size-3.5 text-red-500" />}
+                          onClick={() => portal.rejectPortalAd(a.id)}
+                        />
+                      </>
+                    )}
+                    <Button
+                      label="Remove"
+                      size="sm"
+                      variant="ghost"
+                      icon={<Trash2 className="size-3.5 text-red-500" />}
+                      onClick={() => portal.removePortalAd(a.id)}
+                    />
+                  </div>
+                </ListRow>
+              ))}
+            </ListCard>
+          </div>
+          {adPages.pager}
         </>
       )}
     </div>

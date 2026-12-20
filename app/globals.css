@@ -1413,7 +1413,43 @@ html[data-resolved-theme="dark"] .admin-red-shell .astryx-badge[data-variant="bl
   color: #fca5a5;
 }
 
-/* Admin red wordmark accent */
-html[data-resolved-theme] .admin-red-shell .text-accent-bg {
+/* Admin red wordmark accent & mark */
+html[data-resolved-theme] .admin-red-shell .text-accent-bg,
+html[data-resolved-theme] .admin-red-shell .text-accent {
   color: #ef4444 !important;
+}
+html[data-resolved-theme="light"] .admin-red-shell .text-accent-bg,
+html[data-resolved-theme="light"] .admin-red-shell .text-accent {
+  color: #dc2626 !important;
+}
+html[data-resolved-theme] .admin-red-shell .fill-accent-bg {
+  fill: #dc2626 !important;
+}
+
+/* Admin sign-in page red theme */
+html[data-resolved-theme] .auth-glass-shell.admin-red-shell {
+  background: var(--lg-canvas) !important;
+}
+html[data-resolved-theme="light"] .admin-red-shell .auth-glass-brand,
+html[data-resolved-theme="dark"] .admin-red-shell .auth-glass-brand {
+  background:
+    radial-gradient(36rem 24rem at 15% 10%, rgba(252, 165, 165, 0.28), transparent 55%),
+    radial-gradient(28rem 22rem at 90% 90%, rgba(127, 29, 29, 0.45), transparent 60%),
+    linear-gradient(155deg, #ef4444 0%, #dc2626 48%, #991b1b 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 24px 56px -20px rgba(153, 27, 27, 0.55) !important;
+}
+html[data-resolved-theme] .auth-glass-shell.admin-red-shell [aria-current="page"] {
+  color: #b91c1c !important;
+}
+html[data-resolved-theme] .admin-red-shell .ring-\[\#1d4ed8\] {
+  --tw-ring-color: #b91c1c !important;
+}
+
+/* Admin console: lock desktop height accounting for .app-zoom so zero page scrollbars appear */
+@media (min-width: 1024px) {
+  .admin-red-shell [role="main"] {
+    height: calc(100dvh / var(--ui-zoom, 1));
+    max-height: calc(100dvh / var(--ui-zoom, 1));
+    overflow: hidden;
+  }
 }

@@ -239,13 +239,13 @@ export function RecruitPortal() {
                           >
                             {j.title}
                           </button>
-                          <Badge label={j.status} variant={j.status === "Active" ? "blue" : "neutral"} />
+                          <Badge label={(j.approvalStatus ?? "approved") === "pending_approval" ? "Pending approval" : (j.approvalStatus ?? "approved") === "rejected" ? "Rejected" : (j.paymentStatus ?? "paid") !== "paid" ? "Approved · Unpaid" : j.status} variant={(j.approvalStatus ?? "approved") === "pending_approval" ? "warning" : (j.approvalStatus ?? "approved") === "rejected" ? "red" : (j.paymentStatus ?? "paid") !== "paid" || j.status === "Active" ? "blue" : "neutral"} />
                         </HStack>
                         <Meta>
                           {j.company} · {j.durationDays} days ({taka(j.fee)}) · {j.views} views · {appCount} applications
                         </Meta>
                       </VStack>
-                      <HStack gap={2} wrap="wrap">
+                      <HStack gap={2} wrap="wrap">{(j.approvalStatus ?? "approved") === "approved" && (j.paymentStatus ?? "paid") !== "paid" && (<Button label={`Pay ${taka(j.fee)} & publish`} size="sm" variant="primary" onClick={() => { portal.payRecruitJob(j.id); showToast({ body: `"${j.title}" is now paid and live on the student Job Board.` }); }} />)}
                         <Button
                           label="Analytics"
                           size="sm"
@@ -254,10 +254,10 @@ export function RecruitPortal() {
                           onClick={() => setSelectedJobId(j.id)}
                         />
                         <Button
-                          label={j.status === "Active" ? "Close" : "Reopen"}
+                          label={(j.approvalStatus ?? "approved") !== "approved" ? "Awaiting approval" : (j.paymentStatus ?? "paid") !== "paid" ? "Unpaid" : j.status === "Active" ? "Close" : "Reopen"}
                           size="sm"
                           variant="ghost"
-                          onClick={() => portal.toggleJobStatus(j.id)}
+                          isDisabled={(j.approvalStatus ?? "approved") !== "approved" || (j.paymentStatus ?? "paid") !== "paid"} onClick={() => portal.toggleJobStatus(j.id)}
                         />
                       </HStack>
                     </ListRow>
@@ -537,7 +537,7 @@ export function RecruitPortal() {
         onOpenChange={setConfirmPostOpen}
         title="Confirm job post"
         subtitle={jobTitle}
-        confirmLabel={`Pay ${taka(selectedDuration.fee)} & post`}
+        confirmLabel="Submit for approval"
         onConfirm={() => {
           const created = portal.postRecruitJob({
             title: jobTitle,
@@ -567,7 +567,7 @@ export function RecruitPortal() {
           setJobDesc("");
           setSelectedJobId(created.id);
           setTab("overview");
-          showToast({ body: `"${created.title}" published for ${created.durationDays} days.` });
+          showToast({ body: `"${created.title}" submitted for admin approval. Pay after approval to publish.` });
         }}
       >
         <div className="rounded-xl border border-border bg-black/[0.02] p-3.5 dark:bg-white/[0.03]">

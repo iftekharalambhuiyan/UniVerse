@@ -35,6 +35,8 @@ export type RecruitJob = {
   audience: RecruitAudience;
   views: number;
   status: "Active" | "Closed";
+  approvalStatus?: "pending_approval" | "approved" | "rejected";
+  paymentStatus?: "unpaid" | "paid";
   createdAt: string;
   viewsByUni: [string, number][];
   viewsByDept: [string, number][];
@@ -88,6 +90,8 @@ export type PortalAd = {
   impressions: number;
   clicks: number;
   status: "Active" | "Paused";
+  approvalStatus?: "pending_approval" | "approved" | "rejected";
+  paymentStatus?: "unpaid" | "paid";
   audience: AdAudience;
   createdAt: string;
   viewsByUni: [string, number][];
@@ -131,6 +135,8 @@ function initialPortalState(): PortalState {
         },
         views: 284,
         status: "Active",
+        approvalStatus: "approved",
+        paymentStatus: "paid",
         createdAt: seedCreated,
         viewsByUni: [
           ["BUET", 112],
@@ -168,6 +174,8 @@ function initialPortalState(): PortalState {
         },
         views: 162,
         status: "Active",
+        approvalStatus: "approved",
+        paymentStatus: "paid",
         createdAt: seedCreated,
         viewsByUni: [
           ["DU", 64],
@@ -242,6 +250,8 @@ function initialPortalState(): PortalState {
         impressions: 640,
         clicks: 42,
         status: "Active",
+        approvalStatus: "approved",
+        paymentStatus: "paid",
         audience: {
           university: "All",
           department: "All",
@@ -363,8 +373,10 @@ export function usePortalStore() {
       durationDays: input.durationDays,
       fee: input.fee,
       audience: input.audience,
-      views: 1,
-      status: "Active",
+      views: 0,
+      status: "Closed",
+      approvalStatus: "pending_approval",
+      paymentStatus: "unpaid",
       createdAt: new Date().toISOString(),
       viewsByUni: [[uni, 1]],
       viewsByDept: [[dept, 1]],
@@ -416,9 +428,11 @@ export function usePortalStore() {
       baseFee: AD_BASE_FEE,
       cpc: AD_CPC,
       maxClicks: Math.max(10, Math.round(input.maxClicks)),
-      impressions: 1,
+      impressions: 0,
       clicks: 0,
-      status: "Active",
+      status: "Paused",
+      approvalStatus: "pending_approval",
+      paymentStatus: "unpaid",
       audience: input.audience,
       createdAt: new Date().toISOString(),
       viewsByUni: [[uni, 1]],
@@ -457,15 +471,96 @@ export function usePortalStore() {
     }));
   };
 
+  const approveRecruitJob = (jobId: string) => {
+    update((s) => ({
+      ...s,
+      jobs: s.jobs.map((j) =>
+        j.id === jobId ? { ...j, approvalStatus: "approved" } : j,
+      ),
+    }));
+  };
+
+  const rejectRecruitJob = (jobId: string) => {
+    update((s) => ({
+      ...s,
+      jobs: s.jobs.map((j) =>
+        j.id === jobId ? { ...j, approvalStatus: "rejected", status: "Closed" } : j,
+      ),
+    }));
+  };
+
+  const payRecruitJob = (jobId: string) => {
+    update((s) => ({
+      ...s,
+      jobs: s.jobs.map((j) =>
+        j.id === jobId && (j.approvalStatus ?? "approved") === "approved"
+          ? { ...j, paymentStatus: "paid", status: "Active" }
+          : j,
+      ),
+    }));
+  };
+
+  const removeRecruitJob = (jobId: string) => {
+    update((s) => ({
+      ...s,
+      jobs: s.jobs.filter((j) => j.id !== jobId),
+      applications: s.applications.filter((a) => a.jobId !== jobId),
+    }));
+  };
+
+  const approvePortalAd = (adId: string) => {
+    update((s) => ({
+      ...s,
+      ads: s.ads.map((a) =>
+        a.id === adId ? { ...a, approvalStatus: "approved" } : a,
+      ),
+    }));
+  };
+
+  const rejectPortalAd = (adId: string) => {
+    update((s) => ({
+      ...s,
+      ads: s.ads.map((a) =>
+        a.id === adId ? { ...a, approvalStatus: "rejected", status: "Paused" } : a,
+      ),
+    }));
+  };
+
+  const payPortalAd = (adId: string) => {
+    update((s) => ({
+      ...s,
+      ads: s.ads.map((a) =>
+        a.id === adId && (a.approvalStatus ?? "approved") === "approved"
+          ? { ...a, paymentStatus: "paid", status: "Active" }
+          : a,
+      ),
+    }));
+  };
+
+  const removePortalAd = (adId: string) => {
+    update((s) => ({
+      ...s,
+      ads: s.ads.filter((a) => a.id !== adId),
+    }));
+  };
+
   return {
     state,
     setRecruiterAccount,
     postRecruitJob,
     toggleJobStatus,
+    approveRecruitJob,
+    rejectRecruitJob,
+    payRecruitJob,
+    removeRecruitJob,
     setApplicationStatus,
     setAdvertiserAccount,
     postPortalAd,
     toggleAdStatus,
+    approvePortalAd,
+    rejectPortalAd,
+    payPortalAd,
+    removePortalAd,
     updateAdClickCap,
     recordAdClick,
   };
