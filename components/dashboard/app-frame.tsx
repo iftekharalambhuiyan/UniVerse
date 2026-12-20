@@ -21,6 +21,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  MessageCircle,
   Moon,
   Sun,
   LayoutGrid,
@@ -70,6 +71,7 @@ const tint = (Icon: LucideIcon, color: string): LucideIcon => {
 const COLORS: Record<string, string> = {
   home: "text-blue-600 dark:text-blue-400",
   feed: "text-lime-500",
+  chat: "text-blue-500",
   space: "text-orange-500",
   deadlines: "text-rose-500",
   routine: "text-violet-500",
@@ -94,6 +96,7 @@ const nav: {
 }[] = [
   { id: "home", label: "Home", icon: House, section: "Overview" },
   { id: "feed", label: "Feed", icon: Newspaper, section: "Overview", page: "/feed" },
+  { id: "chat", label: "Messages", icon: MessageCircle, section: "Overview", page: "/chat" },
   {
     id: "space",
     label: "Spaces",
@@ -354,11 +357,13 @@ export function AppFrame({
       footer={
         <div className="pb-6">
         <VStack gap={1}>
-          <SideNavItem
-            label={isDark ? "Light mode" : "Dark mode"}
-            icon={isDark ? SUN : MOON}
-            onClick={toggle}
-          />
+          {mode === "admin" && (
+            <SideNavItem
+              label={isDark ? "Light mode" : "Dark mode"}
+              icon={isDark ? SUN : MOON}
+              onClick={toggle}
+            />
+          )}
           {mode === "admin" ? (
             <SideNavItem
               label="Student App"

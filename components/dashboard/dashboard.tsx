@@ -20,8 +20,10 @@ import {
   Plus,
   MessageCircle,
   Megaphone,
+  Moon,
   ShoppingBag,
   Sparkles,
+  Sun,
   UserPlus,
   Users,
   type LucideIcon,
@@ -41,6 +43,7 @@ import { MusicBar } from "@/components/dashboard/music-bar";
 import { InlineLoader } from "@/components/dashboard/feature-ui";
 import { readDemoNotes } from "@/components/dashboard/notes-demo";
 import { universityName } from "@/components/landing/universities";
+import { useColorMode } from "@/components/theme-mode";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { SupporterBadge } from "@/components/dashboard/monetization-ui";
 import { useMonetizationDemo } from "@/components/dashboard/monetization-store";
@@ -274,6 +277,7 @@ export function Dashboard() {
     () => readDemoNotes().nodes.length,
     () => undefined,
   );
+  const { isDark, toggle } = useColorMode();
   const noteCount = isDemo ? demoNoteCount : (cachedNoteCount ?? undefined);
   const chatListUnread = (useChats(5000).chats ?? []).reduce((n, c) => n + c.unread, 0);
   const liveUnreadChats = useCachedValue<number>("realtime:unreadChats");
@@ -395,19 +399,20 @@ export function Dashboard() {
                 </span>
               </NextLink>
             )}
-            {/* Messages */}
-            <NextLink
-              href="/chat"
-              aria-label={`Messages${unreadChats ? ` (${unreadChats} unread)` : ""}`}
+            {/* Light / Dark mode toggle */}
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
               className="glass-pill relative grid size-10 place-items-center rounded-full border border-blue-500/35 bg-blue-500/12 text-blue-600 shadow-xs transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-blue-400"
             >
-              <MessageCircle className="size-5 sm:size-6" aria-hidden />
-              {unreadChats > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
-                  {unreadChats}
-                </span>
+              {isDark ? (
+                <Sun className="size-5 text-yellow-500 sm:size-6" aria-hidden />
+              ) : (
+                <Moon className="size-5 text-indigo-500 sm:size-6" aria-hidden />
               )}
-            </NextLink>
+            </button>
 
             {/* Requests received */}
             <div className="relative">
