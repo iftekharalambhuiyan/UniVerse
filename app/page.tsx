@@ -21,6 +21,7 @@ import { ScrollDownCta } from "@/components/landing/scroll-down-cta";
 import { VerifySteps } from "@/components/landing/verify-steps";
 import { WhyTable } from "@/components/landing/why-table";
 import { CompanionDemo } from "@/components/landing/companion-demo";
+import { DishariBot } from "@/components/dashboard/dishari-bot";
 import { Faq } from "@/components/landing/faq";
 import { PlansSection } from "@/components/landing/plans-section";
 
@@ -111,26 +112,31 @@ function SectionHead({
   intro,
   onInk = false,
   center = false,
+  beside,
 }: {
   id: string;
   title: string;
   intro?: string;
   onInk?: boolean;
   center?: boolean;
+  beside?: ReactNode;
 }) {
   return (
     <div
       data-reveal
       className={`flex max-w-[38rem] flex-col gap-5 ${center ? "mx-auto items-center text-center" : ""}`}
     >
-      <Heading
-        level={2}
-        type="display-3"
-        id={id}
-        className={onInk ? "text-ink-accent" : "text-accent"}
-      >
-        <Masked text={title} />
-      </Heading>
+      <div className={`flex items-center gap-3 ${center ? "justify-center" : ""}`}>
+        <Heading
+          level={2}
+          type="display-3"
+          id={id}
+          className={onInk ? "text-ink-accent" : "text-accent"}
+        >
+          <Masked text={title} />
+        </Heading>
+        {beside}
+      </div>
       {intro && (
         <Text
           type="large"
@@ -234,6 +240,7 @@ export default function Home() {
             <SectionHead
               id="dishari"
               title="Dishari AI"
+              beside={<DishariBot size={58} />}
               intro="Your university's rulebook, answered in plain words. Dishari, Bangla for the one who shows the way, reads the official documents and shows you the page."
             />
             <ul data-reveal="rise" className="flex flex-col">

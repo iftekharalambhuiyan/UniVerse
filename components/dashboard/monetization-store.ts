@@ -73,7 +73,7 @@ export const BOOST_OPTIONS = [
 export type DemoCampusAd = {
   id: string;
   sponsor: string;
-  category: "Nearby café" | "Campus workshop";
+  category: string;
   headline: string;
   details: string;
   campus: string;
@@ -499,7 +499,7 @@ export function useMonetizationDemo() {
 
   const confirmCampaign = (input: {
     sponsor: string;
-    category: "Nearby café" | "Campus workshop";
+    category: string;
     headline: string;
     details: string;
     campus: string;

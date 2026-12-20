@@ -77,10 +77,24 @@ export type AdAudience = {
   interests: string[];
 };
 
+export const AD_CATEGORIES = [
+  "Food & Café",
+  "Workshops & Courses",
+  "Events & Fests",
+  "Tech & Gadgets",
+  "Books & Stationery",
+  "Fashion & Lifestyle",
+  "Fitness & Health",
+  "Travel & Housing",
+  "Local Services",
+] as const;
+
+export type AdCategory = (typeof AD_CATEGORIES)[number] | "Nearby café" | "Campus workshop";
+
 export type PortalAd = {
   id: string;
   sponsor: string;
-  category: "Nearby café" | "Campus workshop";
+  category: AdCategory;
   headline: string;
   details: string;
   ctaLabel: string;
@@ -240,7 +254,7 @@ function initialPortalState(): PortalState {
       {
         id: "port-ad-1",
         sponsor: "Chayer Adda Café & Study Lounge",
-        category: "Nearby café",
+        category: "Food & Café",
         headline: "Quiet study tables, fast Wi-Fi & 15% student discount with campus ID",
         details: "2 min from gate. Filter coffee and power outlets at every booth.",
         ctaLabel: "View offer",
@@ -408,7 +422,7 @@ export function usePortalStore() {
 
   const postPortalAd = (input: {
     sponsor: string;
-    category: "Nearby café" | "Campus workshop";
+    category: AdCategory;
     headline: string;
     details: string;
     ctaLabel: string;

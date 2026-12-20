@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { BarChart3, Clock, Coffee, GraduationCap, Heart, MapPin, Megaphone, Sparkles } from "lucide-react";
+import { BarChart3, BookOpen, CalendarDays, Clock, Coffee, Dumbbell, GraduationCap, Heart, Laptop, MapPin, Megaphone, Plane, Shirt, Sparkles } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -59,7 +59,24 @@ export function SponsoredAdCard({
   onAction?: () => void;
   onManage?: () => void;
 }) {
-  const Icon = ad.category === "Campus workshop" ? GraduationCap : Coffee;
+  const Icon =
+    ad.category === "Workshops & Courses" || ad.category === "Campus workshop"
+      ? GraduationCap
+      : ad.category === "Events & Fests"
+        ? CalendarDays
+        : ad.category === "Tech & Gadgets"
+          ? Laptop
+          : ad.category === "Books & Stationery"
+            ? BookOpen
+            : ad.category === "Fashion & Lifestyle"
+              ? Shirt
+              : ad.category === "Fitness & Health"
+                ? Dumbbell
+                : ad.category === "Travel & Housing"
+                  ? Plane
+                  : ad.category === "Local Services"
+                    ? Sparkles
+                    : Coffee;
   return (
     <article
       aria-label={`Sponsored: ${ad.sponsor}`}

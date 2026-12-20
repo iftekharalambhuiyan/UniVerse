@@ -35,18 +35,20 @@ import { Wordmark } from "@/components/landing/wordmark";
 import { PortalShell, type PortalNavItem } from "@/components/portals/portal-shell";
 import {
   AD_BASE_FEE,
+  AD_CATEGORIES,
   AD_CLICK_CAPS,
   AD_CPC,
   usePortalStore,
+  type AdCategory,
   type PortalAd,
 } from "@/components/portals/portal-store";
 
 type AdvertiseTab = "overview" | "post" | "ads";
 
-const AD_CATEGORIES: { value: "Nearby café" | "Campus workshop"; label: string }[] = [
-  { value: "Nearby café", label: "Nearby café" },
-  { value: "Campus workshop", label: "Campus workshop" },
-];
+const AD_CATEGORY_OPTIONS = AD_CATEGORIES.map((c) => ({ value: c, label: c }));
+
+
+
 
 export function AdvertisePortal() {
   const router = useRouter();
@@ -72,7 +74,7 @@ export function AdvertisePortal() {
 
   // Post an ad form states
   const [sponsor, setSponsor] = useState("");
-  const [category, setCategory] = useState<"Nearby café" | "Campus workshop">("Nearby café");
+  const [category, setCategory] = useState<AdCategory>("Food & Café");
   const [headline, setHeadline] = useState("");
   const [details, setDetails] = useState("");
   const [ctaLabel, setCtaLabel] = useState("View offer");
@@ -135,6 +137,7 @@ export function AdvertisePortal() {
     { id: "post", label: "Post an ad", icon: Plus },
     { id: "ads", label: "My ads", icon: Megaphone, badge: activeAds.length },
   ];
+  
 
   const selectedAd: PortalAd | null = selectedAdId
     ? (ads.find((a) => a.id === selectedAdId) ?? null)
@@ -273,9 +276,9 @@ export function AdvertisePortal() {
                 />
                 <Selector
                   label="Category"
-                  options={AD_CATEGORIES}
+                  options={AD_CATEGORY_OPTIONS}
                   value={category}
-                  onChange={(v) => setCategory((v as typeof category) ?? "Nearby café")}
+                  onChange={(v) => setCategory((v as AdCategory) ?? "Food & Café")}
                   width="100%"
                 />
               </div>
