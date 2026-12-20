@@ -16,7 +16,8 @@ import {
   TypeaheadItem,
   createStaticSource,
 } from "@astryxdesign/core/Typeahead";
-import { ArrowLeft, Check, MailCheck } from "lucide-react";
+import { ArrowLeft, Briefcase, Check, GraduationCap, MailCheck, Megaphone } from "lucide-react";
+import { usePortalStore } from "@/components/portals/portal-store";
 import { Wordmark } from "@/components/landing/wordmark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { allUniversities, universities } from "@/components/landing/universities";
@@ -252,6 +253,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
     document.body.removeAttribute("data-scroll-locked");
     document.documentElement.classList.add("ready");
   }, []);
+  const portal = usePortalStore();
+  const [role, setRole] = useState<"student" | "employer" | "advertiser">("student");
+  const [orgName, setOrgName] = useState("");
+  const [orgEmail, setOrgEmail] = useState("");
+  const [orgPassword, setOrgPassword] = useState("");
+  const [orgContact, setOrgContact] = useState("");
+  const [orgCategory, setOrgCategory] = useState("");
+  const [orgWebsite, setOrgWebsite] = useState("");
+  const [orgError, setOrgError] = useState("");
   const [step, setStep] = useState<"form" | "code" | "done">("form");
   const [adminMode, setAdminMode] = useState(false);
   // Forgot password, inside sign-in: ask for the account, then the emailed code and a new password
@@ -346,6 +356,31 @@ export function AuthForm({ mode }: { mode: Mode }) {
         setF((prev) => ({ ...prev, code: "", password: "", confirm: "" }));
         setNotice("Password changed. Sign in with your new password.");
       });
+    }
+    if (role !== "student" && !adminMode && !reset) {
+      if (!orgEmail.trim()) return setOrgError("Enter your work email address.");
+      if (!orgPassword) return setOrgError("Enter your password.");
+      if (mode === "sign-up" && !orgName.trim()) {
+        return setOrgError(role === "employer" ? "Enter your company name." : "Enter your brand name.");
+      }
+      setOrgError("");
+      const account = {
+        mode: role === "employer" ? ("recruiter" as const) : ("advertiser" as const),
+        name: orgContact.trim() || orgEmail.split("@")[0] || (role === "employer" ? "Employer" : "Advertiser"),
+        email: orgEmail.trim(),
+        organization: orgName.trim() || (role === "employer" ? "Partner Company" : "Campus Partner"),
+        industryOrCategory: orgCategory.trim() || (role === "employer" ? "Technology" : "Café / Food"),
+        website: orgWebsite.trim(),
+        location: "Dhaka",
+      };
+      if (role === "employer") {
+        portal.setRecruiterAccount(account);
+        router.push("/recruit");
+      } else {
+        portal.setAdvertiserAccount(account);
+        router.push("/advertise");
+      }
+      return;
     }
     if (mode === "sign-in") {
       const next: typeof errors = {};
@@ -522,33 +557,70 @@ export function AuthForm({ mode }: { mode: Mode }) {
           >
             {/* Segmented Sign In / Sign Up pill switcher */}
             {step === "form" && (
-              <nav
-                aria-label="Account mode"
-                className="mx-auto inline-flex rounded-full border border-black/10 bg-black/[0.05] p-1 dark:border-white/15 dark:bg-white/[0.08]"
-              >
-                <Link
-                  href="/auth/sign-in"
-                  aria-current={mode === "sign-in" ? "page" : undefined}
-                  className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
-                    mode === "sign-in"
-                      ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
-                      : "text-primary/75 hover:text-primary"
-                  }`}
+              <div className="flex flex-col items-center gap-2">
+                <nav
+                  aria-label="Account mode"
+                  className="mx-auto inline-flex rounded-full border border-black/10 bg-black/[0.05] p-1 dark:border-white/15 dark:bg-white/[0.08]"
                 >
-                  Sign in
-                </Link>
-                <Link
-                  href="/auth/sign-up"
-                  aria-current={mode === "sign-up" ? "page" : undefined}
-                  className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
-                    mode === "sign-up"
-                      ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
-                      : "text-primary/75 hover:text-primary"
-                  }`}
-                >
-                  Sign up
-                </Link>
-              </nav>
+                  <Link
+                    href="/auth/sign-in"
+                    aria-current={mode === "sign-in" ? "page" : undefined}
+                    className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
+                      mode === "sign-in"
+                        ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
+                        : "text-primary/75 hover:text-primary"
+                    }`}
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/auth/sign-up"
+                    aria-current={mode === "sign-up" ? "page" : undefined}
+                    className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
+                      mode === "sign-up"
+                        ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
+                        : "text-primary/75 hover:text-primary"
+                    }`}
+                  >
+                    Sign up
+                  </Link>
+                </nav>
+
+                {!adminMode && !reset && (
+                  <div
+                    role="group"
+                    aria-label="Account type"
+                    className="inline-flex rounded-full border border-black/10 bg-black/[0.04] p-0.5 dark:border-white/12 dark:bg-white/[0.05]"
+                  >
+                    {(
+                      [
+                        ["student", "Student", GraduationCap],
+                        ["employer", "Employer", Briefcase],
+                        ["advertiser", "Advertiser", Megaphone],
+                      ] as const
+                    ).map(([id, label, RoleIcon]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={role === id}
+                        onClick={() => {
+                          setRole(id);
+                          setOrgError("");
+                          setErrors({});
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-all ${
+                          role === id
+                            ? "bg-surface text-primary shadow-sm"
+                            : "text-secondary hover:text-primary"
+                        }`}
+                      >
+                        <RoleIcon className="size-3.5" aria-hidden />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
             <VStack gap={1.5} hAlign="center">
@@ -590,7 +662,90 @@ export function AuthForm({ mode }: { mode: Mode }) {
             ) : (
               <form onSubmit={submit} noValidate>
                 <VStack gap={3} hAlign="stretch">
-                  {mode === "sign-in" && reset ? (
+                  {role !== "student" && !adminMode && !reset ? (
+                    <VStack gap={3}>
+                      {mode === "sign-up" && (
+                        <>
+                          <TextInput
+                            label={role === "employer" ? "Company name" : "Brand name"}
+                            placeholder={role === "employer" ? "e.g. Pathao, Brain Station 23" : "e.g. Campus Brew Café"}
+                            value={orgName}
+                            onChange={setOrgName}
+                            size="lg"
+                            isRequired
+                          />
+                          <TextInput
+                            label="Your name"
+                            placeholder="Contact person"
+                            value={orgContact}
+                            onChange={setOrgContact}
+                            size="lg"
+                          />
+                          <TextInput
+                            label={role === "employer" ? "Industry" : "Category"}
+                            placeholder={role === "employer" ? "Software, Finance, Engineering…" : "Café / Food, Workshop, Tech…"}
+                            value={orgCategory}
+                            onChange={setOrgCategory}
+                            size="md"
+                          />
+                          <TextInput
+                            label="Website (optional)"
+                            placeholder="https://"
+                            value={orgWebsite}
+                            onChange={setOrgWebsite}
+                            size="md"
+                          />
+                        </>
+                      )}
+                      <TextInput
+                        label="Work email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder={role === "employer" ? "hr@company.com" : "marketing@brand.com"}
+                        value={orgEmail}
+                        onChange={setOrgEmail}
+                        size="lg"
+                        isRequired
+                      />
+                      <TextInput
+                        label="Password"
+                        type="password"
+                        autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                        value={orgPassword}
+                        onChange={setOrgPassword}
+                        size="lg"
+                        isRequired
+                      />
+                      {orgError && <Banner status="error" title={orgError} />}
+                      <div className="mt-2 flex flex-col gap-3">
+                        <Button
+                          type="submit"
+                          label={
+                            mode === "sign-in"
+                              ? role === "employer"
+                                ? "Sign in to Employer Portal"
+                                : "Sign in to Advertiser Portal"
+                              : role === "employer"
+                                ? "Create Employer Account"
+                                : "Create Advertiser Account"
+                          }
+                          variant="primary"
+                          size="lg"
+                        />
+                        <Text type="supporting" color="secondary" justify="center">
+                          {role === "employer" ? (
+                            <NextLink href="/recruit" className="text-accent underline-offset-4 hover:underline">
+                              Go directly to Employer Portal
+                            </NextLink>
+                          ) : (
+                            <NextLink href="/advertise" className="text-accent underline-offset-4 hover:underline">
+                              Go directly to Advertiser Portal
+                            </NextLink>
+                          )}
+                        </Text>
+                      </div>
+                    </VStack>
+                  ) : mode === "sign-in" && reset ? (
                     <VStack gap={4}>
                       <Text type="supporting" color="secondary">
                         {reset === "request"
@@ -836,6 +991,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                     />
                   )}
 
+                  {(role === "student" || adminMode || reset) && (
                   <div className="mt-4 flex flex-col items-stretch gap-4">
                     {errors.form && (
                       <Banner status="error" title={errors.form} />
@@ -980,6 +1136,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                       </Text>
                     )}
                   </div>
+                  )}
                 </VStack>
               </form>
             )}

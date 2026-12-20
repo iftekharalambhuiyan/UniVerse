@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Heart, RotateCcw, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Heart, ShieldCheck } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
@@ -71,21 +71,6 @@ export function SupportPage() {
       id="support"
       title="Support"
       description="Free for students, always. Help cover hosting and keep study tools running."
-      action={
-        <Button
-          label="Reset"
-          variant="ghost"
-          size="sm"
-          icon={<RotateCcw className="size-4" />}
-          onClick={() => {
-            demo.resetDemo();
-            syncServerBadge(false);
-            setBadgeOverride(null);
-            setErr("");
-            showToast({ body: "Support status reset." });
-          }}
-        />
-      }
     >
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
         <Card padding={6} width="100%">
@@ -225,13 +210,26 @@ export function SupportPage() {
                 label="Show Supporter badge"
                 value={effectiveBadge}
                 onChange={(checked) => {
-                  setBadgeOverride(null);
+                  setBadgeOverride(checked);
                   demo.setSupporterBadgeVisible(checked);
                   syncServerBadge(checked);
                 }}
               />
 
               <HStack gap={2} wrap="wrap">
+                {effectiveBadge && (
+                  <Button
+                    label="Withdraw badge"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setBadgeOverride(false);
+                      demo.setSupporterBadgeVisible(false);
+                      syncServerBadge(false);
+                      showToast({ body: "Supporter badge withdrawn from your profile." });
+                    }}
+                  />
+                )}
                 {support.activeMonthly && (
                   <Button
                     label="Stop monthly support"

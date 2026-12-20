@@ -547,17 +547,15 @@ export function MusicBar() {
     <div
       ref={wrapRef}
       data-music-open={expanded ? "" : undefined}
-      // grows in the layout, not over it, so the open player never covers the greeting
-      className={`relative h-9 shrink-0 transition-[width] duration-300 ease-out ${
-        expanded ? "w-[132px] sm:w-[212px]" : "w-9"
-      }`}
+      // Fixed outer footprint so expanding/collapsing never reflows or shakes the dashboard header
+      className="relative h-9 w-9 shrink-0"
     >
       <div
         role="group"
         aria-label="Focus music player"
         className={`glass-pill absolute right-0 top-0 z-40 flex h-9 items-center justify-end overflow-hidden rounded-full border transition-[width,padding,border-color,box-shadow] duration-300 ease-out ${
           expanded
-            ? "w-full gap-1 px-1.5"
+            ? "w-[180px] gap-1 px-1.5 sm:w-[212px]"
             : "w-9 gap-0 px-0"
         } ${
           playing
