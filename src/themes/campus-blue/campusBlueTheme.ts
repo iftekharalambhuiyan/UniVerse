@@ -20,7 +20,16 @@ export const campusBlueTheme = defineTheme({
     '--color-icon-accent': ['#1D4ED8', '#5A8DFA'],
     '--color-info': ['#1D4ED8', '#2563EB'],
 
-    // Everything else (backgrounds, text, borders, status colors, radii) comes from neutral unchanged
+    // Light mode surfaces are soft blue instead of white, easier on the eyes; dark mode keeps neutral
+    '--color-background-body': ['#DCE7F8', '#1b1b1b'],
+    '--color-background-muted': ['#D5E2F6', '#1b1b1b'],
+    '--color-background-card': ['#E8EFFB', '#1b1b1b'],
+    '--color-background-surface': ['#E8EFFB', '#262626'],
+    '--color-background-popover': ['#EBF1FC', '#1b1b1b'],
+    '--color-border-emphasized': ['#BCCDE8', '#525252'],
+    '--color-border-gray': ['#C6D5EC', '#262626'],
+
+    // Everything else (text, status colors, radii) comes from neutral unchanged
 
     // Marketing type scale (Hallmark layout.md, at 1440): display 84, statement 60, section 52,
     // item title 25, lead 21, body 16. One heading weight (600); body 400.
