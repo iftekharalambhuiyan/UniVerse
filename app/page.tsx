@@ -22,6 +22,7 @@ import { VerifySteps } from "@/components/landing/verify-steps";
 import { WhyTable } from "@/components/landing/why-table";
 import { CompanionDemo } from "@/components/landing/companion-demo";
 import { Faq } from "@/components/landing/faq";
+import { PlansSection } from "@/components/landing/plans-section";
 
 const SIGN_UP = "/auth/sign-up";
 
@@ -258,12 +259,9 @@ export default function Home() {
           <CompanionDemo />
         </Section>
 
-        {/* Why UniVerse: today vs on UniVerse; the "today" line is struck through as each row arrives */}
-        <section
-          data-grow
-          className="why-glass mx-3 mt-28 overflow-hidden rounded-[2rem] border border-[var(--lg-border)] [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)] sm:mx-8 lg:mx-20 lg:mt-40 xl:mx-32"
-        >
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-6 py-16 sm:px-10 lg:px-16 lg:py-20">
+        {/* Why UniVerse: open section resting directly on the page background */}
+        <section className="mt-28 lg:mt-40">
+          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-6 py-8 sm:px-10 lg:px-16">
             {/* Title by hand: Masked takes plain text, and "Verse" needs its own colour */}
             <div data-reveal className="flex justify-center">
               <Heading
@@ -284,6 +282,17 @@ export default function Home() {
             <WhyTable />
           </div>
         </section>
+
+        {/* Plans & Pricing: Students, Recruiters & Promoters */}
+        <Section className="flex flex-col gap-10 pt-24 lg:pt-32">
+          <SectionHead
+            center
+            id="pricing"
+            title="Plans & Pricing"
+            intro="Free for every student, always. Transparent, capped pricing for recruiters and campus promoters."
+          />
+          <PlansSection />
+        </Section>
 
         {/* FAQ: index */}
         <Section className="grid gap-10 pb-32 pt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pb-44">
