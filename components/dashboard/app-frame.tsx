@@ -87,6 +87,7 @@ const COLORS: Record<string, string> = {
   "lost-found": "text-yellow-500",
   jobs: "text-indigo-500",
   tools: "text-emerald-500",
+  plans: "text-blue-500",
 };
 
 // "page" items open their own page; the rest are sections of the dashboard

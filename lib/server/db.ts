@@ -258,6 +258,14 @@ CREATE TABLE IF NOT EXISTS space_members (
   PRIMARY KEY (space_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS space_members_user ON space_members (user_id);
+-- An admin's invitation to moderate a space; the invitee accepts or declines it from Find Peers > Requests
+CREATE TABLE IF NOT EXISTS space_mod_invites (
+  space_id uuid NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  invited_by uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (space_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS id_verifications (
   id text PRIMARY KEY,
   name text NOT NULL,

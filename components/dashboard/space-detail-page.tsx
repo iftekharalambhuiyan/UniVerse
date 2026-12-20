@@ -11,6 +11,7 @@ import {
   Plus,
   Settings2,
   ThumbsUp,
+  UserPlus,
   Users,
 } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
@@ -97,7 +98,7 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
   const [saved, setSaved] = useStored<string[]>("spaces-saved", []);
   const apiPosts = useItemKind<SpacePost>("spaces");
   const [openPost, setOpenPost] = useState(false);
-  const [managing, setManaging] = useState(false);
+  const [managing, setManaging] = useState<"requests" | "members" | null>(null);
 
   const demoRaw = useSyncExternalStore(
     subscribeDemo,
@@ -287,14 +288,14 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
         <HStack gap={2} vAlign="center" wrap="wrap">
           {mod && !isDemo && (
                   <Button
-                    label={space.pending ? `Manage · ${space.pending}` : "Manage"}
+                    label={space.pending ? `Requests · ${space.pending}` : "Requests"}
                     size="sm"
-                    variant="secondary"
-                    icon={<Settings2 className="size-3.5" />}
-                    onClick={() => setManaging(true)}
+                    variant={space.pending ? "primary" : "secondary"}
+                    icon={<UserPlus className="size-3.5" />}
+                    onClick={() => setManaging("requests")}
                   />
                 )}
-                {space.status === "active" && !mod && (
+                {space.status === "active" && (
                   <Button
                     label="Joined"
                     size="sm"
@@ -318,6 +319,15 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
                     size="sm"
                     variant="primary"
                     onClick={() => joinSpace(space)}
+                  />
+                )}
+                {mod && !isDemo && (
+                  <Button
+                    label="Manage"
+                    size="sm"
+                    variant="secondary"
+                    icon={<Settings2 className="size-3.5" />}
+                    onClick={() => setManaging("members")}
                   />
                 )}
           {!official && space.status === "active" && (
@@ -466,12 +476,15 @@ export function SpaceDetailPage({ spaceId }: { spaceId: string }) {
           showToast({ body: `Posted to ${space.name}.` });
         }}
       />
-      {managing && <ManageDialog space={space} onClose={() => (setManaging(false), loadApiSpace(true))} />}
+      {managing && <ManageDialog space={space} mode={managing} onClose={() => (setManaging(null), loadApiSpace(true))} />}
     </FeaturePage>
   );
 }
 
-function ManageDialog({ space, onClose }: { space: Space; onClose: () => void }) {
+type Candidate = { username: string; name: string; university: string; avatarV: string | null; state: "moderator" | "invited" | "none" };
+
+/** "requests": people asking to join, for admins and moderators. "members": the member list, and for the admin of a student space, moderator invites to their connections */
+function ManageDialog({ space, mode, onClose }: { space: Space; mode: "requests" | "members"; onClose: () => void }) {
   const showToast = useToast();
   const [list, setList] = useState<Member[] | null>(null);
   const load = useCallback(
@@ -481,15 +494,36 @@ function ManageDialog({ space, onClose }: { space: Space; onClose: () => void })
       ),
     [space.id, showToast],
   );
+  const admin = space.role === "admin";
+  const canInvite = admin && mode === "members" && !isOfficialSpace(space);
+  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
+  const loadCandidates = useCallback(
+    () =>
+      api<Candidate[]>(`/spaces/${space.id}/moderators`).then(setCandidates, (e) =>
+        showToast({ body: (e as Error).message }),
+      ),
+    [space.id, showToast],
+  );
   useEffect(() => {
     load();
-  }, [load]);
+    if (canInvite) loadCandidates();
+  }, [load, loadCandidates, canInvite]);
+  const invite = (c: Candidate) =>
+    api(`/spaces/${space.id}/moderators`, { method: "POST", body: { username: c.username } }).then(
+      () => (showToast({ body: `Moderator invite sent to ${c.name}.` }), loadCandidates()),
+      (e) => showToast({ body: (e as Error).message }),
+    );
   const act = (m: Member, action: string) =>
     api(`/spaces/${space.id}/members/${encodeURIComponent(m.username)}`, {
       method: "PATCH",
       body: { action },
-    }).then(load, (e) => showToast({ body: (e as Error).message }));
-  const admin = space.role === "admin";
+    }).then(
+      () => {
+        load();
+        if (canInvite) loadCandidates();
+      },
+      (e) => showToast({ body: (e as Error).message }),
+    );
   const row = (m: Member) => (
     <HStack key={m.username} gap={3} vAlign="center" hAlign="between">
       <HStack gap={2} vAlign="center">
@@ -510,13 +544,8 @@ function ManageDialog({ space, onClose }: { space: Space; onClose: () => void })
           </>
         ) : m.role === "admin" ? null : (
           <>
-            {admin && (
-              <Button
-                label={m.role === "moderator" ? "Demote" : "Make moderator"}
-                size="sm"
-                variant="ghost"
-                onClick={() => act(m, m.role === "moderator" ? "demote" : "promote")}
-              />
+            {admin && m.role === "moderator" && (
+              <Button label="Demote" size="sm" variant="ghost" onClick={() => act(m, "demote")} />
             )}
             {(admin || m.role === "member") && (
               <Button label="Remove" size="sm" variant="ghost" onClick={() => act(m, "remove")} />
@@ -530,17 +559,53 @@ function ManageDialog({ space, onClose }: { space: Space; onClose: () => void })
   const active = list?.filter((m) => m.status === "active") ?? [];
   return (
     <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={560}>
-      <DialogHeader title={space.name} subtitle="Requests and members" onOpenChange={onClose} />
+      <DialogHeader
+        title={space.name}
+        subtitle={mode === "requests" ? "Join requests" : "Members and moderators"}
+        onOpenChange={onClose}
+      />
       <div className="max-h-[calc(70vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-2 pt-4">
         <VStack gap={4}>
-          <VStack gap={2}>
-            <Text type="body">Waiting for approval ({pending.length})</Text>
-            {pending.length ? pending.map(row) : <Meta>No requests right now.</Meta>}
-          </VStack>
-          <VStack gap={2}>
-            <Text type="body">Members ({active.length})</Text>
-            {active.map(row)}
-          </VStack>
+          {mode === "requests" ? (
+            <VStack gap={2}>
+              <Text type="body">Waiting for approval ({pending.length})</Text>
+              {list === null ? <Meta>Loading…</Meta> : pending.length ? pending.map(row) : <Meta>No requests right now.</Meta>}
+            </VStack>
+          ) : (
+            <>
+              {canInvite && (
+                <VStack gap={2}>
+                  <Text type="body">Invite moderators from your connections</Text>
+                  {candidates === null ? (
+                    <Meta>Loading…</Meta>
+                  ) : candidates.length ? (
+                    candidates.map((c) => (
+                      <HStack key={c.username} gap={3} vAlign="center" hAlign="between">
+                        <HStack gap={2} vAlign="center">
+                          <Avatar name={c.name} src={fileAvatarUrl(c.username, c.avatarV)} size="md" />
+                          <VStack gap={0}>
+                            <Text type="body">{c.name}</Text>
+                            <Meta>{c.university}</Meta>
+                          </VStack>
+                        </HStack>
+                        {c.state === "none" ? (
+                          <Button label="Invite" size="sm" variant="secondary" onClick={() => invite(c)} />
+                        ) : (
+                          <Badge label={c.state === "invited" ? "Invited" : "Moderator"} variant={c.state === "moderator" ? "blue" : undefined} />
+                        )}
+                      </HStack>
+                    ))
+                  ) : (
+                    <Meta>Connect with people in Find Peers to invite them as moderators.</Meta>
+                  )}
+                </VStack>
+              )}
+              <VStack gap={2}>
+                <Text type="body">Members ({active.length})</Text>
+                {active.map(row)}
+              </VStack>
+            </>
+          )}
         </VStack>
       </div>
     </Dialog>

@@ -3,8 +3,8 @@
 // Find Peers: every student's profile card, searchable by skill, university or name. Send a request to
 // connect; once they accept, they're in your connections, like a friends list.
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { BadgeCheck, Check, MessageCircle, UserPlus, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { BadgeCheck, Check, MessageCircle, ShieldCheck, UserPlus, X } from "lucide-react";
 import { VStack, HStack } from "@astryxdesign/core/Layout";
 import { Card } from "@astryxdesign/core/Card";
 import { Text } from "@astryxdesign/core/Text";
@@ -63,6 +63,9 @@ type ApiPeer = {
   supporterBadge?: boolean;
 };
 
+/** An admin's invitation to moderate their space */
+type ModInvite = { spaceId: string; spaceName: string; username: string; name: string; university: string; avatarV: string | null };
+
 export function PeersPage() {
   const showToast = useToast();
   const router = useRouter();
@@ -70,9 +73,22 @@ export function PeersPage() {
   const [peers, setPeers] = usePeers();
   const people = usePeople();
   const cachedApiPeers = useCachedValue<ApiPeer[]>("peers");
+  const searchParams = useSearchParams();
   const [tab, setTab] = useState<"discover" | "requests" | "connections">(
-    "discover",
+    searchParams.get("tab") === "requests" ? "requests" : "discover",
   );
+  const [invites, setInvites] = useState<ModInvite[]>([]);
+  const loadInvites = () => {
+    if (!isDemo) api<ModInvite[]>("/spaces/invites").then(setInvites, () => {});
+  };
+  const answerInvite = (i: ModInvite, action: "accept" | "decline") =>
+    api("/spaces/invites", { method: "POST", body: { spaceId: i.spaceId, action } }).then(
+      () => {
+        setInvites((l) => l.filter((x) => x.spaceId !== i.spaceId));
+        if (action === "accept") showToast({ body: `You're now a moderator of ${i.spaceName}.` });
+      },
+      (e) => showToast({ body: (e as Error).message }),
+    );
   const [q, setQ] = useState("");
   const [uni, setUni] = useState("all");
   const [dept, setDept] = useState("all");
@@ -87,6 +103,7 @@ export function PeersPage() {
     if (isDemo) return;
     fetchCached<ApiPeer[]>("peers", () => api<ApiPeer[]>("/peers"), 0).catch(() => {});
     void refreshPeers(true);
+    loadInvites();
     const id = setInterval(() => {
       if (document.visibilityState === "visible") {
         void refreshPeers(true);
@@ -337,6 +354,7 @@ export function PeersPage() {
           onChange={(v) => {
             setTab(v as typeof tab);
             if (!isDemo) void refreshPeers(true);
+            loadInvites();
           }}
           hasDivider
         >
@@ -349,8 +367,8 @@ export function PeersPage() {
             value="requests"
             label="Requests"
             endContent={
-              peers.incoming.length > 0 ? (
-                <Badge label={String(peers.incoming.length)} variant="blue" />
+              peers.incoming.length + invites.length > 0 ? (
+                <Badge label={String(peers.incoming.length + invites.length)} variant="blue" />
               ) : undefined
             }
           />
@@ -510,6 +528,37 @@ export function PeersPage() {
 
         {tab === "requests" && (
           <div className="grid gap-6 lg:grid-cols-2">
+            {invites.length > 0 && (
+              <Card padding={5} width="100%">
+                <VStack gap={3}>
+                  <Text type="body">
+                    <strong className="font-semibold">Moderator invites</strong>
+                  </Text>
+                  <List hasDividers edge="flush">
+                    {invites.map((i) => (
+                      <ListItem
+                        key={i.spaceId}
+                        align="start"
+                        startContent={<Avatar name={i.name} src={fileAvatarUrl(i.username, i.avatarV) ?? photoOf(i.name) ?? ""} size="lg" />}
+                        label={<span className="font-semibold text-primary">{i.spaceName}</span>}
+                        description={
+                          <HStack gap={1.5} vAlign="center">
+                            <ShieldCheck className="size-3.5 text-blue-500" aria-hidden />
+                            <Meta>{i.name} invited you to moderate this space</Meta>
+                          </HStack>
+                        }
+                        endContent={
+                          <HStack gap={2}>
+                            <Button label="Decline" size="sm" variant="ghost" icon={<X className="size-4" />} onClick={() => answerInvite(i, "decline")} />
+                            <Button label="Accept" size="sm" variant="primary" icon={<Check className="size-4" />} onClick={() => answerInvite(i, "accept")} />
+                          </HStack>
+                        }
+                      />
+                    ))}
+                  </List>
+                </VStack>
+              </Card>
+            )}
             <Card padding={5} width="100%">
               <VStack gap={3}>
                 <Text type="body">
@@ -589,6 +638,12 @@ export function PeersPage() {
                         size="sm"
                         variant="ghost"
                         onClick={() => setConfirmRemove(s)}
+                      />
+                      <Button
+                        label="View profile"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setOpen(s)}
                       />
                       <Button
                         label="Message"
