@@ -58,7 +58,7 @@ export function useItemKind<T extends Record<string, unknown>>(kind: string) {
       fetchCached<ApiItemRow<T>[]>(
         cacheKey,
         () => api<ApiItemRow<T>[]>(`/items/${kind}`),
-        force ? 0 : 20_000,
+        force ? 0 : 120_000,
       ).catch(() => {});
     },
     [kind, cacheKey],

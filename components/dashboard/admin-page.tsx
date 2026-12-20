@@ -954,8 +954,8 @@ export function AdminPage() {
   const auditPages = usePaged(filteredAudit, 5, auditQ);
   const verifyPages = usePaged(filteredVerifications, 3, `${verifyFilter}|${verifyQ}`);
   const contentPages = usePaged(filteredModeration, 3, `${contentStatus}|${contentModule}|${contentQ}`);
-  const spacePages = usePaged(filteredSpaces, 10, `${spaceFilter}|${spaceQ}`);
-  const userPages = usePaged(filteredUsers, 10, `${userFilter}|${userQ}`);
+  const spacePages = usePaged(filteredSpaces, 7, `${spaceFilter}|${spaceQ}`);
+  const userPages = usePaged(filteredUsers, 7, `${userFilter}|${userQ}`);
 
   if (accessState === "checking") {
     return (
@@ -1028,7 +1028,7 @@ export function AdminPage() {
       selected={tab}
       onSelect={(id) => navigateTab(id as AdminTab)}
     >
-      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2 px-4 py-2.5 sm:px-6 lg:h-[calc(100dvh/var(--ui-zoom,1))] lg:overflow-hidden lg:px-7 lg:py-3">
+      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2 px-4 py-2.5 sm:px-6 lg:h-[calc(100dvh/var(--ui-zoom,1))] lg:overflow-hidden lg:px-7 lg:pb-6 lg:pt-3">
         <header className="flex shrink-0 flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
             <h1 className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-primary">
@@ -1192,26 +1192,26 @@ export function AdminPage() {
                 body={spaceQ.trim() ? `Nothing matches "${spaceQ.trim()}".` : `No ${spaceFilter.toLowerCase()} spaces found.`}
               />
             )}
-            <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
+            <div className="flex flex-col gap-3">
             <ListCard>
               {spacePages.page.map((s) => {
                 const official = isOfficialSpace(s);
                 return (
                   <ListRow key={s.id}>
-                      <HStack gap={3} vAlign="center">
-                        <Avatar name={s.name} src={s.avatar} size="md" />
-                        <VStack gap={0.5}>
+                      <HStack gap={2} vAlign="center">
+                        <Avatar name={s.name} src={s.avatar} size="sm" />
+                        <VStack gap={0}>
                           <HStack gap={1.5} wrap="wrap">
-                            <span className="text-[15px] font-semibold text-primary">
+                            <span className="text-[14px] font-semibold leading-tight text-primary">
                               {s.name}
                             </span>
                             <Badge
-                              label={official ? "Official Space" : "Regular Space"}
+                              label={official ? "Official" : "Regular"}
                               variant={official ? "blue" : undefined}
                             />
                             {s.university && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-2 py-0.5 text-[12px] font-medium text-red-600 dark:text-red-300">
-                                <UniMark short={s.university} className="size-3.5 shrink-0 rounded-full" />
+                              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-1.5 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-300">
+                                <UniMark short={s.university} className="size-3 shrink-0 rounded-full" />
                                 <span>{s.university}</span>
                               </span>
                             )}
@@ -1220,7 +1220,7 @@ export function AdminPage() {
                         </VStack>
                       </HStack>
 
-                      <HStack gap={2}>
+                      <HStack gap={1.5}>
                         <Button
                           label={official ? "Set Regular" : "Verify Official"}
                           size="sm"
@@ -1242,8 +1242,8 @@ export function AdminPage() {
                 );
               })}
             </ListCard>
-            </div>
             {spacePages.pager}
+            </div>
           </div>
         )}
 
@@ -1288,7 +1288,7 @@ export function AdminPage() {
                 body={userQ.trim() ? `Nothing matches "${userQ.trim()}".` : `No ${userFilter.toLowerCase()} accounts.`}
               />
             )}
-            <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
+            <div className="flex flex-col gap-3">
             <ListCard>
               {userPages.page.map((s) => {
                 const isSusp = suspended.includes(s.username);
@@ -1299,15 +1299,15 @@ export function AdminPage() {
                   : "Administrator accounts cannot be suspended.";
                 return (
                   <ListRow key={s.id}>
-                      <HStack gap={3} vAlign="center">
-                        <Avatar name={s.name} src={s.avatar} size="md" />
+                      <HStack gap={2} vAlign="center">
+                        <Avatar name={s.name} src={s.avatar} size="sm" />
                         <VStack gap={0}>
                           <HStack gap={1.5} vAlign="center" wrap="wrap">
-                            <span className="text-[15px] font-semibold text-primary">
+                            <span className="text-[14px] font-semibold leading-tight text-primary">
                               {s.name}
                             </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-2 py-0.5 text-[12px] font-medium text-red-600 dark:text-red-300">
-                              <UniMark short={s.university} className="size-3.5 shrink-0 rounded-full" />
+                            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-1.5 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-300">
+                              <UniMark short={s.university} className="size-3 shrink-0 rounded-full" />
                               <span>{s.university}</span>
                             </span>
                             {isProtected && <Badge label="Admin" variant="blue" />}
@@ -1354,8 +1354,8 @@ export function AdminPage() {
                 );
               })}
             </ListCard>
-            </div>
             {userPages.pager}
+            </div>
           </div>
         )}
         </div>

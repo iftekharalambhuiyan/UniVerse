@@ -185,7 +185,7 @@ export function useChats(every = 5000) {
       );
     };
     load(false);
-    const stop = visibleInterval(() => load(true), every);
+    const stop = every > 0 ? visibleInterval(() => load(true), every) : () => {};
     return () => {
       live = false;
       unsub();

@@ -720,7 +720,7 @@ export function JobModeration({ items, onRemove, busyKey }: { items: AdminItem[]
     if (!q.trim()) return true;
     return [r.title, r.company, r.ownerLabel, r.university].join(" ").toLowerCase().includes(q.trim().toLowerCase());
   });
-  const jobPages = usePaged(filtered, 10, `${filter}|${q}`);
+  const jobPages = usePaged(filtered, 7, `${filter}|${q}`);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
@@ -731,66 +731,61 @@ export function JobModeration({ items, onRemove, busyKey }: { items: AdminItem[]
       {filtered.length === 0 ? (
         <Empty title="No matching job posts" body={q ? "Nothing matches that search." : "Recruiter submissions will appear here for approval before payment."} />
       ) : (
-        <>
-          <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-            <ListCard>
-              {jobPages.page.map((j) => (
-                <ListRow key={`${j.source}:${j.id}`}>
-                  <UniMark short={j.university === "All campuses" ? "BUET" : j.university} className="size-8 shrink-0 rounded-full p-0.5" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-[14.5px] font-semibold text-primary">{j.title}</span>
-                      <Badge label={j.wf} variant={workflowVariant(j.wf)} />
-                      {j.fee !== null && (
-                        <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-300">
-                          {taka(j.fee)} · {j.durationDays}d
-                        </span>
-                      )}
-                    </div>
-                    <div className="truncate text-[12.5px] text-secondary">
-                      {[j.company, j.type, j.salary, j.location].filter(Boolean).join(" · ")}
-                    </div>
-                    <Meta>
-                      {j.ownerLabel} · {j.university} · {formatRelativeTime(j.createdAt, "")}
-                    </Meta>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    {j.source === "portal" && j.wf === "Pending" && (
-                      <>
-                        <Button
-                          label="Approve"
-                          size="sm"
-                          variant="primary"
-                          icon={<Check className="size-3.5" />}
-                          onClick={() => portal.approveRecruitJob(j.id)}
-                        />
-                        <Button
-                          label="Reject"
-                          size="sm"
-                          variant="ghost"
-                          icon={<X className="size-3.5 text-red-500" />}
-                          onClick={() => portal.rejectRecruitJob(j.id)}
-                        />
-                      </>
+        <div className="flex flex-col gap-3">
+          <ListCard>
+            {jobPages.page.map((j) => (
+              <ListRow key={`${j.source}:${j.id}`}>
+                <UniMark short={j.university === "All campuses" ? "BUET" : j.university} className="size-6 shrink-0 rounded-full p-0.5" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-[14px] font-semibold leading-tight text-primary">{j.title}</span>
+                    <Badge label={j.wf} variant={workflowVariant(j.wf)} />
+                    {j.fee !== null && (
+                      <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-300">
+                        {taka(j.fee)} · {j.durationDays}d
+                      </span>
                     )}
-                    <Button
-                      label={busyKey === `job:${j.id}` ? "Removing…" : "Remove"}
-                      size="sm"
-                      variant="ghost"
-                      icon={<Trash2 className="size-3.5 text-red-500" />}
-                      isDisabled={busyKey !== null}
-                      onClick={() => {
-                        if (j.source === "portal") portal.removeRecruitJob(j.id);
-                        else if (j.raw) onRemove(j.raw);
-                      }}
-                    />
                   </div>
-                </ListRow>
-              ))}
-            </ListCard>
-          </div>
+                  <div className="truncate text-[12px] text-secondary">
+                    {[j.company, j.type, j.salary, j.university, formatRelativeTime(j.createdAt, "")].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-1">
+                  {j.source === "portal" && j.wf === "Pending" && (
+                    <>
+                      <Button
+                        label="Approve"
+                        size="sm"
+                        variant="primary"
+                        icon={<Check className="size-3.5" />}
+                        onClick={() => portal.approveRecruitJob(j.id)}
+                      />
+                      <Button
+                        label="Reject"
+                        size="sm"
+                        variant="ghost"
+                        icon={<X className="size-3.5 text-red-500" />}
+                        onClick={() => portal.rejectRecruitJob(j.id)}
+                      />
+                    </>
+                  )}
+                  <Button
+                    label={busyKey === `job:${j.id}` ? "Removing…" : "Remove"}
+                    size="sm"
+                    variant="ghost"
+                    icon={<Trash2 className="size-3.5 text-red-500" />}
+                    isDisabled={busyKey !== null}
+                    onClick={() => {
+                      if (j.source === "portal") portal.removeRecruitJob(j.id);
+                      else if (j.raw) onRemove(j.raw);
+                    }}
+                  />
+                </div>
+              </ListRow>
+            ))}
+          </ListCard>
           {jobPages.pager}
-        </>
+        </div>
       )}
     </div>
   );
@@ -823,7 +818,7 @@ export function AdModeration() {
     return [a.sponsor, a.headline, a.category, a.audience.university].join(" ").toLowerCase().includes(q.trim().toLowerCase());
   });
 
-  const adPages = usePaged(filtered, 10, `${filter}|${q}`);
+  const adPages = usePaged(filtered, 7, `${filter}|${q}`);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5">
@@ -834,60 +829,57 @@ export function AdModeration() {
       {filtered.length === 0 ? (
         <Empty title="No matching advertisements" body={q ? "Nothing matches that search." : "Advertiser campaigns will appear here for approval before payment."} />
       ) : (
-        <>
-          <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-            <ListCard>
-              {adPages.page.map((a) => (
-                <ListRow key={a.id}>
-                  <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-red-500/12 text-red-600 dark:text-red-400">
-                    <Megaphone className="size-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-[14.5px] font-semibold text-primary">{a.sponsor}</span>
-                      <Badge label={a.wf} variant={workflowVariant(a.wf)} />
-                      <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-300">
-                        {taka(a.baseFee)} base · cap {taka(a.maxSpend)}
-                      </span>
-                    </div>
-                    <div className="truncate text-[12.5px] text-secondary">{a.headline}</div>
-                    <Meta>
-                      {a.category} · {a.audience.university} · {a.clicks}/{a.maxClicks} clicks · {formatRelativeTime(a.createdAt, "")}
-                    </Meta>
+        <div className="flex flex-col gap-3">
+          <ListCard>
+            {adPages.page.map((a) => (
+              <ListRow key={a.id}>
+                <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-red-500/12 text-red-600 dark:text-red-400">
+                  <Megaphone className="size-3.5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-[14px] font-semibold leading-tight text-primary">{a.sponsor}</span>
+                    <Badge label={a.wf} variant={workflowVariant(a.wf)} />
+                    <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-300">
+                      {taka(a.baseFee)} · cap {taka(a.maxSpend)}
+                    </span>
                   </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    {a.wf === "Pending" && (
-                      <>
-                        <Button
-                          label="Approve"
-                          size="sm"
-                          variant="primary"
-                          icon={<Check className="size-3.5" />}
-                          onClick={() => portal.approvePortalAd(a.id)}
-                        />
-                        <Button
-                          label="Reject"
-                          size="sm"
-                          variant="ghost"
-                          icon={<X className="size-3.5 text-red-500" />}
-                          onClick={() => portal.rejectPortalAd(a.id)}
-                        />
-                      </>
-                    )}
-                    <Button
-                      label="Remove"
-                      size="sm"
-                      variant="ghost"
-                      icon={<Trash2 className="size-3.5 text-red-500" />}
-                      onClick={() => portal.removePortalAd(a.id)}
-                    />
+                  <div className="truncate text-[12px] text-secondary">
+                    {[a.headline, a.category, a.audience.university, `${a.clicks}/${a.maxClicks} clicks`, formatRelativeTime(a.createdAt, "")].filter(Boolean).join(" · ")}
                   </div>
-                </ListRow>
-              ))}
-            </ListCard>
-          </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-1">
+                  {a.wf === "Pending" && (
+                    <>
+                      <Button
+                        label="Approve"
+                        size="sm"
+                        variant="primary"
+                        icon={<Check className="size-3.5" />}
+                        onClick={() => portal.approvePortalAd(a.id)}
+                      />
+                      <Button
+                        label="Reject"
+                        size="sm"
+                        variant="ghost"
+                        icon={<X className="size-3.5 text-red-500" />}
+                        onClick={() => portal.rejectPortalAd(a.id)}
+                      />
+                    </>
+                  )}
+                  <Button
+                    label="Remove"
+                    size="sm"
+                    variant="ghost"
+                    icon={<Trash2 className="size-3.5 text-red-500" />}
+                    onClick={() => portal.removePortalAd(a.id)}
+                  />
+                </div>
+              </ListRow>
+            ))}
+          </ListCard>
           {adPages.pager}
-        </>
+        </div>
       )}
     </div>
   );

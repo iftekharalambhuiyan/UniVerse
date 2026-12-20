@@ -88,7 +88,7 @@ export function useCachedValue<T>(key: string): T | null {
 export async function fetchCached<T>(
   key: string,
   fetcher: () => Promise<T>,
-  staleMs = 20_000,
+  staleMs = 120_000,
 ): Promise<T> {
   if (isFresh(key, staleMs)) {
     return mem.get(key)!.value as T;
@@ -169,6 +169,6 @@ export function primeBootstrapCache() {
       writeCache("notes:shared-by", data.sharedBy);
       return data;
     },
-    30_000,
+    120_000,
   ).catch(() => null);
 }

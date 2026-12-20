@@ -256,7 +256,7 @@ export function AppFrame({
   const { isDark, toggle } = useColorMode();
   const [peers] = usePeers();
   const liveUnreadChats = useCachedValue<number>("realtime:unreadChats");
-  const chatListUnread = (useChats(5000).chats ?? []).reduce((n, c) => n + c.unread, 0);
+  const chatListUnread = (useChats(isDemo ? 5000 : 0).chats ?? []).reduce((n, c) => n + c.unread, 0);
   const unreadChats = isDemo ? chatListUnread : (liveUnreadChats ?? chatListUnread);
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
 
@@ -273,6 +273,17 @@ export function AppFrame({
     () => (isDemo ? hasDemoSession() : Boolean(localStorage.getItem("universe:me"))),
     () => null,
   );
+
+  useEffect(() => {
+    if (isDemo || mode !== "student") return;
+    // Prefetch primary sidebar routes during browser idle time so tab switches feel instant
+    const routes = nav.map((n) => n.page).filter((p): p is string => Boolean(p));
+    const id = window.setTimeout(() => {
+      for (const r of routes) router.prefetch(r);
+      router.prefetch("/dashboard");
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [mode, router]);
 
   useEffect(() => {
     if (isDemo) {

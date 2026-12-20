@@ -279,7 +279,7 @@ export function Dashboard() {
   );
   const { isDark, toggle } = useColorMode();
   const noteCount = isDemo ? demoNoteCount : (cachedNoteCount ?? undefined);
-  const chatListUnread = (useChats(5000).chats ?? []).reduce((n, c) => n + c.unread, 0);
+  const chatListUnread = (useChats(isDemo ? 5000 : 0).chats ?? []).reduce((n, c) => n + c.unread, 0);
   const liveUnreadChats = useCachedValue<number>("realtime:unreadChats");
   const unreadChats = isDemo ? chatListUnread : (liveUnreadChats ?? chatListUnread);
 
