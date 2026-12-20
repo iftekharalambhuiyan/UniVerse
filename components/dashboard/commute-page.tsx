@@ -77,19 +77,38 @@ function money(cost: string) {
   return n ? `৳${n}` : cost;
 }
 
+/** Converts any bare 24h or 12h time (e.g. "8:10", "Today, 17:30", "15:00") so it always mentions AM or PM */
+function ensureAmPm(value: string): string {
+  if (!value) return value;
+  return value.replace(/\b(\d{1,2}):(\d{2})(?!\s*[AaPp][Mm]\b)/g, (_, hRaw: string, m: string) => {
+    const h = Number(hRaw);
+    if (Number.isNaN(h) || h < 0 || h > 23) return `${hRaw}:${m}`;
+    const suffix = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 || 12;
+    return `${h12}:${m} ${suffix}`;
+  });
+}
+
 function Place({ label, place }: { label: string; place: string }) {
   const u = uniAt(place);
+  const isFrom = label.toLowerCase() === "from";
+  const iconTone = isFrom
+    ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+    : "bg-rose-500/12 text-rose-600 dark:text-rose-400";
+  const labelTone = isFrom
+    ? "text-emerald-600 dark:text-emerald-400"
+    : "text-rose-600 dark:text-rose-400";
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {u ? (
-        <UniMark short={u.short} className="size-7 shrink-0 rounded-lg" />
+        <UniMark short={u.short} className={`size-7 shrink-0 rounded-lg ring-2 ${isFrom ? "ring-emerald-500/50" : "ring-rose-500/50"}`} />
       ) : (
-        <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+        <span aria-hidden className={`grid size-7 shrink-0 place-items-center rounded-lg ${iconTone}`}>
           <MapPin className="size-4" />
         </span>
       )}
       <span className="flex min-w-0 flex-col">
-        <span className="text-[11px] font-semibold uppercase leading-4 tracking-wider text-blue-600 dark:text-blue-400">
+        <span className={`text-[11px] font-semibold uppercase leading-4 tracking-wider ${labelTone}`}>
           {label}
         </span>
         <span title={u?.name ?? place} className="line-clamp-2 min-w-0 text-[16px] font-semibold leading-snug text-primary">
@@ -104,9 +123,9 @@ function Place({ label, place }: { label: string; place: string }) {
 function Route({ from, to }: { from: string; to: string }) {
   return (
     // side by side with an arrow when the card is wide enough; stacked with a dashed line joining the two icons when narrow
-    <span className="relative grid grid-cols-1 gap-3 before:absolute before:bottom-[34px] before:left-[13px] before:top-[34px] before:border-l-2 before:border-dashed before:border-blue-500/35 @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @sm:items-center @sm:gap-3 @sm:before:hidden">
+    <span className="relative grid grid-cols-1 gap-3 before:absolute before:bottom-[34px] before:left-[13px] before:top-[34px] before:border-l-2 before:border-dashed before:border-border @sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @sm:items-center @sm:gap-3 @sm:before:hidden">
       <Place label="From" place={from} />
-      <span aria-hidden className="hidden size-7 place-items-center rounded-full bg-blue-500/12 text-blue-600 @sm:grid dark:text-blue-400">
+      <span aria-hidden className="hidden size-7 place-items-center rounded-full bg-gradient-to-r from-emerald-500/15 to-rose-500/15 text-primary @sm:grid">
         <ArrowRight className="size-3.5" />
       </span>
       <Place label="To" place={to} />
@@ -383,7 +402,7 @@ export function CommutePage() {
       onDetails={() =>
         setDetail({
           from: g.from, to: g.to, note: g.note,
-          rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", g.time], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", money(g.cost)], ["Who", g.gender], ["University", g.university]],
+          rows: [["Created by", creatorOf(g)], ["Days", g.days], ["Time", ensureAmPm(g.time)], ["Transport", g.mode], ["Seats left", `${g.seatsLeft} of ${g.seats}`], ["Cost", money(g.cost)], ["Who", g.gender], ["University", g.university]],
           people: { title: `Members (${g.members.length})`, names: g.members, usernames: g._owner ? { [creatorOf(g)]: g._owner } : undefined, hidden: !!g.hideMembers && !myIds.has(g.id) },
         })
       }
@@ -402,7 +421,7 @@ export function CommutePage() {
       onDetails={() =>
         setDetail({
           from: r.from, to: r.to, note: r.note,
-          rows: [["When", r.when], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", money(r.cost)], ["Who", r.gender], ["University", r.university]],
+          rows: [["When", ensureAmPm(r.when)], ["Transport", r.mode], ["Seats", String(r.seatsLeft)], ["Cost", money(r.cost)], ["Who", r.gender], ["University", r.university]],
           people: { title: "Posted by", names: [r.by], usernames: r._owner ? { [r.by]: r._owner } : undefined },
         })
       }
@@ -505,14 +524,9 @@ export function CommutePage() {
                 {groupPages.page.map((g) => (
                   <RideCard
                     key={g.id}
-                    departs={g.time}
+                    departs={ensureAmPm(g.time)}
                     days={g.days}
-                    badges={
-                      <>
-                        {myIds.has(g.id) && <Tag label="Your post" tone="blue" />}
-                        {genderBadge(g.gender)}
-                      </>
-                    }
+                    badges={genderBadge(g.gender)}
                     from={g.from}
                     to={g.to}
                     facts={groupFacts(g)}
@@ -538,13 +552,8 @@ export function CommutePage() {
               {ridePages.page.map((r) => (
                 <RideCard
                   key={r.id}
-                  departs={r.when}
-                  badges={
-                    <>
-                      {myIds.has(r.id) && <Tag label="Your post" tone="blue" />}
-                      {genderBadge(r.gender)}
-                    </>
-                  }
+                  departs={ensureAmPm(r.when)}
+                  badges={genderBadge(r.gender)}
                   from={r.from}
                   to={r.to}
                   facts={rideFacts(r)}
@@ -566,31 +575,19 @@ export function CommutePage() {
         ) : myGroups.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
-              {myGroupPages.page.map((g) => {
-                const isOwner = myIds.has(g.id);
-                const isPending = !isOwner && askedIds.has(g.id);
-                return (
+              {myGroupPages.page.map((g) => (
                   <RideCard
                     key={g.id}
-                    departs={g.time}
+                    departs={ensureAmPm(g.time)}
                     days={g.days}
-                    badges={
-                      <>
-                        <Tag
-                          label={isOwner ? "Owner" : isPending ? "Requested" : "Member"}
-                          tone={isOwner ? "blue" : isPending ? "yellow" : "green"}
-                          />
-                        {genderBadge(g.gender)}
-                      </>
-                    }
+                    badges={genderBadge(g.gender)}
                     from={g.from}
                     to={g.to}
                     facts={groupFacts(g)}
                     person={personButton(creatorOf(g), g._owner, `${g.university} · ${g.members.length} ${g.members.length === 1 ? "member" : "members"}`)}
                     actions={groupActions(g)}
                   />
-                );
-              })}
+              ))}
             </div>
             {myGroupPages.pager}
           </>
@@ -604,26 +601,18 @@ export function CommutePage() {
         ) : historyRides.length ? (
           <>
             <div className="grid gap-4 md:grid-cols-2">
-              {historyPages.page.map((r) => {
-                const isOwner = myIds.has(r.id);
-                return (
+              {historyPages.page.map((r) => (
                   <RideCard
                     key={r.id}
-                    departs={r.when}
-                    badges={
-                      <>
-                        <Tag label={isOwner ? "Posted" : "Requested"} tone={isOwner ? "blue" : "green"} />
-                        {genderBadge(r.gender)}
-                      </>
-                    }
+                    departs={ensureAmPm(r.when)}
+                    badges={genderBadge(r.gender)}
                     from={r.from}
                     to={r.to}
                     facts={rideFacts(r)}
                     person={personButton(r.by, r._owner, r.university)}
                     actions={rideActions(r)}
                   />
-                );
-              })}
+              ))}
             </div>
             {historyPages.pager}
           </>

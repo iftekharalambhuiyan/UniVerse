@@ -12,7 +12,7 @@ import {
 const faqs = [
   [
     "Who can join UniVerse?",
-    "Any student at 49+ public, private, and international universities in Bangladesh can join as a student. Employers and campus promoters also have their own dedicated tabs inside Sign in and Sign up.",
+    "Any student at 49+ public, private, and international universities in Bangladesh can join as a student. Employers and advertisers also have their own dedicated tabs inside Sign in and Sign up.",
   ],
   [
     "How does student verification work?",
@@ -32,7 +32,7 @@ const faqs = [
   ],
   [
     "Is UniVerse free for students?",
-    "Yes. Student Basic is free forever and includes every core campus feature. Student Pro is an optional upgrade with extended Dishari AI credits, extra storage, and added perks (with bKash, Nagad, and Rocket checkout). Employers and promoters use separate Recruiter and Promoter plans.",
+    "Yes. Student Basic is free forever and includes every core campus feature. Student Pro is an optional upgrade with extended Dishari AI credits, extra storage, and added perks (with bKash, Nagad, and Rocket checkout). Employers and advertisers use separate Recruiter and Advertiser plans.",
   ],
   [
     "Can employers and advertisers use UniVerse?",

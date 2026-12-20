@@ -39,8 +39,8 @@ type Thread = { person: Omit<Chat, "lastBody" | "lastAt" | "lastMine" | "unread"
 const clock = (iso: string) => {
   const d = new Date(iso);
   return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-    : d.toLocaleDateString([], { day: "numeric", month: "short" });
+    ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
+    : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })}`;
 };
 
 function Conversation({

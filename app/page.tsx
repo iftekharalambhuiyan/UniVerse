@@ -293,7 +293,7 @@ export default function Home() {
               center
               id="pricing"
               title="Plans & Pricing"
-              intro="Start free with Student Basic, unlock more AI & storage with Student Pro, or reach campuses as a Recruiter or Promoter."
+              intro="Start free with Student Basic, unlock more AI & storage with Student Pro, or reach campuses as a Recruiter or Advertiser."
             />
             <PlansSection />
           </div>

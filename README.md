@@ -127,7 +127,7 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 <td width="50%" valign="top">
 <h3>Plans</h3>
 <img src="./docs/screenshots/plans.jpg" alt="Plans" width="100%" />
-<sub>Student Basic (free forever), Student Pro, Recruiter, and Promoter tiers.</sub>
+<sub>Student Basic (free forever), Student Pro, Recruiter, and Advertiser tiers.</sub>
 </td>
 </tr>
 <tr>
@@ -172,14 +172,14 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 | **Find Peers & Connections** | `/peers`, `/connections` | Cross-campus teammate discovery with skill/interest dropdowns, university & department filters, and live request badges. |
 | **Job Board** | `/jobs` | Full-time, part-time, and remote roles posted by employers where students can apply directly. |
 | **Employer / Recruiter Portal** | `/recruit` | Dedicated dashboard for employers to sign up, post student jobs, and review applicants (via the Employer tab on Sign in / Sign up). |
-| **Advertiser / Promoter Portal** | `/advertise` | Dedicated dashboard for running budget-capped campus promotions (via the Advertiser tab on Sign in / Sign up). |
+| **Advertiser Portal** | `/advertise` | Dedicated dashboard for running budget-capped campus promotions (via the Advertiser tab on Sign in / Sign up). |
 | **Admin Console** | `/admin` | Analytics, insights (students, marketplace, accommodation, commute, lost & found, tools), ID verifications, content moderation, job posts, spaces, and user management. |
 
 ### 🔐 Identity, Plans, Support & Settings
 | Feature | Route | Description |
 |---|---|---|
 | **Verified Auth** | `/auth/sign-up`, `/auth/sign-in` | Unified Student, Employer, and Advertiser tabs with OTP email verification, private front & back student ID upload, alumni year option, and JWT session cookies (`jose`). |
-| **Plans & Pricing** | `/plans` | **Student Basic** (free forever), **Student Pro** (extended AI credits, extra storage & perks with mock bKash/Nagad/Rocket checkout), **Recruiter**, and **Promoter** plans. |
+| **Plans & Pricing** | `/plans` | **Student Basic** (free forever), **Student Pro** (extended AI credits, extra storage & perks with mock bKash/Nagad/Rocket checkout), **Recruiter**, and **Advertiser** plans. |
 | **Support** | `/support` | Optional campus supporter contribution with toggleable Supporter badge on profile. |
 | **Settings** | `/settings` | Tabbed preferences for profile (64-district hometown dropdown, Peer & Recruiter Profile Preview, front/back ID card upload), security, privacy, notifications, and appearance. |
 
@@ -263,10 +263,10 @@ universe/
 │   ├── peers/, connections/, chat/ # Teammate discovery & messaging
 │   ├── jobs/                     # Employer job board & applications
 │   ├── recruit/                  # Employer / recruiter dashboard
-│   ├── advertise/                # Advertiser / promoter dashboard
+│   ├── advertise/                # Advertiser dashboard
 │   ├── admin/                    # Governance, analytics & moderation console
 │   ├── tools/                    # Student tools (grades, PDFs, images, video, audio)
-│   ├── plans/                    # Student Basic, Student Pro, Recruiter & Promoter tiers
+│   ├── plans/                    # Student Basic, Student Pro, Recruiter & Advertiser tiers
 │   ├── support/                  # Campus supporter badge page
 │   ├── settings/                 # Tabbed user & privacy settings
 │   └── page.tsx                  # Landing page

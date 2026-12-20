@@ -17,7 +17,7 @@ export function PlansSection() {
   const [clickCap, setClickCap] = useState<number>(AD_CLICK_CAPS[1]);
 
   const duration = RECRUIT_DURATIONS[durationIdx];
-  const promoterMax = AD_BASE_FEE + clickCap * AD_CPC;
+  const advertiserMax = AD_BASE_FEE + clickCap * AD_CPC;
 
   return (
     <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -189,12 +189,12 @@ export function PlansSection() {
         </Link>
       </div>
 
-      {/* Promoters */}
+      {/* Advertisers */}
       <div className="relative flex flex-col justify-between gap-5 overflow-hidden rounded-[1.75rem] border border-[var(--lg-border)] p-5 xl:p-6 [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)]">
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[15px] font-semibold text-primary">
-              Promoters
+              Advertisers
             </span>
             <span className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium text-secondary">
               Capped CPC
@@ -211,7 +211,7 @@ export function PlansSection() {
               </span>
             </div>
             <p className="mt-2 text-[13px] leading-relaxed text-secondary">
-              Hard budget cap: {formatTaka(promoterMax)} max for {clickCap} clicks.
+              Hard budget cap: {formatTaka(advertiserMax)} max for {clickCap} clicks.
             </p>
           </div>
 

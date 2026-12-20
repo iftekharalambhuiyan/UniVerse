@@ -67,30 +67,35 @@ export function usePaged<T>(items: T[], size: number, reset: string, alwaysShow 
 
 export const taka = (n: number) => `৳${n.toLocaleString("en-IN")}`;
 
-/** Mainstream relative time formatter: "Just now", "5 min ago", "2 h ago", "Yesterday", "3 days ago", or "12 Dec" / "12 Dec 2025". */
+/** Mainstream relative time formatter with explicit 12-hour AM/PM clock time. */
 export function formatRelativeTime(iso?: string | null, fallback = "Just now"): string {
   if (!iso) return fallback;
   const date = new Date(iso);
   const ms = date.getTime();
   if (Number.isNaN(ms)) return fallback;
+  const clock = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
   if (typeof window === "undefined") {
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return `${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${clock}`;
   }
   const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
-  if (diffSec < 60) return "Just now";
+  if (diffSec < 60) return `Just now · ${clock}`;
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 60) return `${mins} min ago · ${clock}`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return `${hours} h ago · ${clock}`;
   const days = Math.floor(hours / 24);
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
+  if (days === 1) return `Yesterday · ${clock}`;
+  if (days < 7) return `${days} days ago · ${clock}`;
   const sameYear = date.getFullYear() === new Date().getFullYear();
-  return date.toLocaleDateString("en-GB", {
+  return `${date.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     ...(sameYear ? {} : { year: "numeric" }),
-  });
+  })} · ${clock}`;
 }
 
 const PAGE_ICONS: Record<string, { icon: LucideIcon; color: string }> = {
