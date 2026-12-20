@@ -321,7 +321,7 @@ function JoinAction({
 export function CommutePage() {
   const profile = useProfile();
   const userGender = useMe()?.profile.gender;
-  const [tab, setTab] = useState<"groups" | "rides" | "my-groups" | "history">("my-groups");
+  const [tab, setTab] = useState<"groups" | "rides" | "my-groups" | "history">("groups");
   const [q, setQ] = useState("");
   const [who, setWho] = useState<(typeof WHO)[number]>("Everyone");
   const [askedLocal] = useStored<string[]>("commute-asked", []);

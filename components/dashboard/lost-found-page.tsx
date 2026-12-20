@@ -49,6 +49,7 @@ import { useItemKind } from "@/components/dashboard/use-items";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { usernameOf } from "@/lib/people";
+import { ReportButton } from "@/components/dashboard/report-button";
 import {
   LF_CATEGORIES,
   lostFoundAll,
@@ -269,6 +270,7 @@ export function LostFoundPage() {
                             onClick={() => reply(p)}
                           />
                         )}
+                        {!myIds.has(p.id) && <ReportButton path={`/items/lost-found/${p.id}`} title={p.item} />}
                       </HStack>
                     </div>
                   </Card>

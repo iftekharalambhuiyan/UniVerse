@@ -13,8 +13,8 @@ export type ReportedItem = AdminItem & {
   reports: { reason: string; details: string; by: string; byName: string; at: string }[];
 };
 
-const KIND_LABEL: Record<string, string> = { feed: "Feed post", marketplace: "Marketplace", listings: "Accommodation", wanted: "Looking for a place" };
-const FILTERS = ["All", "Feed", "Marketplace", "Accommodation"] as const;
+const KIND_LABEL: Record<string, string> = { feed: "Feed post", marketplace: "Marketplace", listings: "Accommodation", wanted: "Looking for a place", "lost-found": "Lost & Found" };
+const FILTERS = ["All", "Feed", "Marketplace", "Accommodation", "Lost & Found"] as const;
 const s = (v: unknown) => (typeof v === "string" ? v : "");
 const taka = (n: unknown) => (typeof n === "number" ? `৳${n.toLocaleString()}` : "");
 
@@ -26,6 +26,7 @@ function describe(r: ReportedItem) {
     return { title: text.length > 80 ? `${text.slice(0, 80)}…` : text || "Photo post", price: "", body: text.length > 80 ? text : "", meta: [] as string[] };
   }
   if (r.kind === "marketplace") return { title: s(d.title), price: taka(d.price), body: s(d.description), meta: [s(d.category), s(d.condition)] };
+  if (r.kind === "lost-found") return { title: `${d.kind === "found" ? "Found" : "Lost"}: ${s(d.item)}`, price: "", body: s(d.description), meta: [s(d.category), s(d.where), s(d.when)] };
   if (r.kind === "listings") return { title: s(d.title), price: `${taka(d.rent)} / month`, body: s(d.details), meta: [s(d.type), s(d.area), s(d.for)] };
   return { title: `Looking for a ${s(d.type).toLowerCase()} in ${s(d.areas)}`, price: `up to ${taka(d.budget)} / month`, body: s(d.note), meta: [s(d.moveIn), s(d.for)] };
 }
@@ -44,8 +45,8 @@ export function UserReports({
 }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
-  const area = (r: ReportedItem) => (r.kind === "feed" ? "Feed" : r.kind === "marketplace" ? "Marketplace" : "Accommodation");
-  const counts = { All: reports.length, Feed: reports.filter((r) => area(r) === "Feed").length, Marketplace: reports.filter((r) => area(r) === "Marketplace").length, Accommodation: reports.filter((r) => area(r) === "Accommodation").length };
+  const area = (r: ReportedItem) => (r.kind === "feed" ? "Feed" : r.kind === "marketplace" ? "Marketplace" : r.kind === "lost-found" ? "Lost & Found" : "Accommodation");
+  const counts = { All: reports.length, Feed: reports.filter((r) => area(r) === "Feed").length, Marketplace: reports.filter((r) => area(r) === "Marketplace").length, Accommodation: reports.filter((r) => area(r) === "Accommodation").length, "Lost & Found": reports.filter((r) => area(r) === "Lost & Found").length };
   const needle = q.trim().toLowerCase();
   const filtered = reports.filter((r) => {
     if (filter !== "All" && area(r) !== filter) return false;
@@ -61,7 +62,7 @@ export function UserReports({
         <Chips options={FILTERS} value={filter} onChange={setFilter} counts={counts} />
       </Toolbar>
       {filtered.length === 0 ? (
-        <Empty title="No reports" body={q ? "Nothing matches that search." : "When students report a feed, marketplace or accommodation post, it shows up here."} />
+        <Empty title="No reports" body={q ? "Nothing matches that search." : "When students report a feed, marketplace, accommodation or lost & found post, it shows up here."} />
       ) : (
         <div className="flex flex-col gap-3">
           <ListCard>

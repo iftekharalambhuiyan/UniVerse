@@ -284,7 +284,7 @@ export const POST = route(async (req: NextRequest) => {
       const [row] = await run<{ kind: string; title: string }>(
         feed
           ? `SELECT 'feed' AS kind, left(p.body, 60) AS title FROM posts p WHERE p.id=$1::uuid AND EXISTS (SELECT 1 FROM post_reports r WHERE r.post_id=p.id)`
-          : `SELECT i.kind, i.data->>'title' AS title FROM items i WHERE i.id=$1::uuid AND EXISTS (SELECT 1 FROM item_reports r WHERE r.item_id=i.id)`,
+          : `SELECT i.kind, coalesce(i.data->>'title', i.data->>'item') AS title FROM items i WHERE i.id=$1::uuid AND EXISTS (SELECT 1 FROM item_reports r WHERE r.item_id=i.id)`,
         [id],
       );
       if (!row) fail(404, "Reported post not found.");

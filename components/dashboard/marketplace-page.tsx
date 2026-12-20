@@ -394,17 +394,20 @@ export function MarketplacePage() {
                         />
                       </HStack>
                     ) : (
-                      <Button
-                        label="Message seller"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => {
-                          if (demo.isBoosted("marketplace", p.id)) {
-                            demo.recordBoostClick("marketplace", p.id);
-                          }
-                          messageSeller(p);
-                        }}
-                      />
+                      <HStack gap={2}>
+                        <Button
+                          label="Message seller"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => {
+                            if (demo.isBoosted("marketplace", p.id)) {
+                              demo.recordBoostClick("marketplace", p.id);
+                            }
+                            messageSeller(p);
+                          }}
+                        />
+                        <ReportButton path={`/items/marketplace/${p.id}`} title={p.title} />
+                      </HStack>
                     )}
                   </div>
                 </div>
