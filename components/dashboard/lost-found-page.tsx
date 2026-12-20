@@ -183,11 +183,12 @@ export function LostFoundPage() {
                     <div className="flex h-full flex-col justify-between gap-3">
                     <VStack gap={3}>
                       {p.image ? (
-                        <div className="aspect-[16/10] w-full overflow-hidden rounded-lg bg-black/5 dark:bg-white/5">
+                        <div className="aspect-[16/10] w-full overflow-hidden rounded-lg bg-white">
+                          {/* whole item visible: product photos are on white, so letterboxing blends in */}
                           <img
                             src={p.image}
                             alt={p.item}
-                            className="h-full w-full object-cover"
+                            className="h-full w-full object-contain p-2"
                             loading="lazy"
                           />
                         </div>
