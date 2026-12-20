@@ -622,14 +622,16 @@ function SingleAdAnalytics({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Click cap usage">
-          <Donut
-            centre={`${ad.clicks}`}
-            caption={`of ${ad.maxClicks}`}
-            slices={[
-              { label: "Clicks used", value: ad.clicks, color: "#2563eb" },
-              { label: "Remaining cap", value: remainingClicks, color: "#94a3b8" },
-            ]}
-          />
+          <div className="h-44">
+            <Donut
+              centre={`${ad.clicks}`}
+              unit={`of ${ad.maxClicks}`}
+              data={[
+                { name: "Clicks used", value: ad.clicks },
+                { name: "Remaining cap", value: remainingClicks },
+              ]}
+            />
+          </div>
         </Panel>
         <Panel title="Impressions by university">
           <div className="h-44"><HBars data={(ad.viewsByUni).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>

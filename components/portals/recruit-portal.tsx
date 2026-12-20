@@ -651,16 +651,18 @@ function SinglePostAnalytics({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Application pipeline">
-          <Donut
-            centre={String(applications.length)}
-            caption="Applicants"
-            slices={[
-              { label: "Applied", value: counts.applied, color: "#64748b" },
-              { label: "Shortlisted", value: counts.shortlisted, color: "#2563eb" },
-              { label: "Hired", value: counts.hired, color: "#10b981" },
-              { label: "Declined", value: counts.declined, color: "#f43f5e" },
-            ]}
-          />
+          <div className="h-44">
+            <Donut
+              centre={String(applications.length)}
+              unit="applicants"
+              data={[
+                { name: "Applied", value: counts.applied },
+                { name: "Shortlisted", value: counts.shortlisted },
+                { name: "Hired", value: counts.hired },
+                { name: "Declined", value: counts.declined },
+              ]}
+            />
+          </div>
         </Panel>
         <Panel title="Views by university">
           <div className="h-44"><HBars data={(job.viewsByUni).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>
