@@ -1,5 +1,6 @@
 // Embed a university's scraped pages into doc_chunks for Dishari AI.
-// Usage: npm run docs:ingest -- <UNIVERSITY> <pages.jsonl>
+// Usage: npm run docs:ingest -- <UNIVERSITY> <pages.jsonl> [--resume]
+// --resume skips URLs that already have chunks, to finish a run cut short by the embedding quota
 // pages.jsonl lines: { url, title, pages: [[pageNo, text], ...] }
 import { config } from "dotenv";
 import { readFileSync } from "node:fs";
@@ -8,7 +9,7 @@ import { q } from "../lib/server/db";
 
 config({ path: [".env.local", ".env"] });
 
-const [university, file] = process.argv.slice(2);
+const [university, file, flag] = process.argv.slice(2);
 if (!university || !file) throw new Error("Usage: docs:ingest <UNIVERSITY> <pages.jsonl>");
 const KEY = process.env.GEMINI_API_KEY;
 if (!KEY) throw new Error("GEMINI_API_KEY is not set");
@@ -71,6 +72,10 @@ async function main() {
   let total = 0;
   for (const line of readFileSync(file, "utf8").split("\n").filter(Boolean)) {
     const rec = JSON.parse(line) as { url: string; title: string; pages: [number, string][] };
+    if (flag === "--resume") {
+      const [{ n }] = await q<{ n: number }>("SELECT count(*)::int AS n FROM doc_chunks WHERE university=$1 AND url=$2", [university, rec.url]);
+      if (n) continue;
+    }
     const rows: { page: number; no: number; content: string }[] = [];
     for (const [page, text] of rec.pages) {
       chunk(text).forEach((c, no) => {
