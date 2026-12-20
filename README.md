@@ -1,25 +1,46 @@
 <div align="center">
 
-<img src="./logo.png" alt="UniVerse BD Logo" width="84" />
+<img src="./logo.png" alt="UniVerse BD logo" width="88" />
 
 # UniVerse BD
 
 **One Nation · Every Campus · One Network**
 
-*An all-in-one verified platform for university students in Bangladesh — with campus spaces, notes, housing, commute groups, job board, marketplace, and AI built in.*
+The verified all-in-one platform for university students in Bangladesh:<br/>
+campus feed, spaces, chat, notes, housing, commute, marketplace, jobs and an AI assistant that answers from your own university's documents.
 
-<p>
-  <img src="https://img.shields.io/badge/Next.js-16.5-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16.5" />
-  <img src="https://img.shields.io/badge/React-19.3-149ECA?style=for-the-badge&logo=react&logoColor=white" alt="React 19.3" />
-  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript 5" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4.3" />
-  <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 17" />
-  <img src="https://img.shields.io/badge/MapLibre_GL-6.21-396CB2?style=for-the-badge&logo=maplibre&logoColor=white" alt="MapLibre GL" />
-</p>
+<br/>
 
-[Product Tour](#-product-tour) · [Features](#-features) · [Tech Stack](#-tech-stack) · [Quick Start](#-quick-start) · [Project Structure](#-project-structure) · [System Architecture](./system_architecure.pdf)
+<a href="https://uni-verse-bd.up.railway.app"><img src="https://img.shields.io/badge/Live_Demo-uni--verse--bd.up.railway.app-1D4ED8?style=for-the-badge&logo=railway&logoColor=white" alt="Live demo" /></a>
+
+<br/><br/>
+
+<img src="https://img.shields.io/badge/Next.js-16.5-000000?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 16.5" />
+<img src="https://img.shields.io/badge/React-19.3-149ECA?style=flat-square&logo=react&logoColor=white" alt="React 19.3" />
+<img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5" />
+<img src="https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL with pgvector" />
+<img src="https://img.shields.io/badge/Supabase-database-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+<img src="https://img.shields.io/badge/Tailwind_CSS-4.3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4.3" />
+<img src="https://img.shields.io/badge/MapLibre_GL-6.21-396CB2?style=flat-square&logo=maplibre&logoColor=white" alt="MapLibre GL" />
+
+<br/><br/>
+
+[Why](#why-universe-bd) · [Product Tour](#product-tour) · [Features](#features) · [How It Works](#how-it-works) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [AI Disclosure](#ai-use-outside-apis-and-open-source-tools)
 
 </div>
+
+---
+
+## At a Glance
+
+<table>
+<tr>
+<td align="center" width="25%"><h3>183+</h3>universities across Bangladesh</td>
+<td align="center" width="25%"><h3>100%</h3>verified students, by university email</td>
+<td align="center" width="25%"><h3>20+</h3>campus features in one app</td>
+<td align="center" width="25%"><h3>21</h3>private in-browser study tools</td>
+</tr>
+</table>
 
 ---
 
@@ -27,9 +48,16 @@
 
 University life in Bangladesh is scattered: announcements get lost in Facebook groups, plans live in Messenger threads, buy-and-sell posts invite scams, and the rules students need are buried in long university PDFs. **UniVerse BD** brings it all into **one platform** where every account is a **verified student**, confirmed through their university email. Students sign up from **183+ public, private and international universities** across Bangladesh and share one network for classes, campus life, jobs and answers about their own university.
 
+| The problem today | How UniVerse BD solves it |
+|---|---|
+| Anyone can join campus Facebook groups, so scams and fake accounts are common | Sign-up only accepts the university's own email domain, confirmed with a one-time code |
+| Notices, deadlines and class changes are spread across many groups | Official university and department spaces, a deadlines board and a class routine in one place |
+| University rules and fee details are hidden in long PDFs | **Dishari AI** answers from the official documents and shows the page each answer came from |
+| Finding a room, a commute partner or a lost item means posting everywhere | Dedicated boards for accommodation, commute groups, marketplace and lost & found |
+
 ---
 
-## 📸 Product Tour
+## Product Tour
 
 The app ships in **light and dark** liquid-glass themes. Screenshots below are the dark theme.
 
@@ -142,62 +170,220 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 
 ---
 
-## 🚀 Features
+## Features
 
-### 🏛️ Campus, Academics & AI
-| Feature | Route | Description |
-|---|---|---|
-| **Interactive Campus Network** | `/` | Live MapLibre GL map of **183+ Bangladeshi universities**, logo wall, compact 3×4 Features showcase, Plans & Pricing, interactive Dishari demo, and updated FAQ. |
-| **Student Dashboard** | `/dashboard` | Unified home with live clock, quick stats, incoming connection requests & notification badges, focus music player (vocal CC tracks + ambient synth), optional pets, and quick links. |
-| **Campus Feed** | `/feed` | Posts, reactions, comments, polls, and image sharing across verified campus communities. |
-| **Campus Spaces** | `/spaces` | Official university, department, and club spaces alongside student-created groups with notices, events, and shared resources. |
-| **Messages & Group Chat** | `/chat` | Real-time DMs and group chats with live unread count badges in the sidebar and instant notification sync. |
-| **Notes & Shared Notes** | `/notes`, `/shared-notes` | Personal course notes organizer with folders, PDFs, file uploads, and peer-to-peer note sharing. |
-| **Class Routine** | `/routine` | Weekly class schedule builder showing upcoming classes and course timetables. |
-| **Deadlines** | `/deadlines` | Academic calendar, tuition windows, and coursework due dates with custom calendar/time pickers, auto days-remaining, and a **Calendar View** toggle. |
-| **Dishari AI Companion** | `/dishari` | Plain-language Q&A over official university handbooks and notices. |
-| **Student Tools** | `/tools` | 21 private, in-browser utilities: CGPA calculator, target CGPA planner, attendance tracker, marks tracker, exam countdown, Pomodoro timer, Word2PDF, PDF merger & splitter, image resizer/compressor/converter, background remover, presentation recorder, video and audio trimmers, and more. |
+### Campus, Academics and AI
 
-### 🏠 Campus Life & Marketplace
-| Feature | Route | Description |
+| Feature | Route | What it does |
 |---|---|---|
-| **Accommodation** | `/accommodation` | Mess seats, rooms, flats, hostels, and sublets scoped to 1–3 target universities, with mandatory photos and interactive photo carousels. |
-| **Commute Groups** | `/commute` | Own-university shared rides with readable color maps, time pickers, gender preference groups, and creator join-request notifications. |
-| **Marketplace** | `/marketplace` | Cross-university buy & sell for textbooks, calculators, electronics, and lab gear. |
-| **Lost & Found** | `/lost-found` | Campus-scoped lost and found board with description-based claim verification. |
+| **Campus Network** | `/` | Live map of **183+ Bangladeshi universities**, university search, feature showcase, plans and an interactive Dishari demo. |
+| **Student Dashboard** | `/dashboard` | Live clock, quick stats, connection requests, notifications, focus music and quick links in one home screen. |
+| **Campus Feed** | `/feed` | Posts from your connections with photos, polls, reactions, comments, a list of who reacted, and reporting. |
+| **Campus Spaces** | `/spaces` | Official university and department spaces plus student clubs, with admins, moderators and join requests. |
+| **Messages and Group Chat** | `/chat` | Direct and group chats with unread badges, profile photos and a live typing indicator. |
+| **Notes and Shared Notes** | `/notes`, `/shared-notes` | Folders, notes, PDFs and images, shareable with your connections folder by folder. |
+| **Class Routine** | `/routine` | Weekly class timetable that also shows which friends are in class or free. |
+| **Deadlines** | `/deadlines` | Academic, fee and coursework due dates with days remaining and a calendar view. |
+| **Dishari AI** | `/dishari` | Plain-language answers about your own university, grounded in official handbooks and notices, with sources. |
+| **Student Tools** | `/tools` | 21 private tools that run in the browser: CGPA and target planner, attendance and marks trackers, exam countdown, Pomodoro, Word to PDF, PDF merge and split, image compress, resize and convert, background remover, presentation and voice recorders, video and audio trimmers and more. |
 
-### 🤝 Networking, Careers & Portals
-| Feature | Route | Description |
-|---|---|---|
-| **Find Peers & Connections** | `/peers`, `/connections` | Cross-campus teammate discovery with skill/interest dropdowns, university & department filters, and live request badges. |
-| **Job Board** | `/jobs` | Full-time, part-time, and remote roles posted by employers where students can apply directly. |
-| **Employer / Recruiter Portal** | `/recruit` | Dedicated dashboard for employers to sign up, post student jobs, and review applicants (via the Employer tab on Sign in / Sign up). |
-| **Advertiser Portal** | `/advertise` | Dedicated dashboard for running budget-capped campus promotions (via the Advertiser tab on Sign in / Sign up). |
-| **Admin Console** | `/admin` | Analytics, insights (students, marketplace, accommodation, commute, lost & found, tools), ID verifications, content moderation, job posts, spaces, and user management. |
+### Campus Life and Marketplace
 
-### 🔐 Identity, Plans, Support & Settings
-| Feature | Route | Description |
+| Feature | Route | What it does |
 |---|---|---|
-| **Verified Auth** | `/auth/sign-up`, `/auth/sign-in` | Unified Student, Employer, and Advertiser tabs with OTP email verification, private front & back student ID upload, alumni year option, and JWT session cookies (`jose`). |
-| **Plans & Pricing** | `/plans` | **Student Basic** (free forever), **Student Pro** (extended AI credits, extra storage & perks with mock bKash/Nagad/Rocket checkout), **Recruiter**, and **Advertiser** plans. |
-| **Support** | `/support` | Optional campus supporter contribution with toggleable Supporter badge on profile. |
-| **Settings** | `/settings` | Tabbed preferences for profile (64-district hometown dropdown, Peer & Recruiter Profile Preview, front/back ID card upload), security, privacy, notifications, and appearance. |
+| **Accommodation** | `/accommodation` | Seats, rooms, flats, hostels and sublets for up to three target universities, with photos and reporting. |
+| **Commute Groups** | `/commute` | Shared rides by route and schedule, with maps, road routes and gender-preference groups. |
+| **Marketplace** | `/marketplace` | Buy and sell books, calculators, electronics and lab gear with verified students, with listing boosts and reporting. |
+| **Lost and Found** | `/lost-found` | Campus lost and found board with clear lost and found locations, claim checks and reporting. |
+
+### Networking, Careers and Portals
+
+| Feature | Route | What it does |
+|---|---|---|
+| **Find Peers and Connections** | `/peers`, `/connections` | Discover students across campuses by skill, university and department, and connect. |
+| **Job Board** | `/jobs` | Full-time, part-time, remote jobs and internships that students apply to directly. |
+| **Recruiter Portal** | `/recruit` | Employers post jobs and review applicants. |
+| **Advertiser Portal** | `/advertise` | Businesses run budget-capped campus promotions. |
+| **Admin Console** | `/admin` | Analytics, insights, user management, ID verification, spaces, jobs and a User Reports queue with take-down. Admin accounts stay inside the admin panel. |
+
+### Identity, Plans and Settings
+
+| Feature | Route | What it does |
+|---|---|---|
+| **Verified Sign-up** | `/auth/sign-up`, `/auth/sign-in` | University-email sign-up with a one-time code, optional student ID upload, password reset and secure sessions. |
+| **Plans and Pricing** | `/plans` | **Student Basic** (free forever), **Student Pro** (৳199/month, demo bKash, Nagad and Rocket checkout), **Recruiter** and **Advertiser** plans. |
+| **Support** | `/support` | Optional supporter contribution with a Supporter badge on the profile. |
+| **Settings** | `/settings` | Profile, privacy, security, notifications, appearance and a full data export. |
 
 ---
 
-## 🛠️ Tech Stack
+## How It Works
+
+```mermaid
+flowchart LR
+    subgraph Browser["Student's browser"]
+        UI["Next.js + React UI"]
+        Tools["Study tools<br/>(files stay on device)"]
+    end
+    subgraph Railway["Railway"]
+        API["Next.js server<br/>pages + /api routes"]
+    end
+    subgraph Supabase["Supabase"]
+        DB[("PostgreSQL<br/>+ pgvector")]
+    end
+    UI -- "HTTPS, JWT cookie" --> API
+    API -- "parameterised SQL" --> DB
+    API -- "email codes" --> Mail["Resend / SMTP"]
+    API -- "embeddings" --> Gemini["Google Gemini"]
+    API -- "answers" --> OR["OpenRouter models"]
+    UI -- "tiles, places, routes" --> Maps["OpenFreeMap, Nominatim, OSRM"]
+```
+
+- **Verified identity.** Sign-up accepts only the chosen university's email domain and confirms it with a 6-digit code. Passwords are hashed with scrypt.
+- **Secure sessions.** A 15-minute signed JWT in an httpOnly cookie, plus a 7-day refresh token that works only once.
+- **Live updates.** Light polling keeps chats (every 2 s while open), unread badges and notifications current, and pauses in background tabs.
+- **Dishari AI (RAG).** University documents are split into passages and embedded with Gemini; pgvector finds the closest passages to each question, and an open model answers only from them, with sources.
+- **One table for every listing.** Marketplace, accommodation, lost & found, jobs, deadlines and commute share one `items` table with a JSONB column and one API.
+
+The full design, with diagrams of every flow, the data model and the scaling roadmap, is in **[system_architecure.pdf](./system_architecure.pdf)**.
+
+---
+
+## Tech Stack
 
 | Layer | Technologies |
 |---|---|
-| **Framework** | Next.js `16.5.0` (App Router, Turbopack), React `19.3.1`, TypeScript `5` |
-| **Design System & UI** | Astryx (`@astryxdesign/core`, `@astryxdesign/theme-neutral`), StyleX `0.19.2`, Tailwind CSS `4.3.5`, Radix UI, Lucide React, Recharts |
-| **Motion & Maps** | Motion `15`, GSAP `3.15`, Lenis `1.3`, MapLibre GL `6.21`, OpenFreeMap Liberty tiles |
-| **Backend & Database** | Next.js Route Handlers (`app/api/*`), PostgreSQL `17` (`pg`), `jose` (JWT), `sharp` (image processing), `nodemailer` (OTP emails) |
-| **Hosting & Realtime** | Railway (Node `22`), lightweight visible-tab realtime polling (`/api/realtime?poll=1`) |
+| **Framework** | Next.js `16.5` (App Router, Turbopack), React `19.3`, TypeScript `5` |
+| **UI and design** | Astryx design system, Tailwind CSS `4.3`, StyleX, Radix UI, Lucide icons, Recharts |
+| **Motion and maps** | Motion, GSAP, Lenis, MapLibre GL `6.21` with OpenFreeMap tiles |
+| **Backend** | Next.js Route Handlers (`app/api/*`), `jose` (JWT), Node `crypto` (scrypt), `sharp` (images), Resend and Nodemailer (email) |
+| **Database** | PostgreSQL on Supabase via `pg`, JSONB, pgvector with an HNSW index |
+| **AI** | Google Gemini embeddings, OpenRouter open models (Gemma, GLM), `@imgly/background-removal` in the browser |
+| **Hosting** | Railway, deployed automatically from the `main` branch |
+| **Testing** | Node's built-in test runner with `jiti`, TypeScript type checks, ESLint |
 
 ---
 
-## 🤖 AI Use, Outside APIs & Open-Source Tools
+## Getting Started
+
+### Prerequisites
+
+- **Node.js 20.9+**
+- **Docker** (optional), for a local PostgreSQL database with pgvector
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/iftekharalambhuiyan/UniVerse.git
+cd UniVerse
+npm install
+```
+
+### 2. Start the database (optional)
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL 17 with pgvector on `127.0.0.1:5436` (user, password and database: `universe`). The app creates its tables on the first request.
+
+### 3. Configure the environment
+
+Create `.env.local`:
+
+```bash
+DATABASE_URL=postgres://universe:universe@127.0.0.1:5436/universe
+NEXT_PUBLIC_API_URL=/api
+JWT_SECRET=<at least 32 random characters>
+
+# Optional
+ADMIN_USERNAMES=<comma-separated admin usernames>
+RESEND_API_KEY=<key>            # or SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
+RESEND_FROM=<sender address>
+GEMINI_API_KEY=<key>            # Dishari embeddings
+OPENROUTER_API_KEY=<key>        # Dishari answers
+```
+
+> Without `NEXT_PUBLIC_API_URL` the app runs as a **demo**: nothing is sent to a server and any code or password works.
+
+### 4. Run
+
+```bash
+npm run dev
+```
+
+Open **[http://localhost:3000](http://localhost:3000)**.
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Build for production |
+| `npm run start` | Start the production server |
+| `npm test` | Run unit and integration tests |
+| `npm run lint` | Run ESLint |
+| `npm run db:seed` | Fill the database with demo data |
+| `npm run docs:ingest -- <UNIVERSITY> <pages.jsonl>` | Load a university's documents into Dishari |
+
+---
+
+## Project Structure
+
+```text
+universe/
+├── app/
+│   ├── api/                      # Next.js Route Handlers (auth, feed, items, notes, spaces, chats, peers, routine)
+│   ├── auth/                     # Sign-in & sign-up flows
+│   ├── dashboard/                # Student home dashboard
+│   ├── feed/                     # Campus feed
+│   ├── spaces/                   # Campus spaces
+│   ├── notes/ & shared-notes/    # Personal & shared course notes
+│   ├── routine/                  # Weekly class routine
+│   ├── deadlines/                # Academic & personal deadlines
+│   ├── dishari/                  # Dishari AI Companion
+│   ├── accommodation/            # Seats, rooms, flats, hostels & sublets
+│   ├── commute/                  # Shared commute groups
+│   ├── marketplace/              # Student marketplace
+│   ├── lost-found/               # Lost & found board
+│   ├── peers/, connections/, chat/ # Teammate discovery & messaging
+│   ├── jobs/                     # Employer job board & applications
+│   ├── recruit/                  # Employer / recruiter dashboard
+│   ├── advertise/                # Advertiser dashboard
+│   ├── admin/                    # Governance, analytics & moderation console
+│   ├── tools/                    # Student tools (grades, PDFs, images, video, audio)
+│   ├── plans/                    # Student Basic, Student Pro, Recruiter & Advertiser tiers
+│   ├── support/                  # Campus supporter badge page
+│   ├── settings/                 # Tabbed user & privacy settings
+│   └── page.tsx                  # Landing page
+├── components/
+│   ├── auth/                     # Auth forms & department lists
+│   ├── dashboard/                # AppFrame, feature pages, dialogs, hooks & stores
+│   ├── landing/                  # CampusMap (MapLibre), LogoWall, FeatureGrid, CompanionDemo, FAQ
+│   ├── motion/                   # IntroLoader, ScrollFx, MotionRoot, Masked
+│   └── showcase/animateui/       # Animate UI & Radix primitives
+├── lib/
+│   ├── server/                   # PostgreSQL pool, auth, files, feed, items, notes, OTP, spaces, visibility
+│   ├── api.ts                    # Typed client API helpers
+│   └── auth.ts                   # Auth validation & constants
+├── docs/screenshots/             # README product tour images
+├── public/                       # University logos, campus photos, people, companies, MapLibre workers
+├── src/                          # Astryx campus-blue theme tokens
+├── docker-compose.yml            # Local PostgreSQL 17 service
+└── system_architecure.pdf        # System architecture (diagrams, data model, scaling)
+```
+
+---
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| **[system_architecure.pdf](./system_architecure.pdf)** | System overview, request lifecycle, authentication, live updates, Dishari RAG pipeline, data model, files, deployment and scaling roadmap |
+
+---
+
+## AI Use, Outside APIs and Open-Source Tools
 
 In line with the competition rules, this section lists every AI tool, outside API and open-source tool used in this project.
 
@@ -248,98 +434,8 @@ Next.js, React, TypeScript, Astryx design system, StyleX, Tailwind CSS, Radix UI
 
 ---
 
-## ⚡ Quick Start
+<div align="center">
 
-### Prerequisites
+Built for university students in Bangladesh · <a href="https://uni-verse-bd.up.railway.app">uni-verse-bd.up.railway.app</a>
 
-- **Node.js 20+** (LTS recommended)
-- **Docker** (optional, for local PostgreSQL 17 database)
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/iftekharalambhuiyan/UniVerse.git
-cd UniVerse
-npm install
-```
-
-> `postinstall` automatically copies `maplibre-gl` worker assets into `public/maplibre/`.
-
-### 2. Start PostgreSQL (Optional for API persistence)
-
-```bash
-docker compose up -d
-```
-
-This starts PostgreSQL 17 (`universe` / `universe`) on `127.0.0.1:5436`.
-
-### 3. Run the Development Server
-
-```bash
-npm run dev
-```
-
-Open **[http://localhost:3000](http://localhost:3000)** in your browser.
-
-### Available Scripts
-
-| Command | Description |
-|---|---|
-| `npm run dev` | Start Next.js development server with Turbopack |
-| `npm run build` | Build production bundle |
-| `npm run start` | Start production server |
-| `npm test` | Run unit and integration tests |
-| `npm run lint` | Run ESLint |
-
----
-
-## 📁 Project Structure
-
-```text
-universe/
-├── app/
-│   ├── api/                      # Next.js Route Handlers (auth, feed, items, notes, spaces, chats, peers, routine)
-│   ├── auth/                     # Sign-in & sign-up flows
-│   ├── dashboard/                # Student home dashboard
-│   ├── feed/                     # Campus feed
-│   ├── spaces/                   # Campus spaces
-│   ├── notes/ & shared-notes/    # Personal & shared course notes
-│   ├── routine/                  # Weekly class routine
-│   ├── deadlines/                # Academic & personal deadlines
-│   ├── dishari/                  # Dishari AI Companion
-│   ├── accommodation/            # Seats, rooms, flats, hostels & sublets
-│   ├── commute/                  # Shared commute groups
-│   ├── marketplace/              # Student marketplace
-│   ├── lost-found/               # Lost & found board
-│   ├── peers/, connections/, chat/ # Teammate discovery & messaging
-│   ├── jobs/                     # Employer job board & applications
-│   ├── recruit/                  # Employer / recruiter dashboard
-│   ├── advertise/                # Advertiser dashboard
-│   ├── admin/                    # Governance, analytics & moderation console
-│   ├── tools/                    # Student tools (grades, PDFs, images, video, audio)
-│   ├── plans/                    # Student Basic, Student Pro, Recruiter & Advertiser tiers
-│   ├── support/                  # Campus supporter badge page
-│   ├── settings/                 # Tabbed user & privacy settings
-│   └── page.tsx                  # Landing page
-├── components/
-│   ├── auth/                     # Auth forms & department lists
-│   ├── dashboard/                # AppFrame, feature pages, dialogs, hooks & stores
-│   ├── landing/                  # CampusMap (MapLibre), LogoWall, FeatureGrid, CompanionDemo, FAQ
-│   ├── motion/                   # IntroLoader, ScrollFx, MotionRoot, Masked
-│   └── showcase/animateui/       # Animate UI & Radix primitives
-├── lib/
-│   ├── server/                   # PostgreSQL pool, auth, files, feed, items, notes, OTP, spaces, visibility
-│   ├── api.ts                    # Typed client API helpers
-│   └── auth.ts                   # Auth validation & constants
-├── docs/screenshots/             # README product tour images
-├── public/                       # University logos, campus photos, people, companies, MapLibre workers
-├── src/                          # Astryx campus-blue theme tokens
-├── docker-compose.yml            # Local PostgreSQL 17 service
-└── system_architecure.pdf        # System architecture (diagrams, data model, scaling)
-```
-
----
-
-## 📐 System Design
-
-For the system overview, request lifecycle, authentication, live updates, the Dishari RAG pipeline, data model, deployment and scaling roadmap, see **[system_architecure.pdf](./system_architecure.pdf)**.
+</div>
