@@ -109,14 +109,14 @@ export function useRealtimeSync(enabled: boolean) {
       }
     };
 
-    // Poll every 30s only while the tab is visible to minimize serverless invocations & DB load
+    // Poll every 10s only while the tab is visible so unread counts update fast with minimal serverless load
     const sync = () => {
       if (document.visibilityState === "visible") {
-        if (Date.now() - lastPollAt > 10_000) void poll();
+        if (Date.now() - lastPollAt > 5_000) void poll();
         if (!timer) {
           timer = setInterval(() => {
             void poll();
-          }, 30_000);
+          }, 10_000);
         }
       } else if (timer) {
         clearInterval(timer);

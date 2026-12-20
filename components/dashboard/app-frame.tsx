@@ -16,6 +16,7 @@ import {
   Share2,
   Car,
   Flag,
+  Gem,
   Heart,
   House,
   Loader2,
@@ -50,7 +51,8 @@ import NextLink from "next/link";
 import { RecordingDock } from "@/components/dashboard/recording-dock";
 import { LogoMark, Wordmark } from "@/components/landing/wordmark";
 import { clearProfile, hasDemoSession } from "@/components/dashboard/profile-store";
-import { primeBootstrapCache } from "@/lib/api-cache";
+import { primeBootstrapCache, useCachedValue } from "@/lib/api-cache";
+import { useChats } from "@/components/dashboard/use-chats";
 import { signOut } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { useColorMode } from "@/components/theme-mode";
@@ -181,6 +183,13 @@ const nav: {
     section: "Campus life",
     page: "/jobs",
   },
+  {
+    id: "plans",
+    label: "Plans",
+    icon: Gem,
+    section: "Campus life",
+    page: "/plans",
+  },
 ];
 
 const SUPPORT_ICON = tint(Heart, "text-rose-500");
@@ -251,6 +260,9 @@ export function AppFrame({
   const [apiAuthed, setApiAuthed] = useState(false);
   const { isDark, toggle } = useColorMode();
   const [peers] = usePeers();
+  const liveUnreadChats = useCachedValue<number>("realtime:unreadChats");
+  const chatListUnread = (useChats(5000).chats ?? []).reduce((n, c) => n + c.unread, 0);
+  const unreadChats = isDemo ? chatListUnread : (liveUnreadChats ?? chatListUnread);
   const [isCollapsed, setIsCollapsed] = useStored("sidenav-collapsed", false);
 
   // Desktop zoom for the signed-in app only (see .app-zoom in globals.css); landing and sign-in stay at 100%
@@ -442,24 +454,47 @@ export function AppFrame({
             <SideNavSection key={section} title={section}>
               {nav
                 .filter((n) => n.section === section)
-                .map((n) => (
-                  <SideNavItem
-                    key={n.id}
-                    label={n.label}
-                    icon={selected === n.id ? n.icon : (COLORED[n.id] ?? n.icon)}
-                    href={n.page ?? `${onDashboard ? "" : "/dashboard"}#${n.id}`}
-                    isSelected={selected === n.id}
-                    onClick={n.page ? undefined : () => onSelect?.(n.id)}
-                    endContent={
-                      n.id === "peers" && peers.incoming.length > 0 ? (
-                        <Badge
-                          label={String(peers.incoming.length)}
-                          variant="blue"
-                        />
-                      ) : undefined
-                    }
-                  />
-                ))}
+                .map((n) => {
+                  const badgeCount =
+                    n.id === "peers"
+                      ? peers.incoming.length
+                      : n.id === "chat"
+                        ? unreadChats
+                        : 0;
+                  const IconComp = selected === n.id ? n.icon : (COLORED[n.id] ?? n.icon);
+                  return (
+                    <SideNavItem
+                      key={n.id}
+                      label={n.label}
+                      icon={
+                        isCollapsed && badgeCount > 0 ? (
+                          <span className="relative inline-flex">
+                            <IconComp className="size-4" aria-hidden />
+                            <span
+                              aria-label={`${badgeCount} unread`}
+                              className="absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-bg px-1 text-[10px] font-semibold leading-none text-on-accent"
+                            >
+                              {badgeCount > 99 ? "99+" : badgeCount}
+                            </span>
+                          </span>
+                        ) : (
+                          IconComp
+                        )
+                      }
+                      href={n.page ?? `${onDashboard ? "" : "/dashboard"}#${n.id}`}
+                      isSelected={selected === n.id}
+                      onClick={n.page ? undefined : () => onSelect?.(n.id)}
+                      endContent={
+                        badgeCount > 0 ? (
+                          <Badge
+                            label={badgeCount > 99 ? "99+" : String(badgeCount)}
+                            variant="blue"
+                          />
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
             </SideNavSection>
           ))}
     </SideNav>

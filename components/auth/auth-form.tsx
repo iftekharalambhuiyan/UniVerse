@@ -861,28 +861,30 @@ export function AuthForm({ mode }: { mode: Mode }) {
                     </VStack>
                   ) : mode === "sign-in" ? (
                     <VStack gap={4}>
-                      {notice && <Banner status="success" title={notice} />}
-                      <TextInput
-                        label={adminMode ? "Admin username" : "Email or username"}
-                        autoComplete="username"
-                        autoCapitalize="none"
-                        hasSpellCheck={false}
-                        value={f.identifier}
-                        onChange={set("identifier")}
-                        size="lg"
-                        isRequired
-                        status={status("identifier")}
-                      />
-                      <TextInput
-                        label="Password"
-                        type="password"
-                        autoComplete="current-password"
-                        value={f.password}
-                        onChange={set("password")}
-                        size="lg"
-                        isRequired
-                        status={status("password")}
-                      />
+                      <div className="flex flex-col gap-3">
+                        {notice && <Banner status="success" title={notice} />}
+                        <TextInput
+                          label={adminMode ? "Admin username" : "Email or username"}
+                          autoComplete="username"
+                          autoCapitalize="none"
+                          hasSpellCheck={false}
+                          value={f.identifier}
+                          onChange={set("identifier")}
+                          size="lg"
+                          isRequired
+                          status={status("identifier")}
+                        />
+                        <TextInput
+                          label="Password"
+                          type="password"
+                          autoComplete="current-password"
+                          value={f.password}
+                          onChange={set("password")}
+                          size="lg"
+                          isRequired
+                          status={status("password")}
+                        />
+                      </div>
                       {!adminMode && (
                         <button
                           type="button"

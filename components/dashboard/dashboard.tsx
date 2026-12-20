@@ -405,12 +405,12 @@ export function Dashboard() {
               onClick={toggle}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="glass-pill relative grid size-10 place-items-center rounded-full border border-blue-500/35 bg-blue-500/12 text-blue-600 shadow-xs transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-blue-400"
+              className="glass-pill relative grid size-9 place-items-center rounded-full border border-blue-500/35 bg-blue-500/12 text-blue-600 shadow-xs transition-colors hover:bg-blue-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-blue-400"
             >
               {isDark ? (
-                <Sun className="size-5 text-yellow-500 sm:size-6" aria-hidden />
+                <Sun className="size-4 text-yellow-500" aria-hidden />
               ) : (
-                <Moon className="size-5 text-indigo-500 sm:size-6" aria-hidden />
+                <Moon className="size-4 text-indigo-500" aria-hidden />
               )}
             </button>
 
@@ -423,11 +423,11 @@ export function Dashboard() {
                 onClick={() =>
                   setMenu((m) => (m === "requests" ? null : "requests"))
                 }
-                className="glass-pill relative grid size-10 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-violet-400"
+                className="glass-pill relative grid size-9 place-items-center rounded-full border border-violet-500/35 bg-violet-500/12 text-violet-600 shadow-xs transition-colors hover:bg-violet-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-violet-400"
               >
-                <UserPlus className="size-5 sm:size-6" aria-hidden />
+                <UserPlus className="size-4" aria-hidden />
                 {reqCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
+                  <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-bg px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-surface">
                     {reqCount}
                   </span>
                 )}
@@ -516,11 +516,11 @@ export function Dashboard() {
                     m === "notifications" ? null : "notifications",
                   )
                 }
-                className="glass-pill relative grid size-10 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent sm:size-12 dark:text-amber-400"
+                className="glass-pill relative grid size-9 place-items-center rounded-full border border-amber-500/35 bg-amber-500/12 text-amber-600 shadow-xs transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-accent dark:text-amber-400"
               >
-                <Bell className="size-5 sm:size-6" aria-hidden />
+                <Bell className="size-4" aria-hidden />
                 {unread > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold leading-none text-white ring-2 ring-surface">
+                  <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-bg px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-surface">
                     {unread}
                   </span>
                 )}
