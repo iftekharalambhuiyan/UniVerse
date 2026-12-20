@@ -29,6 +29,7 @@ import { CreateGroupDialog, GroupConversation, useChatGroups } from "@/component
 
 const WS_URL = process.env.NEXT_PUBLIC_WS_URL;
 import { api } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { deptName } from "@/components/auth/departments";
 import { visibleInterval } from "@/lib/visible-interval";
@@ -56,7 +57,10 @@ function Conversation({
 }) {
   const profile = useProfile();
   const me = useMe();
-  const [apiThread, setApiThread] = useState<Thread | null>(null);
+  const threadKey = `chat:dm:${username.toLowerCase()}`;
+  const [apiThread, setApiThread] = useState<Thread | null>(() =>
+    isDemo ? null : readCache<Thread>(threadKey),
+  );
   const [error, setError] = useState("");
   // From "Ask about it" on a listing: the first message about the post arrives written, ready to send
   const [text, setText] = useState(initialAbout);
@@ -188,6 +192,7 @@ function Conversation({
         (t) => {
           if (!live) return;
           lastId.current = t.messages.length ? t.messages[t.messages.length - 1].id : 0;
+          writeCache(threadKey, t);
           setError("");
           setApiThread(t);
         },
@@ -233,7 +238,12 @@ function Conversation({
       }
       const m = await api<Message>(`/chats/${encodeURIComponent(username)}`, { method: "POST", body: { body } });
       lastId.current = Math.max(lastId.current, m.id);
-      setApiThread((t) => t && (t.messages.some((x) => x.id === m.id) ? t : { ...t, messages: [...t.messages, m] }));
+      setApiThread((t) => {
+        if (!t || t.messages.some((x) => x.id === m.id)) return t;
+        const next = { ...t, messages: [...t.messages, m] };
+        writeCache(threadKey, next);
+        return next;
+      });
       setText("");
       setError("");
       onSent?.();
@@ -255,7 +265,12 @@ function Conversation({
     setUnsendingId(messageId);
     try {
       await api(`/chats/${encodeURIComponent(username)}?id=${messageId}`, { method: "DELETE" });
-      setApiThread((t) => (t ? { ...t, messages: t.messages.filter((x) => x.id !== messageId) } : t));
+      setApiThread((t) => {
+        if (!t) return t;
+        const next = { ...t, messages: t.messages.filter((x) => x.id !== messageId) };
+        writeCache(threadKey, next);
+        return next;
+      });
       setConfirmUnsendId(null);
       setError("");
       onSent?.();

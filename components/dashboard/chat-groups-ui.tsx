@@ -16,6 +16,7 @@ import { avatarUrl, useMe } from "@/components/dashboard/use-me";
 import { pushDemoNotification } from "@/components/dashboard/use-notifications";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { api } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { visibleInterval } from "@/lib/visible-interval";
 
@@ -529,7 +530,10 @@ export function GroupConversation({
 }) {
   const me = useMe();
   const profile = useProfile();
-  const [messages, setMessages] = useState<GroupMessage[] | null>(null);
+  const groupMsgKey = `chat:group:${group.id}`;
+  const [messages, setMessages] = useState<GroupMessage[] | null>(() =>
+    isDemo ? null : readCache<GroupMessage[]>(groupMsgKey),
+  );
   const [counts, setCounts] = useState<GroupMemberCounts>({
     accepted: group.memberCount,
     pending: 0,
@@ -568,7 +572,9 @@ export function GroupConversation({
         counts?: GroupMemberCounts;
         allMembers?: GroupMemberEntry[];
       }>(`/chats/groups/${encodeURIComponent(group.id)}/messages`);
-      setMessages(res.messages ?? []);
+      const list = res.messages ?? [];
+      writeCache(groupMsgKey, list);
+      setMessages(list);
       if (res.counts) setCounts(res.counts);
       if (res.allMembers) setAllMembers(res.allMembers);
       setError("");

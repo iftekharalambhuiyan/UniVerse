@@ -384,13 +384,22 @@ function DeadlinesCalendarView({
   const todayKey = dateKey(today);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <Card padding={4} width="100%">
-        <VStack gap={3}>
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+      <Card padding={5} width="100%">
+        <VStack gap={4}>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[16px] font-semibold text-primary">
-              {MONTHS_FULL[viewMonth]} {viewYear}
-            </h2>
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden
+                className="grid size-9 place-items-center rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400"
+              >
+                <Calendar className="size-4" />
+              </span>
+              <h2 className="text-[18px] font-semibold tracking-tight text-primary">
+                {MONTHS_FULL[viewMonth]}{" "}
+                <span className="font-normal text-secondary">{viewYear}</span>
+              </h2>
+            </div>
             <div className="flex items-center gap-1.5">
               <Button
                 label="Today"
@@ -406,7 +415,7 @@ function DeadlinesCalendarView({
                 type="button"
                 onClick={() => shiftMonth(-1)}
                 aria-label="Previous month"
-                className="grid size-8 place-items-center rounded-lg border border-border text-secondary transition-colors hover:bg-wash hover:text-primary"
+                className="glass-pill grid size-8 place-items-center rounded-xl border border-blue-500/20 text-blue-700 transition-colors hover:border-blue-500/45 hover:bg-blue-500/12 dark:text-blue-300"
               >
                 <ChevronLeft className="size-4" />
               </button>
@@ -414,18 +423,18 @@ function DeadlinesCalendarView({
                 type="button"
                 onClick={() => shiftMonth(1)}
                 aria-label="Next month"
-                className="grid size-8 place-items-center rounded-lg border border-border text-secondary transition-colors hover:bg-wash hover:text-primary"
+                className="glass-pill grid size-8 place-items-center rounded-xl border border-blue-500/20 text-blue-700 transition-colors hover:border-blue-500/45 hover:bg-blue-500/12 dark:text-blue-300"
               >
                 <ChevronRight className="size-4" />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center">
+          <div className="grid grid-cols-7 gap-1.5 rounded-xl bg-blue-500/[0.06] py-2 text-center dark:bg-blue-400/[0.08]">
             {WEEKDAYS.map((w) => (
               <span
                 key={w}
-                className="py-1 text-[11px] font-semibold uppercase tracking-wide text-secondary"
+                className="text-[11px] font-semibold uppercase tracking-wider text-blue-700/80 dark:text-blue-300/80"
               >
                 {w}
               </span>
@@ -434,7 +443,7 @@ function DeadlinesCalendarView({
 
           <div className="grid grid-cols-7 gap-1.5">
             {cells.map((cell, idx) => {
-              if (!cell) return <div key={`empty-${idx}`} className="min-h-[72px]" />;
+              if (!cell) return <div key={`empty-${idx}`} className="min-h-[76px]" />;
               const k = dateKey(cell);
               const dayItems = byDay.get(k) ?? [];
               const isSelected = k === selectedKey;
@@ -445,21 +454,23 @@ function DeadlinesCalendarView({
                   key={k}
                   type="button"
                   onClick={() => setSelectedKey(k)}
-                  className={`flex min-h-[72px] flex-col items-start gap-1 rounded-xl border p-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                  className={`flex min-h-[76px] flex-col items-start gap-1 rounded-2xl border p-2 text-left transition-all focus-visible:outline-2 focus-visible:outline-accent ${
                     isSelected
-                      ? "border-blue-500/70 bg-blue-500/12"
+                      ? "border-blue-500/80 bg-gradient-to-br from-blue-600/18 via-blue-500/12 to-indigo-500/10 shadow-[0_6px_18px_-10px_rgba(37,99,235,0.55)] ring-1 ring-blue-500/30"
                       : isToday
-                        ? "border-blue-500/35 bg-blue-500/[0.06] hover:bg-blue-500/10"
-                        : "border-border/70 bg-surface/60 hover:bg-wash"
+                        ? "border-blue-500/45 bg-blue-500/[0.09] hover:bg-blue-500/[0.14]"
+                        : dayItems.length > 0
+                          ? "border-blue-500/20 bg-white/75 hover:border-blue-500/45 hover:bg-blue-500/[0.08] dark:bg-white/[0.05] dark:hover:bg-blue-500/[0.12]"
+                          : "border-blue-500/10 bg-white/45 hover:border-blue-500/30 hover:bg-blue-500/[0.06] dark:bg-white/[0.02] dark:hover:bg-white/[0.05]"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between">
                     <span
-                      className={`text-[12px] font-semibold leading-none ${
+                      className={`grid size-6 place-items-center rounded-full text-[12px] font-semibold leading-none ${
                         isSelected
-                          ? "text-blue-700 dark:text-blue-300"
+                          ? "bg-blue-600 text-white shadow-sm"
                           : isToday
-                            ? "text-accent"
+                            ? "bg-blue-500/20 text-blue-700 dark:text-blue-300"
                             : "text-primary"
                       }`}
                     >
@@ -468,7 +479,7 @@ function DeadlinesCalendarView({
                     {hasUrgent && (
                       <span
                         aria-hidden
-                        className="size-1.5 rounded-full bg-rose-500"
+                        className="size-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]"
                       />
                     )}
                   </div>
@@ -479,11 +490,11 @@ function DeadlinesCalendarView({
                       return (
                         <span
                           key={item.id}
-                          className={`block truncate rounded px-1 py-0.5 text-[10px] font-medium leading-tight ${
+                          className={`block truncate rounded-md px-1.5 py-0.5 text-[10px] font-semibold leading-tight ${
                             isDone
-                              ? "bg-border/60 text-secondary line-through"
+                              ? "bg-blue-500/10 text-secondary line-through"
                               : urgent
-                                ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                                ? "bg-rose-500/16 text-rose-700 dark:text-rose-300"
                                 : "bg-blue-500/15 text-blue-700 dark:text-blue-300"
                           }`}
                         >
@@ -492,7 +503,7 @@ function DeadlinesCalendarView({
                       );
                     })}
                     {dayItems.length > 2 && (
-                      <span className="px-1 text-[10px] font-medium text-secondary">
+                      <span className="px-1 text-[10px] font-medium text-blue-700/80 dark:text-blue-300/80">
                         +{dayItems.length - 2} more
                       </span>
                     )}
@@ -504,14 +515,14 @@ function DeadlinesCalendarView({
         </VStack>
       </Card>
 
-      <Card padding={4} width="100%">
+      <Card padding={5} width="100%">
         <VStack gap={3}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 border-b border-blue-500/15 pb-3">
             <div>
-              <p className="text-[12px] font-medium uppercase tracking-wide text-secondary">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                 Selected Day
               </p>
-              <h3 className="text-[16px] font-semibold text-primary">
+              <h3 className="text-[17px] font-semibold text-primary">
                 {formatDeadlineDate(selectedDate)} {selectedDate.getFullYear()}
               </h3>
             </div>
@@ -519,14 +530,14 @@ function DeadlinesCalendarView({
           </div>
 
           {selectedItems.length ? (
-            <VStack gap={3}>
+            <VStack gap={2}>
               {selectedItems.map((d) => {
                 const isDone = doneIds.has(d.id);
                 const urgent = !isDone && d.inDays <= 5;
                 return (
                   <div
                     key={d.id}
-                    className="flex flex-col gap-2 rounded-xl border border-border/70 bg-wash/40 p-3"
+                    className="flex flex-col gap-2 rounded-2xl border border-blue-500/20 bg-blue-500/[0.05] p-3.5 backdrop-blur-sm dark:bg-white/[0.04]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -574,15 +585,15 @@ function DeadlinesCalendarView({
               })}
             </VStack>
           ) : (
-            <div className="flex flex-col items-center gap-2 py-10 text-center">
-              <span className="grid size-10 place-items-center rounded-full bg-blue-500/12 text-blue-600 dark:text-blue-400">
+            <div className="flex flex-col items-center gap-2 py-12 text-center">
+              <span className="grid size-11 place-items-center rounded-2xl bg-blue-500/12 text-blue-600 dark:text-blue-400">
                 <Calendar className="size-5" aria-hidden />
               </span>
-              <p className="text-[14px] font-medium text-primary">
+              <p className="text-[14px] font-semibold text-primary">
                 No deadlines on this day
               </p>
-              <p className="text-[12px] text-secondary">
-                Select another highlighted date or add a new deadline.
+              <p className="max-w-[24ch] text-[12.5px] text-secondary">
+                Pick another highlighted date or add a new deadline.
               </p>
             </div>
           )}

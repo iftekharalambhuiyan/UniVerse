@@ -1358,15 +1358,61 @@ html[data-resolved-theme="light"] .admin-red-shell {
   --color-accent-hover: #b91c1c;
   --accent-hover: #b91c1c;
   --color-accent-subtle: rgba(220, 38, 38, 0.12);
+  --lg-shell-bg: linear-gradient(
+    165deg,
+    #f9d2d6 0%,
+    #fce4e6 40%,
+    #f8d5d9 74%,
+    #f4c3c9 100%
+  );
+  --lg-shell-color: #f8d5d9;
   --lg-canvas:
-    radial-gradient(60rem 40rem at 8% -10%, rgba(239, 68, 68, 0.18), transparent 60%),
-    radial-gradient(50rem 36rem at 92% 0%, rgba(244, 63, 94, 0.14), transparent 58%),
-    radial-gradient(55rem 42rem at 50% 100%, rgba(251, 146, 60, 0.10), transparent 62%),
-    linear-gradient(180deg, #fff6f6 0%, #fef2f2 45%, #f8fafc 100%);
+    radial-gradient(1080px 680px at 6% -6%, rgba(220, 38, 38, 0.18) 0%, rgba(248, 113, 113, 0.12) 44%, transparent 70%),
+    radial-gradient(960px 640px at 94% 8%, rgba(244, 63, 94, 0.16) 0%, rgba(251, 113, 133, 0.10) 46%, transparent 68%),
+    radial-gradient(940px 680px at 50% 104%, rgba(185, 28, 28, 0.14) 0%, rgba(252, 165, 165, 0.10) 48%, transparent 72%),
+    radial-gradient(620px 440px at 42% 34%, rgba(255, 255, 255, 0.68) 0%, transparent 60%),
+    linear-gradient(150deg, #fce2e5 0%, #fff4f5 36%, #fde7e9 68%, #f8d8dc 100%);
+  --lg-main-border: rgba(185, 28, 28, 0.14);
+  --lg-main-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 rgba(255, 255, 255, 0.85),
+    inset 0 -1px 0 rgba(185, 28, 28, 0.06),
+    0 14px 38px -12px rgba(153, 27, 27, 0.18),
+    0 3px 12px rgba(15, 23, 42, 0.06);
+  --lg-surface: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 245, 246, 0.56) 54%,
+    rgba(254, 230, 233, 0.62) 100%
+  );
+  --lg-surface-strong: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.90) 0%,
+    rgba(255, 241, 242, 0.82) 100%
+  );
+  --lg-surface-hover: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(255, 242, 244, 0.70) 55%,
+    rgba(254, 226, 230, 0.74) 100%
+  );
+  --lg-surface-muted: rgba(255, 238, 240, 0.56);
   --lg-border: rgba(220, 38, 38, 0.16);
   --lg-border-strong: rgba(220, 38, 38, 0.28);
-  --lg-nav-hover: rgba(220, 38, 38, 0.08);
-  --lg-nav-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --lg-border-muted: rgba(185, 28, 28, 0.10);
+  --lg-sidebar: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.80) 0%,
+    rgba(255, 244, 245, 0.68) 55%,
+    rgba(254, 232, 234, 0.74) 100%
+  );
+  --lg-pill: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 241, 242, 0.68) 100%
+  );
+  --lg-nav-hover: rgba(255, 255, 255, 0.82);
+  --lg-nav-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 2px 8px -2px rgba(153, 27, 27, 0.12);
 }
 
 html[data-resolved-theme="dark"] .admin-red-shell {
@@ -1377,6 +1423,8 @@ html[data-resolved-theme="dark"] .admin-red-shell {
   --color-accent-hover: #b91c1c;
   --accent-hover: #b91c1c;
   --color-accent-subtle: rgba(239, 68, 68, 0.18);
+  --lg-shell-bg: linear-gradient(165deg, #1b0a0d 0%, #14080a 55%, #0e0608 100%);
+  --lg-shell-color: #14080a;
   --lg-canvas:
     radial-gradient(58rem 40rem at 10% -8%, rgba(220, 38, 38, 0.26), transparent 62%),
     radial-gradient(48rem 36rem at 90% 4%, rgba(190, 18, 60, 0.22), transparent 58%),
