@@ -288,7 +288,7 @@ export default function Home() {
           data-grow
           className="mx-3 my-28 overflow-hidden rounded-[2rem] border border-[var(--lg-border)] [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)] sm:mx-8 lg:mx-20 lg:my-40 xl:mx-32"
         >
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 px-6 py-16 sm:px-10 lg:px-16 lg:py-24">
+          <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-12 px-6 py-16 sm:px-10 lg:px-12 lg:py-24">
             <SectionHead
               center
               id="pricing"

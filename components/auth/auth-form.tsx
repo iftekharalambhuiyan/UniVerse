@@ -639,7 +639,15 @@ export function AuthForm({ mode }: { mode: Mode }) {
                 ) : step === "code" ? (
                   `We sent a 6-digit code to ${profile().email}.`
                 ) : mode === "sign-up" ? (
-                  "Use your official university email to verify your student identity."
+                  role === "employer"
+                    ? "Create your company account to hire verified students and graduates."
+                    : role === "advertiser"
+                      ? "Create your brand account to promote cafés, events, and workshops."
+                      : "Use your official university email to verify your student identity."
+                ) : role === "employer" ? (
+                  "Sign in to post campus roles and manage student applications."
+                ) : role === "advertiser" ? (
+                  "Sign in to launch and track your campus promotions."
                 ) : (
                   "Sign in with your verified university account."
                 )}
@@ -660,7 +668,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                     <div
                       role="group"
                       aria-label="Account type"
-                      className="mx-auto grid w-full max-w-[320px] grid-cols-3 gap-0.5 rounded-xl border border-blue-500/20 bg-blue-500/[0.05] p-0.5 backdrop-blur-sm dark:border-white/12 dark:bg-white/[0.04]"
+                      className="mx-auto mb-3 grid w-full max-w-[320px] grid-cols-3 gap-0.5 rounded-xl border border-blue-500/20 bg-blue-500/[0.05] p-0.5 backdrop-blur-sm dark:border-white/12 dark:bg-white/[0.04]"
                     >
                       {(
                         [
@@ -763,17 +771,38 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           variant="primary"
                           size="lg"
                         />
-                        <Text type="supporting" color="secondary" justify="center">
-                          {role === "employer" ? (
-                            <NextLink href="/recruit" className="text-accent underline-offset-4 hover:underline">
-                              Go directly to Employer Portal
-                            </NextLink>
-                          ) : (
-                            <NextLink href="/advertise" className="text-accent underline-offset-4 hover:underline">
-                              Go directly to Advertiser Portal
-                            </NextLink>
-                          )}
-                        </Text>
+                        {mode === "sign-in" && (
+                          <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3 text-[12.5px]">
+                            <span className="text-secondary">
+                              {role === "employer" ? "Demo employer: " : "Demo advertiser: "}
+                              <span className="font-mono font-medium text-primary">
+                                {role === "employer" ? "hr@brainstation.example" : "hello@campusbrew.example"}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (role === "employer") {
+                                  setOrgEmail("hr@brainstation.example");
+                                  setOrgPassword("employer123");
+                                  setOrgName("Brain Station 23");
+                                  setOrgContact("Farhan Ahmed");
+                                  setOrgCategory("Software Engineering");
+                                } else {
+                                  setOrgEmail("hello@campusbrew.example");
+                                  setOrgPassword("promoter123");
+                                  setOrgName("Campus Brew Café");
+                                  setOrgContact("Nadia Rahman");
+                                  setOrgCategory("Café / Food");
+                                }
+                                setOrgError("");
+                              }}
+                              className="shrink-0 font-semibold text-accent underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            >
+                              Use demo
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </VStack>
                   ) : mode === "sign-in" && reset ? (
@@ -1163,7 +1192,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
               </form>
             )}
           </div>
-          {g.note && <p className="text-center text-[12px] text-secondary">{g.note}</p>}
+          <p className="text-center text-[12px] text-secondary">
+            {role === "employer"
+              ? "Company details stay visible only on your published job posts."
+              : role === "advertiser"
+                ? "Billing is always capped by your chosen click limit."
+                : g.note}
+          </p>
         </div>
       </section>
       </div>
