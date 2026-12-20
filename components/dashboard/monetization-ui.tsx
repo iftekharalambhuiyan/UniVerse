@@ -77,10 +77,21 @@ export function SponsoredAdCard({
                   : ad.category === "Local Services"
                     ? Sparkles
                     : Coffee;
+  // one stock photo per category (public/ads, from Pexels)
+  const photo =
+    ad.category === "Workshops & Courses" || ad.category === "Campus workshop" ? "workshop"
+    : ad.category === "Events & Fests" ? "events"
+    : ad.category === "Tech & Gadgets" || ad.category === "Electronics" ? "tech"
+    : ad.category === "Books & Stationery" ? "books"
+    : ad.category === "Fashion & Lifestyle" ? "fashion"
+    : ad.category === "Fitness & Health" ? "fitness"
+    : ad.category === "Travel & Housing" ? "housing"
+    : ad.category === "Local Services" ? "services"
+    : "cafe";
   return (
     <article
       aria-label={`Sponsored: ${ad.sponsor}`}
-      className="feed-glass-card rounded-3xl border p-5"
+      className="feed-glass-card rounded-3xl !border-2 !border-amber-400 p-5 dark:!border-amber-500/80"
     >
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -112,6 +123,13 @@ export function SponsoredAdCard({
             <Badge label="Live preview" variant="blue" />
           )}
         </div>
+
+        <img
+          src={`/ads/${photo}.jpg`}
+          alt=""
+          loading="lazy"
+          className="aspect-[2/1] w-full rounded-2xl object-cover"
+        />
 
         <div className="flex flex-col gap-1">
           <h3 className="text-[16px] font-semibold leading-snug text-primary">
