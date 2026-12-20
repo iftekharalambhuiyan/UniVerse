@@ -197,37 +197,29 @@ const SUPPORT_ICON = tint(Heart, "text-rose-500");
 const COLORED = Object.fromEntries(nav.map((n) => [n.id, tint(n.icon, COLORS[n.id] ?? "")]));
 
 const ADMIN_COLORS: Record<string, string> = {
-  overview: "text-blue-600 dark:text-blue-400",
-  students: "text-blue-500",
-  moderation: "text-rose-500",
-  audit: "text-emerald-500",
-  verifications: "text-blue-500",
-  content: "text-amber-500",
-  spaces: "text-orange-500",
-  users: "text-violet-500",
-  marketplace: "text-pink-500",
-  accommodation: "text-teal-500",
-  commute: "text-sky-500",
+  overview: "text-red-600 dark:text-red-400",
+  students: "text-rose-500",
+  spaces: "text-red-500",
+  users: "text-rose-600 dark:text-rose-400",
+  marketplace: "text-red-500",
+  accommodation: "text-rose-500",
+  commute: "text-red-400",
   lostfound: "text-amber-500",
-  tools: "text-violet-500",
-  jobs: "text-emerald-500",
+  tools: "text-rose-400",
+  jobs: "text-red-600 dark:text-red-400",
 };
 
 const adminNav: { id: string; label: string; icon: LucideIcon; section: string }[] = [
   { id: "overview", label: "Overview", icon: Activity, section: "Analytics" },
-  { id: "audit", label: "Audit Log", icon: ShieldCheck, section: "Analytics" },
   { id: "students", label: "Student Insights", icon: Users, section: "Insights" },
   { id: "marketplace", label: "Marketplace Insights", icon: ShoppingBag, section: "Insights" },
   { id: "accommodation", label: "Accommodation Insights", icon: BedDouble, section: "Insights" },
   { id: "commute", label: "Commute Insights", icon: Car, section: "Insights" },
   { id: "lostfound", label: "Lost & Found Insights", icon: PackageSearch, section: "Insights" },
   { id: "tools", label: "Tools Insights", icon: Wrench, section: "Insights" },
-  { id: "moderation", label: "Safety Overview", icon: ShieldAlert, section: "Moderation" },
-  { id: "verifications", label: "ID Verifications", icon: BadgeCheck, section: "Moderation" },
-  { id: "content", label: "Content Queue", icon: Flag, section: "Moderation" },
-  { id: "jobs", label: "Job Posts Management", icon: Briefcase, section: "Moderation" },
-  { id: "spaces", label: "Space Management", icon: LayoutGrid, section: "Moderation" },
-  { id: "users", label: "User Management", icon: UserCog, section: "Moderation" },
+  { id: "jobs", label: "Job Posts Management", icon: Briefcase, section: "Management" },
+  { id: "spaces", label: "Space Management", icon: LayoutGrid, section: "Management" },
+  { id: "users", label: "User Management", icon: UserCog, section: "Management" },
 ];
 
 const ADMIN_COLORED = Object.fromEntries(
@@ -237,7 +229,7 @@ const ADMIN_COLORED = Object.fromEntries(
 const SUN = tint(Sun, "text-yellow-500");
 const MOON = tint(Moon, "text-indigo-400");
 const SETTINGS = tint(Settings, "text-slate-400");
-const BACK = tint(ArrowLeft, "text-blue-600 dark:text-blue-400");
+const BACK = tint(ArrowLeft, "text-red-600 dark:text-red-400");
 
 export function AppFrame({
   selected,
@@ -414,7 +406,7 @@ export function AppFrame({
       }
     >
       {mode === "admin"
-        ? ["Analytics", "Insights", "Moderation"].map((section) => (
+        ? ["Analytics", "Insights", "Management"].map((section) => (
             <SideNavSection key={section} title={section}>
               {adminNav
                 .filter((n) => n.section === section)
@@ -501,7 +493,12 @@ export function AppFrame({
   );
 
   return (
-    <AppShell sideNav={sideNav} variant="wash" height="auto" className="universe-glass-shell">
+    <AppShell
+      sideNav={sideNav}
+      variant="wash"
+      height="auto"
+      className={mode === "admin" ? "universe-glass-shell admin-red-shell" : "universe-glass-shell"}
+    >
       <ToastViewport />
       <RecordingDock />
       <RealtimeBridge enabled={isDemo ? Boolean(clientSession) : Boolean(clientSession || apiAuthed)} />

@@ -96,7 +96,7 @@ import {
 import { canonicalDept, deptName } from "@/components/auth/departments";
 import { genderOfName } from "@/lib/data/gender";
 
-type AdminTab = "overview" | "students" | "moderation" | "audit" | "verifications" | "content" | "spaces" | "users" | "marketplace" | "accommodation" | "commute" | "lostfound" | "tools" | "jobs";
+type AdminTab = "overview" | "students" | "spaces" | "users" | "marketplace" | "accommodation" | "commute" | "lostfound" | "tools" | "jobs";
 
 type AdminUser = {
   id: string;
@@ -179,10 +179,6 @@ const CONTENT_MODULES = [
 const ADMIN_TABS: readonly AdminTab[] = [
   "overview",
   "students",
-  "moderation",
-  "audit",
-  "verifications",
-  "content",
   "spaces",
   "users",
   "marketplace",
@@ -238,9 +234,9 @@ function parseAdminUrl(search: string): AdminRouteState {
   const status = sp.get("status");
   return {
     tab,
-    verifyFilter: tab === "verifications" ? pickOne(status, VERIFY_FILTERS, "Pending") : "Pending",
-    contentStatus: tab === "content" ? pickOne(status, CONTENT_STATUS_FILTERS, "All") : "All",
-    contentModule: tab === "content" ? pickModule(sp.get("module")) : "All",
+    verifyFilter: "Pending",
+    contentStatus: "All",
+    contentModule: "All",
     spaceFilter: tab === "spaces" ? pickOne(status, SPACE_FILTERS, "All") : "All",
     userFilter: tab === "users" ? pickOne(status, USER_FILTERS, "All") : "All",
   };
@@ -249,12 +245,7 @@ function parseAdminUrl(search: string): AdminRouteState {
 function buildAdminUrl(state: AdminRouteState): string {
   const sp = new URLSearchParams();
   if (state.tab !== "overview") sp.set("tab", state.tab);
-  if (state.tab === "verifications") {
-    sp.set("status", state.verifyFilter.toLowerCase());
-  } else if (state.tab === "content") {
-    if (state.contentStatus !== "All") sp.set("status", state.contentStatus.toLowerCase());
-    if (state.contentModule !== "All") sp.set("module", MODULE_SLUG[state.contentModule]);
-  } else if (state.tab === "spaces" && state.spaceFilter !== "All") {
+  if (state.tab === "spaces" && state.spaceFilter !== "All") {
     sp.set("status", state.spaceFilter.toLowerCase());
   } else if (state.tab === "users" && state.userFilter !== "All") {
     sp.set("status", state.userFilter.toLowerCase());
@@ -266,10 +257,6 @@ function buildAdminUrl(state: AdminRouteState): string {
 const ADMIN_NAMES: Record<AdminTab, string> = {
   overview: "Overview",
   students: "Student Insights",
-  moderation: "Safety Overview",
-  audit: "Audit Log",
-  verifications: "ID Verifications",
-  content: "Content Queue",
   spaces: "Space Management",
   users: "User Management",
   marketplace: "Marketplace Insights",
@@ -358,10 +345,6 @@ type ConfirmAction = {
 const ADMIN_TITLES: Record<AdminTab, string> = {
   overview: "Platform health at a glance.",
   students: "Who is on the platform.",
-  moderation: "ID reviews, flagged content and recent admin actions.",
-  audit: "Every admin action, newest first.",
-  verifications: "Review student ID submissions.",
-  content: "Moderate flagged posts and listings.",
   spaces: "Verify official spaces or remove spaces.",
   users: "Find students and suspend or reinstate accounts.",
   marketplace: "What students buy and sell.",
@@ -536,11 +519,6 @@ export function AdminPage() {
     const onPop = () => {
       const parsed = parseAdminUrl(window.location.search);
       setTab(parsed.tab);
-      if (parsed.tab === "verifications") setVerifyFilter(parsed.verifyFilter);
-      if (parsed.tab === "content") {
-        setContentStatus(parsed.contentStatus);
-        setContentModule(parsed.contentModule);
-      }
       if (parsed.tab === "spaces") setSpaceFilter(parsed.spaceFilter);
       if (parsed.tab === "users") setUserFilter(parsed.userFilter);
     };
@@ -1019,7 +997,7 @@ export function AdminPage() {
               <HStack gap={2} wrap="wrap" hAlign="center" className="pt-1">
                 <NextLink
                   href="/dashboard"
-                  className="inline-flex h-10 items-center justify-center rounded-xl bg-blue-600 px-4 text-[14px] font-medium text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-red-600 px-4 text-[14px] font-medium text-white shadow-sm transition hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   Back to Dashboard
                 </NextLink>
@@ -1044,44 +1022,33 @@ export function AdminPage() {
       mode="admin"
       selected={tab}
       onSelect={(id) => navigateTab(id as AdminTab)}
-      adminBadges={{
-        verifications: pendingVerifications.length,
-        content: flaggedItems.length,
-      }}
     >
-      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2.5 px-4 py-3 sm:px-6 lg:h-dvh lg:overflow-hidden lg:px-8 lg:py-4">
-        <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2 px-4 py-2.5 sm:px-6 lg:h-dvh lg:overflow-hidden lg:px-7 lg:py-3">
+        <header className="flex shrink-0 flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
-            <h1 className="flex items-center gap-2.5 text-[26px] font-semibold tracking-tight text-primary">
+            <h1 className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-primary">
               <span
                 aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-500/12 text-blue-600 dark:text-blue-400"
+                className="grid size-8 shrink-0 place-items-center rounded-xl bg-red-500/12 text-red-600 dark:text-red-400"
               >
-                {tab === "overview" && <Activity className="size-5" />}
-                {tab === "students" && <Users className="size-5" />}
-                {tab === "moderation" && <ShieldAlert className="size-5" />}
-                {tab === "audit" && <ShieldCheck className="size-5" />}
-                {tab === "verifications" && <BadgeCheck className="size-5" />}
-                {tab === "content" && <Flag className="size-5" />}
-                {tab === "spaces" && <LayoutGrid className="size-5" />}
-                {tab === "users" && <UserCog className="size-5" />}
-                {tab === "marketplace" && <ShoppingBag className="size-5" />}
-                {tab === "accommodation" && <BedDouble className="size-5" />}
-                {tab === "commute" && <Car className="size-5" />}
-                {tab === "lostfound" && <PackageSearch className="size-5" />}
-                {tab === "tools" && <Wrench className="size-5" />}
-                {tab === "jobs" && <Briefcase className="size-5" />}
+                {tab === "overview" && <Activity className="size-4" />}
+                {tab === "students" && <Users className="size-4" />}
+                {tab === "spaces" && <LayoutGrid className="size-4" />}
+                {tab === "users" && <UserCog className="size-4" />}
+                {tab === "marketplace" && <ShoppingBag className="size-4" />}
+                {tab === "accommodation" && <BedDouble className="size-4" />}
+                {tab === "commute" && <Car className="size-4" />}
+                {tab === "lostfound" && <PackageSearch className="size-4" />}
+                {tab === "tools" && <Wrench className="size-4" />}
+                {tab === "jobs" && <Briefcase className="size-4" />}
               </span>
               <span>{ADMIN_NAMES[tab]}</span>
             </h1>
-            <Text type="body" color="secondary">
+            <Text type="supporting" color="secondary">
               {ADMIN_TITLES[tab]}
             </Text>
           </VStack>
-          <Badge
-            label={queueTotal ? `${queueTotal} pending review` : "All queues clear"}
-            variant={queueTotal ? "blue" : "green"}
-          />
+          <Badge label="Admin Console" variant="blue" />
         </header>
         {detail && <DetailDialog key={detail} title={detail} rows={detailRows(detail)} onClose={() => setDetail(null)} />}
         {!isDemo && apiUsers === null ? (
@@ -1090,22 +1057,22 @@ export function AdminPage() {
         <div className="flex min-h-0 flex-1 flex-col gap-2.5">
         {tab === "overview" && (
           <>
-            <div className="grid shrink-0 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid shrink-0 items-stretch gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {(
                 [
-                  ["Verified students", verifiedStudentTotal, `${pendingVerifications.length} ID reviews pending`, <Users key="i" className="size-4 text-blue-500" aria-hidden />],
-                  ["Active spaces", spaces.length, `${officialSpaces.length} official · ${regularSpaces.length} regular`, <LayoutGrid key="i" className="size-4 text-emerald-500" aria-hidden />],
+                  ["Verified students", verifiedStudentTotal, `${adminUsers.length} total accounts`, <Users key="i" className="size-4 text-red-500" aria-hidden />],
+                  ["Active spaces", spaces.length, `${officialSpaces.length} official · ${regularSpaces.length} regular`, <LayoutGrid key="i" className="size-4 text-rose-500" aria-hidden />],
                   [
                     "Campus listings",
                     isDemo ? productsAll.length + lostFoundAll.length + 8 : (byKind.marketplace ?? 0) + (byKind["lost-found"] ?? 0) + (byKind.jobs ?? 0),
                     `${isDemo ? productsAll.length : (byKind.marketplace ?? 0)} market · ${isDemo ? lostFoundAll.length : (byKind["lost-found"] ?? 0)} lost & found · ${isDemo ? 8 : (byKind.jobs ?? 0)} jobs`,
-                    <Activity key="i" className="size-4 text-violet-500" aria-hidden />,
+                    <Activity key="i" className="size-4 text-red-400" aria-hidden />,
                   ],
-                  ["Moderation queue", queueTotal, `${pendingVerifications.length} ID reviews · ${flaggedItems.length} flagged content`, <ShieldAlert key="i" className="size-4 text-amber-500" aria-hidden />],
+                  ["Universities", uniStats.length, `${new Set(adminUsers.map((u) => canonicalDept(u.department))).size} departments active`, <Building2 key="i" className="size-4 text-amber-500" aria-hidden />],
                 ] as const
               ).map(([label, v, sub, icon]) => (
                 <button key={label} type="button" onClick={() => setDetail(label)} className="group block h-full w-full cursor-pointer rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent">
-                <Card padding={4} width="100%" className="h-full">
+                <Card padding={3} width="100%" className="h-full">
                   <div className="flex h-full flex-col justify-between gap-1">
                     <HStack hAlign="between" vAlign="center">
                       <Text type="supporting" color="secondary">{label}</Text>
@@ -1114,8 +1081,8 @@ export function AdminPage() {
                         <ArrowUpRight className="size-3.5 text-secondary/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
                       </span>
                     </HStack>
-                    <span className="text-[26px] font-semibold leading-none tracking-tight text-primary">{v}</span>
-                    <span title={sub} className="line-clamp-1 text-[13px] text-secondary">{sub}</span>
+                    <span className="text-[22px] font-semibold leading-none tracking-tight text-primary">{v}</span>
+                    <span title={sub} className="line-clamp-1 text-[12px] text-secondary">{sub}</span>
                   </div>
                 </Card>
                 </button>
@@ -1124,17 +1091,16 @@ export function AdminPage() {
 
             <OverviewCharts a={analytics} />
 
-            <div className="grid shrink-0 grid-cols-2 items-stretch gap-3 sm:grid-cols-4 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+            <div className="grid shrink-0 grid-cols-2 items-stretch gap-2.5 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
               {(
                 [
-                  ["Universities", uniStats.length, <Building2 key="i" className="size-3.5 text-blue-500" aria-hidden />],
-                  ["Departments", new Set(adminUsers.map((u) => canonicalDept(u.department))).size, <GraduationCap key="i" className="size-3.5 text-blue-600 dark:text-blue-400" aria-hidden />],
-                  ["Avg. followers", avgFollowers, <Users key="i" className="size-3.5 text-emerald-500" aria-hidden />],
+                  ["Departments", new Set(adminUsers.map((u) => canonicalDept(u.department))).size, <GraduationCap key="i" className="size-3.5 text-red-500" aria-hidden />],
+                  ["Avg. followers", avgFollowers, <Users key="i" className="size-3.5 text-rose-500" aria-hidden />],
                   ...(activity
                     ? ([
-                        ["Feed posts", activity.posts, <Newspaper key="i" className="size-3.5 text-blue-500" aria-hidden />],
-                        ["Connections", activity.connections, <Link2 key="i" className="size-3.5 text-blue-600 dark:text-blue-400" aria-hidden />],
-                        ["Messages", activity.messages, <MessageSquare key="i" className="size-3.5 text-emerald-500" aria-hidden />],
+                        ["Feed posts", activity.posts, <Newspaper key="i" className="size-3.5 text-red-500" aria-hidden />],
+                        ["Connections", activity.connections, <Link2 key="i" className="size-3.5 text-rose-500" aria-hidden />],
+                        ["Messages", activity.messages, <MessageSquare key="i" className="size-3.5 text-red-400" aria-hidden />],
                         ["Workspaces", activity.workspaces, <FolderKanban key="i" className="size-3.5 text-amber-500" aria-hidden />],
                       ] as const)
                     : []),
@@ -1143,7 +1109,7 @@ export function AdminPage() {
                 const interactive = openable.has(label);
                 const tile = (
                   <Card padding={3} width="100%" className="h-full" variant={interactive ? undefined : "muted"}>
-                    <div className="flex h-full flex-col justify-between gap-1.5">
+                    <div className="flex h-full flex-col justify-between gap-1">
                       <HStack hAlign="between" vAlign="center" gap={2}>
                         <Meta>{label}</Meta>
                         <span className="inline-flex items-center gap-1">
@@ -1153,7 +1119,7 @@ export function AdminPage() {
                           )}
                         </span>
                       </HStack>
-                      <span className="text-[20px] font-semibold leading-none text-primary">{n}</span>
+                      <span className="text-[18px] font-semibold leading-none text-primary">{n}</span>
                     </div>
                   </Card>
                 );
@@ -1165,28 +1131,6 @@ export function AdminPage() {
                   <div key={label} className="h-full">{tile}</div>
                 );
               })}
-              <button
-                type="button"
-                onClick={() => setDetail("Approval rate")}
-                className="group block h-full w-full cursor-pointer rounded-[var(--radius-card,1rem)] text-left transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <Card padding={3} width="100%" className="h-full" variant="muted">
-                  <div className="flex h-full flex-col justify-between gap-1.5">
-                    <HStack hAlign="between" vAlign="center" gap={2}>
-                      <Meta>{decided ? `Approval rate (${approvedN}/${decided})` : "Approval rate"}</Meta>
-                      <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="size-3.5 text-emerald-500" aria-hidden />
-                        <ArrowUpRight className="size-3 text-secondary/70 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent" aria-hidden />
-                      </span>
-                    </HStack>
-                    <Gauge
-                      small
-                      pct={decided ? Math.round((approvedN / decided) * 100) : 0}
-                      emptyLabel={decided === 0 ? "No reviews" : undefined}
-                    />
-                  </div>
-                </Card>
-              </button>
             </div>
           </>
         )}
@@ -1199,369 +1143,6 @@ export function AdminPage() {
         {tab === "jobs" && <JobModeration items={analytics?.items ?? []} onRemove={removeJob} busyKey={busyKey} />}
 
         {tab === "students" && <StudentInsights users={studentUsers} />}
-
-        {tab === "moderation" && (
-          <>
-            <Stats>
-              <Stat label="IDs waiting" value={verifyCount("pending")} sub={`of ${verifications.length} submitted`} onClick={() => setDetail("IDs waiting")} />
-              <Stat label="Flagged items" value={flaggedItems.length} sub="waiting in Content Queue" onClick={() => setDetail("Flagged items")} />
-              <Stat label="Approval rate" value={decided ? `${Math.round((approvedN / decided) * 100)}%` : "—"} sub={`${approvedN} of ${decided} ID reviews`} onClick={() => setDetail("Approval rate")} />
-              <Stat label="Content reviewed" value={clearedModCount + removedModCount} sub={`${clearedModCount} cleared · ${removedModCount} removed`} onClick={() => setDetail("Content reviewed")} />
-            </Stats>
-            <SafetyCharts
-              submitted={verifications.length}
-              reviewed={decided}
-              approved={approvedN}
-              status={[
-                { name: "Pending", value: verifyCount("pending") },
-                { name: "Approved", value: verifyCount("approved") },
-                { name: "Rejected", value: verifyCount("rejected") },
-              ]}
-              modules={moduleStats.map(([name, value]) => ({ name, value }))}
-              onStatus={(v) => {
-                const next = (VERIFY_FILTERS as readonly string[]).includes(v) ? (v as VerifyFilter) : "All";
-                setVerifyFilter(next);
-                setTab("verifications");
-                pushRoute(currentRouteState({ tab: "verifications", verifyFilter: next }));
-              }}
-              onModule={(m) => {
-                const mod = (CONTENT_MODULES as readonly string[]).includes(m) ? (m as ContentModuleFilter) : "All";
-                setContentModule(mod);
-                setContentStatus("Flagged");
-                setTab("content");
-                pushRoute(currentRouteState({ tab: "content", contentModule: mod, contentStatus: "Flagged" }));
-              }}
-            />
-            <Card padding={3} width="100%" className="shrink-0">
-              <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
-                <div className="min-w-0">
-                  <span className="text-[13px] font-semibold text-primary">Recent admin actions</span>
-                  {sortedAudit[0] && (
-                    <Meta>
-                      Latest: {sortedAudit[0].action} · {sortedAudit[0].target} ({formatRelativeTime(sortedAudit[0].createdAt, sortedAudit[0].time)})
-                    </Meta>
-                  )}
-                </div>
-                <HStack gap={2}>
-                  <Button label="Search all actions" size="sm" variant="secondary" onClick={() => setDetail("Admin audit log")} />
-                  <Button label="Open audit tab" size="sm" variant="ghost" onClick={() => navigateTab("audit")} />
-                </HStack>
-              </HStack>
-            </Card>
-          </>
-        )}
-
-        {tab === "audit" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
-            <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
-              <div className="min-w-60 flex-1">
-                <SearchBox
-                  label="Search audit log"
-                  value={auditQ}
-                  onChange={setAuditQ}
-                  placeholder="Search audit actions, actors, or targets…"
-                />
-              </div>
-              {auditQ.trim() && (
-                <Button label="Clear search" variant="ghost" size="sm" onClick={() => setAuditQ("")} />
-              )}
-              {filteredAudit.length > 0 && (
-                <span title={auditQ.trim() ? "Exports the currently filtered audit entries as CSV" : "Exports all audit log entries as CSV"}>
-                  <Button
-                    label={auditQ.trim() ? `Export filtered (${filteredAudit.length})` : "Export CSV"}
-                    variant="secondary"
-                    size="sm"
-                    icon={<Download className="size-3.5" />}
-                    onClick={exportAudit}
-                  />
-                </span>
-              )}
-              {isDemo && audit.length > 0 && (
-                <Button
-                  label="Reset to demo log"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setAudit(INITIAL_AUDIT);
-                    showToast({ body: "Audit log reset to demo entries." });
-                  }}
-                />
-              )}
-            </HStack>
-
-            {sortedAudit.length === 0 ? (
-              <Empty
-                title="No audit entries yet"
-                body="Actions taken on verifications, content, spaces, and users appear here."
-              />
-            ) : filteredAudit.length === 0 ? (
-              <Empty
-                title="No matching audit entries"
-                body={`Nothing matches "${auditQ.trim()}". Clear the search to see all ${sortedAudit.length} entries.`}
-              />
-            ) : (
-              <>
-                <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-                <ListCard>
-                    {auditPages.page.map((a) => (
-                      <ListRow key={a.id}>
-                        <VStack gap={0.5}>
-                          <HStack gap={2} vAlign="center">
-                            <Badge label={a.actor} variant="blue" />
-                            <span className="text-[14px] font-medium text-primary">{a.action}</span>
-                          </HStack>
-                          <Meta>{a.target}</Meta>
-                        </VStack>
-                        <span title={exactTimestamp(a.createdAt, a.time)} className="shrink-0 text-[13px] text-secondary">
-                          {formatRelativeTime(a.createdAt, a.time)}
-                        </span>
-                      </ListRow>
-                    ))}
-                </ListCard>
-                </div>
-                {auditPages.pager}
-              </>
-            )}
-          </div>
-        )}
-
-        {tab === "verifications" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
-            <Toolbar>
-            <SearchBox
-              label="Search verifications"
-              placeholder="Search by name, username, university or student ID…"
-              value={verifyQ}
-              onChange={setVerifyQ}
-            />
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <Chips
-                options={VERIFY_FILTERS}
-                value={verifyFilter}
-                onChange={(v) => {
-                  setVerifyFilter(v);
-                  pushRoute(currentRouteState({ tab: "verifications", verifyFilter: v }));
-                }}
-                counts={{
-                  Pending: verifyCount("pending"),
-                  Approved: verifyCount("approved"),
-                  Rejected: verifyCount("rejected"),
-                  All: verifications.length,
-                }}
-              />
-              {(verifyQ.trim() || verifyFilter !== "Pending") && (
-                <Button
-                  label="Clear filters"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setVerifyQ("");
-                    setVerifyFilter("Pending");
-                    pushRoute(currentRouteState({ tab: "verifications", verifyFilter: "Pending" }));
-                  }}
-                />
-              )}
-            </HStack>
-            </Toolbar>
-            {verifications.length === 0 ? (
-              <Empty title="No verification requests yet" body="Student ID verification submissions will appear here." />
-            ) : filteredVerifications.length === 0 && (
-              <Empty
-                title="No matching requests"
-                body={
-                  verifyQ.trim()
-                    ? `Nothing matches "${verifyQ.trim()}" under ${verifyFilter}.`
-                    : `No ${verifyFilter.toLowerCase()} ID verification requests.`
-                }
-              />
-            )}
-            <div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-            <ListCard>
-            {verifyPages.page.map((v) => (
-              <ListRow key={v.id}>
-                  <HStack gap={3} vAlign="center">
-                    <Avatar name={v.name} src={photoOf(v.name)} size="md" />
-                    <VStack gap={0.5}>
-                      <HStack gap={2} vAlign="center" wrap="wrap">
-                        <span className="text-[15px] font-semibold text-primary">
-                          {v.name}
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[12px] font-medium text-blue-600 dark:text-blue-300">
-                          <UniMark short={v.university} className="size-3.5 shrink-0 rounded-full" />
-                          <span>{v.university}</span>
-                        </span>
-                        <Badge
-                          label={v.status.charAt(0).toUpperCase() + v.status.slice(1)}
-                          variant={
-                            v.status === "approved"
-                              ? "green"
-                              : v.status === "rejected"
-                                ? undefined
-                                : "blue"
-                          }
-                        />
-                      </HStack>
-                      <Meta>
-                        @{v.username} · {deptName(v.department)} · {v.year} · ID: {v.studentIdNo} ·{" "}
-                        {v.submittedAt}
-                      </Meta>
-                      <Text type="supporting" color="secondary">
-                        {v.note}
-                      </Text>
-                    </VStack>
-                  </HStack>
-
-                  {v.status === "pending" && (
-                    <HStack gap={2}>
-                      <Button
-                        label={busyKey === `verify:${v.id}` ? "Saving…" : "Approve"}
-                        size="sm"
-                        variant="primary"
-                        isDisabled={busyKey !== null}
-                        icon={<Check className="size-3.5" />}
-                        onClick={() => reviewVerification(v, "approved")}
-                      />
-                      <Button
-                        label="Reject"
-                        size="sm"
-                        variant="ghost"
-                        isDisabled={busyKey !== null}
-                        icon={<X className="size-3.5" />}
-                        onClick={() => reviewVerification(v, "rejected")}
-                      />
-                    </HStack>
-                  )}
-                </ListRow>
-            ))}
-            </ListCard>
-            </div>
-            {verifyPages.pager}
-          </div>
-        )}
-
-        {tab === "content" && (
-          <div className="flex min-h-0 flex-1 flex-col gap-3">
-            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
-              <SearchBox
-                label="Search moderation queue"
-                placeholder="Search flagged posts, listings, authors, or reasons…"
-                value={contentQ}
-                onChange={setContentQ}
-              />
-              <Selector
-                label="Content type"
-                isLabelHidden
-                options={CONTENT_MODULES.map((mod) => ({
-                  value: mod,
-                  label:
-                    mod === "All"
-                      ? `All types (${contentModuleCounts.All})`
-                      : `${mod} (${contentModuleCounts[mod]})`,
-                }))}
-                value={contentModule}
-                onChange={(v) => {
-                  const next = (v ?? "All") as ContentModuleFilter;
-                  setContentModule(next);
-                  pushRoute(currentRouteState({ tab: "content", contentModule: next }));
-                }}
-              />
-            </div>
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <Chips
-                options={CONTENT_STATUS_FILTERS}
-                value={contentStatus}
-                onChange={(v) => {
-                  setContentStatus(v);
-                  pushRoute(currentRouteState({ tab: "content", contentStatus: v }));
-                }}
-                counts={{
-                  All: activeModItems.filter((m) => contentModule === "All" || m.module === contentModule).length,
-                  Flagged: activeModItems.filter((m) => matchContentStatus(m, "Flagged") && (contentModule === "All" || m.module === contentModule)).length,
-                  Approved: activeModItems.filter((m) => matchContentStatus(m, "Approved") && (contentModule === "All" || m.module === contentModule)).length,
-                }}
-              />
-              {(contentStatus !== "All" || contentModule !== "All" || contentQ.trim()) && (
-                <Button
-                  label="Clear filters"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setContentQ("");
-                    setContentStatus("All");
-                    setContentModule("All");
-                    pushRoute(currentRouteState({ tab: "content", contentStatus: "All", contentModule: "All" }));
-                  }}
-                />
-              )}
-            </HStack>
-            {activeModItems.length === 0 ? (
-              <Empty
-                title="Queue is clear"
-                body="There are no active or flagged moderation items right now."
-              />
-            ) : filteredModeration.length === 0 ? (
-              <Empty
-                title="No matching items"
-                body={
-                  contentQ.trim()
-                    ? `Nothing matches "${contentQ.trim()}" with the selected filters.`
-                    : "No items match the selected status and module filters."
-                }
-              />
-            ) : (
-              <>
-<div className="slim-scroll min-h-0 flex-1 overflow-y-auto">
-<ListCard>
-                {contentPages.page.map((item) => (
-                  <ListRow key={item.id}>
-                      <VStack gap={1}>
-                        <HStack gap={1.5} wrap="wrap">
-                          <Badge label={item.module} variant="blue" />
-                          <Badge label={item.university} />
-                          {item.flagged && (
-                            <Badge label="Flagged" variant="purple" />
-                          )}
-                          {item.status === "approved" && (
-                            <Badge label="Approved" variant="blue" />
-                          )}
-                        </HStack>
-                        <span className="text-[15px] font-semibold text-primary">
-                          {item.title}
-                        </span>
-                        <Meta>
-                          By {item.author} · {item.createdAt} · {item.reason}
-                        </Meta>
-                      </VStack>
-
-                      <HStack gap={2}>
-                        {item.status !== "approved" && (
-                          <Button
-                            label={busyKey === `mod:${item.id}` ? "Saving…" : "Approve"}
-                            size="sm"
-                            variant="secondary"
-                            isDisabled={busyKey !== null}
-                            icon={<Check className="size-3.5" />}
-                            onClick={() => moderateItem(item, "approved")}
-                          />
-                        )}
-                        <Button
-                          label="Remove"
-                          size="sm"
-                          variant="ghost"
-                          isDisabled={busyKey !== null}
-                          icon={<Trash2 className="size-3.5 text-red-500" />}
-                          onClick={() => moderateItem(item, "removed")}
-                        />
-                      </HStack>
-                    </ListRow>
-                ))}
-              </ListCard>
-              </div>
-              {contentPages.pager}
-              </>
-            )}
-          </div>
-        )}
 
         {tab === "spaces" && (
           <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -1622,7 +1203,7 @@ export function AdminPage() {
                               variant={official ? "blue" : undefined}
                             />
                             {s.university && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[12px] font-medium text-blue-600 dark:text-blue-300">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-2 py-0.5 text-[12px] font-medium text-red-600 dark:text-red-300">
                                 <UniMark short={s.university} className="size-3.5 shrink-0 rounded-full" />
                                 <span>{s.university}</span>
                               </span>
@@ -1718,7 +1299,7 @@ export function AdminPage() {
                             <span className="text-[15px] font-semibold text-primary">
                               {s.name}
                             </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[12px] font-medium text-blue-600 dark:text-blue-300">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-2 py-0.5 text-[12px] font-medium text-red-600 dark:text-red-300">
                               <UniMark short={s.university} className="size-3.5 shrink-0 rounded-full" />
                               <span>{s.university}</span>
                             </span>

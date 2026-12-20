@@ -32,9 +32,9 @@ import { Button } from "@astryxdesign/core/Button";
 import { Meta } from "@/components/dashboard/feature-ui";
 import { useColorMode } from "@/components/theme-mode";
 
-// Categorical slots in a fixed, colour-blind-checked order (dataviz reference palette); dark steps validated on the dark card
-const DARK = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
-const LIGHT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+// Categorical slots in a fixed, colour-blind-checked order (red-primary for the admin console); dark steps validated on the dark card
+const DARK = ["#ef4444", "#f97316", "#f43f5e", "#d97706", "#ec4899", "#14b8a6", "#a855f7", "#fb7185"];
+const LIGHT = ["#dc2626", "#ea580c", "#e11d48", "#b45309", "#db2777", "#0d9488", "#7c3aed", "#be123c"];
 const OTHER = "#7c8597";
 
 export type Datum = { name: string; value: number };
@@ -150,7 +150,7 @@ export function ChartCard({
   title,
   sub,
   data,
-  height = 148,
+  height = 132,
   className = "",
   children,
 }: {
@@ -164,10 +164,10 @@ export function ChartCard({
   const [table, setTable] = useState(false);
   return (
     <Card padding={3} width="100%" className={`h-full min-w-0 ${className}`}>
-      <div className="flex h-full min-w-0 flex-col gap-2">
-        <div className="flex items-start justify-between gap-3">
+      <div className="flex h-full min-w-0 flex-col gap-1.5">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[15px] font-semibold text-primary">{title}</div>
+            <div className="text-[14px] font-semibold leading-tight text-primary">{title}</div>
             {sub && <Meta>{sub}</Meta>}
           </div>
           {data && (
@@ -210,7 +210,7 @@ export function ChartCard({
 export function ChartGrid({ children, cols = 3 }: { children: ReactNode; cols?: 3 | 4 }) {
   return (
     <div
-      className={`grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 ${
+      className={`grid grid-cols-1 items-stretch gap-2.5 md:grid-cols-2 ${
         cols === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"
       }`}
     >

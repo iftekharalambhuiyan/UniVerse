@@ -168,7 +168,7 @@ export function Stat({
 }
 
 export function Stats({ children }: { children: ReactNode }) {
-  return <div className="grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>;
+  return <div className="grid shrink-0 grid-cols-2 gap-2.5 lg:grid-cols-4">{children}</div>;
 }
 
 /* ---------------------------------------------------------------- overview */
@@ -204,24 +204,23 @@ export function OverviewCharts({ a }: { a?: AdminAnalytics }) {
         <AreaTrend data={regs} unit="new accounts" brush onRange={(f, t) => setRange([f, t])} />
       </ChartCard>
       <ChartCard title="Average usage time" sub="Estimated from activity in the last 30 days" data={toData(daily)}>
-        <div className="flex h-full flex-col gap-3">
-          <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div className="flex h-full flex-col gap-1.5">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
             <span className="flex flex-col">
-              <span className="text-[30px] font-semibold leading-none tracking-tight text-primary">
+              <span className="text-[24px] font-semibold leading-none tracking-tight text-primary">
                 {sess?.avgMin ?? 0}
-                <span className="ml-1 text-[14px] font-medium text-secondary">min</span>
+                <span className="ml-1 text-[12px] font-medium text-secondary">min</span>
               </span>
               <Meta>per session (median {sess?.medianMin ?? 0} min)</Meta>
             </span>
-            <span className="flex flex-col gap-0.5 text-[12px]">
-              <span className="inline-flex items-center gap-1"><Timer className="size-3.5" aria-hidden />{sess?.sessions ?? 0} sessions</span>
-              <span className="inline-flex items-center gap-1"><Clock className="size-3.5" aria-hidden />{sess && sess.users ? (sess.sessions / sess.users).toFixed(1) : 0} per active student</span>
+            <span className="flex flex-col gap-0.5 text-[11px]">
+              <span className="inline-flex items-center gap-1"><Timer className="size-3" aria-hidden />{sess?.sessions ?? 0} sessions</span>
+              <span className="inline-flex items-center gap-1"><Clock className="size-3" aria-hidden />{sess && sess.users ? (sess.sessions / sess.users).toFixed(1) : 0} per student</span>
             </span>
           </div>
           <div className="min-h-0 flex-1">
             <AreaTrend data={toData(daily)} unit="active students" />
           </div>
-          <span className="text-[11px] leading-snug">Daily active students. Actions less than 30 minutes apart count as one session.</span>
         </div>
       </ChartCard>
       <ChartCard title="Actions by hour" sub={day !== undefined ? `${WEEK[day]} only · click to filter the weekdays` : "Click an hour to filter the weekdays"} data={byHour}>

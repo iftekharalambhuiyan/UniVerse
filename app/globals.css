@@ -1346,3 +1346,74 @@ html[data-resolved-theme="dark"] .loader-glass {
 .loader-glass p {
   color: inherit;
 }
+
+/* ---------------------------------------------------------------------------
+ * Admin Panel: scoped crimson / red liquid-glass theme
+ * ------------------------------------------------------------------------- */
+html[data-resolved-theme="light"] .admin-red-shell {
+  --color-accent: #dc2626;
+  --accent: #dc2626;
+  --color-accent-bg: #dc2626;
+  --accent-bg: #dc2626;
+  --color-accent-hover: #b91c1c;
+  --accent-hover: #b91c1c;
+  --color-accent-subtle: rgba(220, 38, 38, 0.12);
+  --lg-canvas:
+    radial-gradient(60rem 40rem at 8% -10%, rgba(239, 68, 68, 0.18), transparent 60%),
+    radial-gradient(50rem 36rem at 92% 0%, rgba(244, 63, 94, 0.14), transparent 58%),
+    radial-gradient(55rem 42rem at 50% 100%, rgba(251, 146, 60, 0.10), transparent 62%),
+    linear-gradient(180deg, #fff6f6 0%, #fef2f2 45%, #f8fafc 100%);
+  --lg-border: rgba(220, 38, 38, 0.16);
+  --lg-border-strong: rgba(220, 38, 38, 0.28);
+  --lg-nav-hover: rgba(220, 38, 38, 0.08);
+  --lg-nav-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html[data-resolved-theme="dark"] .admin-red-shell {
+  --color-accent: #f87171;
+  --accent: #f87171;
+  --color-accent-bg: #dc2626;
+  --accent-bg: #dc2626;
+  --color-accent-hover: #b91c1c;
+  --accent-hover: #b91c1c;
+  --color-accent-subtle: rgba(239, 68, 68, 0.18);
+  --lg-canvas:
+    radial-gradient(58rem 40rem at 10% -8%, rgba(220, 38, 38, 0.26), transparent 62%),
+    radial-gradient(48rem 36rem at 90% 4%, rgba(190, 18, 60, 0.22), transparent 58%),
+    radial-gradient(56rem 42rem at 50% 105%, rgba(153, 27, 27, 0.18), transparent 64%),
+    linear-gradient(180deg, #16090b 0%, #11080a 50%, #0b0708 100%);
+  --lg-border: rgba(248, 113, 113, 0.16);
+  --lg-border-strong: rgba(248, 113, 113, 0.30);
+  --lg-nav-hover: rgba(239, 68, 68, 0.12);
+  --lg-nav-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-resolved-theme="light"] .admin-red-shell .astryx-side-nav-item[data-selected="selected"],
+html[data-resolved-theme="dark"] .admin-red-shell .astryx-side-nav-item[data-selected="selected"] {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 6px 16px -6px rgba(185, 28, 28, 0.55);
+}
+
+html[data-resolved-theme="light"] .admin-red-shell .astryx-button[data-variant="primary"],
+html[data-resolved-theme="dark"] .admin-red-shell .astryx-button[data-variant="primary"] {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%) !important;
+  border-color: rgba(185, 28, 28, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 12px -4px rgba(185, 28, 28, 0.45);
+}
+
+html[data-resolved-theme="light"] .admin-red-shell .astryx-badge[data-variant="blue"],
+html[data-resolved-theme="dark"] .admin-red-shell .astryx-badge[data-variant="blue"] {
+  background: rgba(220, 38, 38, 0.14);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.25);
+}
+html[data-resolved-theme="dark"] .admin-red-shell .astryx-badge[data-variant="blue"] {
+  color: #fca5a5;
+}
+
+/* Admin red wordmark accent */
+html[data-resolved-theme] .admin-red-shell .text-accent-bg {
+  color: #ef4444 !important;
+}
