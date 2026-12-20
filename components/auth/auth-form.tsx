@@ -772,7 +772,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                           size="lg"
                         />
                         {mode === "sign-in" && (
-                          <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3 text-[12.5px]">
+                          <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/60 pt-4 text-[12.5px]">
                             <span className="text-secondary">
                               {role === "employer" ? "Demo employer: " : "Demo advertiser: "}
                               <span className="font-mono font-medium text-primary">
@@ -1194,13 +1194,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
               </form>
             )}
           </div>
-          <p className="text-center text-[12px] text-secondary">
-            {role === "employer"
-              ? "Company details stay visible only on your published job posts."
-              : role === "advertiser"
-                ? "Billing is always capped by your chosen click limit."
-                : g.note}
-          </p>
+          {role === "student" && g.note && (
+            <p className="text-center text-[12px] text-secondary">{g.note}</p>
+          )}
         </div>
       </section>
       </div>

@@ -434,25 +434,29 @@ export function ApiProfileForm() {
     { label: "Say what you are looking for", done: Boolean(p.lookingFor?.length), weight: 10 },
     { label: "Add a link", done: Boolean(p.github || p.linkedin || p.portfolio), weight: 10 },
     { label: "Upload your CV", done: Boolean(p.cvName), weight: 15 },
-    { label: "Add your hometown", done: Boolean(p.hometown), weight: 10 },
+    {
+      label: "Upload both sides of ID card",
+      done: Boolean((idCardPhoto || p.idCardV) && (idCardBackPhoto || p.idCardBackV)),
+      weight: 10,
+    },
   ];
   const percent = weightedSteps.reduce((sum, s) => sum + (s.done ? s.weight : 0), 0);
   const remainingPct = 100 - percent;
   return (
     <VStack gap={6}>
       {crop && <PhotoCropper file={crop} onCancel={() => setCrop(null)} onDone={(cropped) => { setCrop(null); upload("avatar", cropped); }} />}
-      <Dialog isOpen={previewOpen} onOpenChange={setPreviewOpen} width={680}>
+      <Dialog isOpen={previewOpen} onOpenChange={setPreviewOpen} width={740}>
         <DialogHeader
-          title="Profile preview"
-          subtitle="How your profile appears from a peer's or recruiter's point of view."
+          title="Profile Preview"
+          subtitle="Structured view of what peers and recruiters see."
           onOpenChange={setPreviewOpen}
         />
-        <div className="slim-scroll max-h-[calc(76vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-1">
-          <div className="glass-pill mb-4 flex gap-1.5 rounded-2xl border border-blue-500/20 p-1">
+        <div className="max-h-[calc(78vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-2xl border border-blue-500/20 bg-blue-500/[0.04] p-1.5">
             <button
               type="button"
               onClick={() => setPreviewMode("peer")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
+              className={`flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all ${
                 previewMode === "peer"
                   ? "bg-blue-600 text-white shadow-sm"
                   : "text-secondary hover:bg-blue-500/10 hover:text-primary"
@@ -464,7 +468,7 @@ export function ApiProfileForm() {
             <button
               type="button"
               onClick={() => setPreviewMode("recruiter")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${
+              className={`flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-[13px] font-semibold transition-all ${
                 previewMode === "recruiter"
                   ? "bg-blue-600 text-white shadow-sm"
                   : "text-secondary hover:bg-blue-500/10 hover:text-primary"
@@ -476,57 +480,55 @@ export function ApiProfileForm() {
           </div>
 
           <div className="glass-card overflow-hidden rounded-2xl border border-blue-500/20">
-            {/* Themed blue hero banner */}
-            <div className="relative bg-gradient-to-r from-blue-600/20 via-blue-500/14 to-blue-400/10 px-5 pb-4 pt-5">
-              <div className="flex flex-wrap items-start justify-between gap-4">
+            {/* Clean blue hero banner */}
+            <div className="relative border-b border-blue-500/15 bg-gradient-to-r from-blue-600/18 via-blue-500/10 to-sky-400/10 px-6 py-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <span className="glass-avatar-ring inline-flex shrink-0 rounded-full">
                     <Avatar name={f.name || me.name} src={photo} size={72} />
                   </span>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-[20px] font-semibold tracking-tight text-primary">
+                      <h3 className="text-[21px] font-semibold tracking-tight text-primary">
                         {f.name || me.name}
                       </h3>
-                      <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-blue-600 dark:text-blue-400">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/12 px-2 py-0.5 text-[11.5px] font-semibold text-blue-600 dark:text-blue-300">
                         <BadgeCheck className="size-3.5" aria-hidden />
                         Verified
                       </span>
                       {showSupporterBadge && <SupporterBadge compact />}
                     </div>
-                    <p className="text-[13px] text-secondary">@{f.username}</p>
-                    {p.headline ? (
-                      <p className="mt-1 text-[14px] font-medium text-primary">{p.headline}</p>
-                    ) : (
-                      <p className="mt-1 text-[13px] italic text-secondary">No headline added yet</p>
+                    <p className="mt-0.5 text-[13px] text-secondary">@{f.username}</p>
+                    {p.headline && (
+                      <p className="mt-1.5 text-[14px] font-medium text-primary/95">{p.headline}</p>
                     )}
                   </div>
                 </div>
-                <span className="rounded-full border border-blue-500/30 bg-blue-500/12 px-2.5 py-1 text-[11.5px] font-semibold text-blue-700 dark:text-blue-300">
-                  {previewMode === "peer" ? "Find Peers POV" : "Job Applicant POV"}
+                <span className="rounded-full border border-blue-500/25 bg-blue-500/10 px-3 py-1 text-[11.5px] font-semibold text-blue-700 dark:text-blue-200">
+                  {previewMode === "peer" ? "Find Peers" : "Applicant Card"}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-col gap-3.5 p-5">
+            <div className="flex flex-col gap-5 p-6">
               {/* Structured quick facts grid */}
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">University</p>
-                  <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">{f.university || "Not set"}</p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="rounded-xl border border-border/70 bg-black/[0.02] px-3.5 py-3 dark:bg-white/[0.03]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">University</p>
+                  <p className="mt-1 truncate text-[13.5px] font-medium text-primary">{f.university || "—"}</p>
                 </div>
-                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Department</p>
-                  <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">{f.department || "Not set"}</p>
+                <div className="rounded-xl border border-border/70 bg-black/[0.02] px-3.5 py-3 dark:bg-white/[0.03]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">Department</p>
+                  <p className="mt-1 truncate text-[13.5px] font-medium text-primary">{f.department || "—"}</p>
                 </div>
-                <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Year of study</p>
-                  <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">{f.year || "Not set"}</p>
+                <div className="rounded-xl border border-border/70 bg-black/[0.02] px-3.5 py-3 dark:bg-white/[0.03]">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">Year of Study</p>
+                  <p className="mt-1 truncate text-[13.5px] font-medium text-primary">{f.year || "—"}</p>
                 </div>
                 {p.hometown && (
-                  <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Hometown</p>
-                    <p className="mt-0.5 inline-flex items-center gap-1 truncate text-[13.5px] font-medium text-primary">
+                  <div className="rounded-xl border border-border/70 bg-black/[0.02] px-3.5 py-3 dark:bg-white/[0.03]">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">Hometown</p>
+                    <p className="mt-1 inline-flex items-center gap-1.5 truncate text-[13.5px] font-medium text-primary">
                       <MapPin className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
                       {p.hometown}
                     </p>
@@ -534,15 +536,15 @@ export function ApiProfileForm() {
                 )}
                 {previewMode === "recruiter" && (
                   <>
-                    <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5 sm:col-span-2 lg:col-span-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Contact email</p>
-                      <p className="mt-0.5 truncate text-[13.5px] font-medium text-primary">
-                        {me.email || "verified@university.edu"}
+                    <div className="rounded-xl border border-border/70 bg-black/[0.02] px-3.5 py-3 dark:bg-white/[0.03] sm:col-span-2 lg:col-span-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">Contact Email</p>
+                      <p className="mt-1 truncate text-[13.5px] font-medium text-primary">
+                        {me.email || "—"}
                       </p>
                     </div>
-                    <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] px-3 py-2.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">Profile strength</p>
-                      <p className="mt-0.5 text-[13.5px] font-semibold text-blue-700 dark:text-blue-300">
+                    <div className="rounded-xl border border-border/70 bg-black/[0.02] px-3.5 py-3 dark:bg-white/[0.03]">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-secondary">Profile Strength</p>
+                      <p className="mt-1 text-[13.5px] font-semibold text-blue-600 dark:text-blue-300">
                         {percent}% complete
                       </p>
                     </div>
@@ -551,12 +553,14 @@ export function ApiProfileForm() {
               </div>
 
               {/* About section */}
-              <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.04] p-3.5">
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-secondary">About</p>
-                <p className="text-[13.5px] leading-relaxed text-primary">
-                  {p.bio?.trim() || "No bio added yet. Write a short introduction in About you so people get to know you faster."}
-                </p>
-              </div>
+              {p.bio?.trim() && (
+                <div className="rounded-xl border border-border/70 bg-black/[0.02] p-4 dark:bg-white/[0.03]">
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-secondary">About</p>
+                  <p className="text-[14px] leading-relaxed text-primary/95">
+                    {p.bio.trim()}
+                  </p>
+                </div>
+              )}
 
               {/* Looking for */}
               {(p.lookingFor?.length ?? 0) > 0 && (
@@ -909,7 +913,29 @@ export function ApiProfileForm() {
           />
           <Selector label="Department" options={departments} hasSearch searchPlaceholder="Search departments" value={f.department || undefined} onChange={(v) => setF({ ...f, department: v ?? "" })} />
           <Selector label="Year of study" options={YEARS} value={f.year || undefined} onChange={(v) => setF({ ...f, year: v ?? "" })} />
-          <TextInput label="Hometown" value={p.hometown ?? ""} onChange={(v) => setP({ hometown: v.slice(0, 60) })} isOptional />
+          <Selector
+            label="Hometown"
+            placeholder="Choose your district"
+            options={[
+              "Bagerhat", "Bandarban", "Barguna", "Barishal", "Bhola", "Bogura",
+              "Brahmanbaria", "Chandpur", "Chapainawabganj", "Chattogram", "Chuadanga",
+              "Cox's Bazar", "Cumilla", "Dhaka", "Dinajpur", "Faridpur", "Feni",
+              "Gaibandha", "Gazipur", "Gopalganj", "Habiganj", "Jamalpur", "Jashore",
+              "Jhalokati", "Jhenaidah", "Joypurhat", "Khagrachhari", "Khulna",
+              "Kishoreganj", "Kurigram", "Kushtia", "Lakshmipur", "Lalmonirhat",
+              "Madaripur", "Magura", "Manikganj", "Meherpur", "Moulvibazar",
+              "Munshiganj", "Mymensingh", "Naogaon", "Narail", "Narayanganj",
+              "Narsingdi", "Natore", "Netrokona", "Nilphamari", "Noakhali", "Pabna",
+              "Panchagarh", "Patuakhali", "Pirojpur", "Rajbari", "Rajshahi",
+              "Rangamati", "Rangpur", "Satkhira", "Shariatpur", "Sherpur",
+              "Sirajganj", "Sunamganj", "Sylhet", "Tangail", "Thakurgaon",
+            ]}
+            hasSearch
+            searchPlaceholder="Search districts"
+            value={p.hometown || undefined}
+            onChange={(v) => setP({ hometown: v ?? "" })}
+            isOptional
+          />
         </div>
       </Group>
 

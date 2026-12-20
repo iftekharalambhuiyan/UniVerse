@@ -139,10 +139,10 @@ export function DiscoverSpaces({
     icon: React.ReactNode,
     list: Space[],
   ) => (
-    <section className="border flex flex-col gap-4 rounded-2xl tool-glass p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border/70 pb-3">
-        <div className="flex items-start gap-2.5">
-          <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border tool-glass text-primary">
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border tool-glass text-primary">
             {icon}
           </div>
           <div className="flex flex-col">
@@ -156,7 +156,7 @@ export function DiscoverSpaces({
       {list.length === 0 ? (
         <Meta>No spaces match this filter.</Meta>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">{list.map(renderCard)}</div>
+        <div className="grid gap-3 md:grid-cols-2">{list.map(renderCard)}</div>
       )}
     </section>
   );

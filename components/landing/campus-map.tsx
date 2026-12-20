@@ -571,29 +571,28 @@ function CampusMapIn({ isDark }: { isDark: boolean }) {
         let revealed = false;
         const revealIfReady = () => {
           if (revealed || cancelled) return;
-          if (!m.isStyleLoaded() || !m.getSource("mask") || !m.isSourceLoaded("mask")) return;
+          if (!m.isStyleLoaded() || !m.getSource("mask") || !m.isSourceLoaded("mask") || !m.areTilesLoaded()) return;
           revealed = true;
-          m.off("sourcedata", revealIfReady);
           m.off("idle", revealIfReady);
           m.triggerRepaint();
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-              if (cancelled) return;
-              setReady(true);
-              if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-                stopEnergy = animateNetwork(
-                  m,
-                  () => nodes,
-                  theme.pulse,
-                  theme.spark,
-                  "campus-selected",
-                );
+              requestAnimationFrame(() => {
+                if (cancelled) return;
+                setReady(true);
+                if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+                  stopEnergy = animateNetwork(
+                    m,
+                    () => nodes,
+                    theme.pulse,
+                    theme.spark,
+                    "campus-selected",
+                  );
+              });
             });
           });
         };
-        m.on("sourcedata", revealIfReady);
         m.on("idle", revealIfReady);
-        revealIfReady();
 
         const at = (short: unknown) =>
           universities.find((x) => x.short === short);

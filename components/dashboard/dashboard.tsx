@@ -739,6 +739,7 @@ export function Dashboard() {
                 <ListItem
                   key={p.title}
                   align="start"
+                  href="/spaces"
                   startContent={<Avatar name={spaceLabel(p)} src={spaceAvatar(p)} size="md" />}
                   label={<Text type="body">{p.title}</Text>}
                   description={
@@ -772,6 +773,7 @@ export function Dashboard() {
               ) : homeDeadlines.map((d) => (
                 <ListItem
                   key={d.title}
+                  href="/deadlines"
                   startContent={
                     <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-accent-bg/12 py-1.5 text-center text-[12px] font-semibold leading-tight text-accent">
                       {d.date.split(" ")[0]}
@@ -801,6 +803,7 @@ export function Dashboard() {
               ) : homeNotes.map((n) => (
                 <ListItem
                   key={n.id}
+                  href="/notes"
                   startContent={
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
                       <NotebookPen className="size-4" aria-hidden />
@@ -829,6 +832,7 @@ export function Dashboard() {
               ) : homeMarket.map((m) => (
                 <ListItem
                   key={m.title}
+                  href="/marketplace"
                   startContent={<Avatar name={m.title} src={m.photo} size="md" />}
                   label={<Text type="body">{m.title}</Text>}
                   description={`${m.where} · ${m.time}`}

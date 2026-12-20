@@ -86,5 +86,5 @@ export const profileSteps = (p: Extra): [string, boolean][] => [
   ["Say what you are looking for", !!p.lookingFor?.length],
   ["Add a link", !!(p.github || p.linkedin || p.portfolio)],
   ["Upload your CV", !!p.cvName],
-  ["Add your hometown", !!p.hometown],
+  ["Upload both sides of ID card", Boolean(p.idCardV && p.idCardBackV)],
 ];

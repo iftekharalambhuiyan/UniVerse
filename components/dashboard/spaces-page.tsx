@@ -133,23 +133,8 @@ export function SpacesPage() {
       }
     >
       <VStack gap={5}>
-        <TabList value={view} onChange={(v) => setView(v as "posts" | "discover")} hasDivider>
-          <Tab
-            value="discover"
-            label="Spaces"
-            icon={<Compass className="size-4" />}
-          />
-          <Tab
-            value="posts"
-            label="All announcements"
-            icon={<Megaphone className="size-4" />}
-            endContent={<Badge label={String(all.length)} />}
-          />
-        </TabList>
-
-        {view === "discover" ? (
-          <DiscoverSpaces />
-        ) : (
+        <DiscoverSpaces />
+        {false && view !== "discover" && (
           <VStack gap={4}>
             <div className="flex flex-col gap-3">
               <SearchBox

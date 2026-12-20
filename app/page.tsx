@@ -209,7 +209,7 @@ export default function Home() {
                 center
                 id="features"
                 title="Features"
-                intro="Everything a student needs between classes—shared with your batch, your campus, or students across the country."
+                intro="Study, commute, connect, and get things done—every campus essential in one verified place."
               />
             }
           />

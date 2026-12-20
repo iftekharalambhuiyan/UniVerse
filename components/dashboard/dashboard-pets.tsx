@@ -120,7 +120,14 @@ export function DashboardPets() {
     });
   };
 
-  if (pets.length === 0) return null;
+  if (pets.length === 0) {
+    return (
+      <div
+        aria-hidden
+        className="relative mt-auto h-11 min-h-[44px] w-full shrink-0"
+      />
+    );
+  }
 
   return (
     <div

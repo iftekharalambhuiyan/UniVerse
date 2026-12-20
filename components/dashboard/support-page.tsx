@@ -148,13 +148,6 @@ export function SupportPage() {
               )}
             </VStack>
 
-            <CheckboxInput
-              label="Show Supporter badge on profile"
-              description="Contribution amounts stay private."
-              value={showBadge}
-              onChange={setBadgeOverride}
-            />
-
             <HStack gap={3} vAlign="center" wrap="wrap">
               <Button
                 label={

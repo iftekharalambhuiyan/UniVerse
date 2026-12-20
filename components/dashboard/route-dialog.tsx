@@ -117,7 +117,7 @@ export function RouteDialog({
       maplibre.setWorkerUrl(new URL("/maplibre/maplibre-gl-worker.mjs", location.origin).href);
       map = new maplibre.Map({
         container: box.current,
-        style: `https://tiles.openfreemap.org/styles/${isDark ? "dark" : "liberty"}`,
+        style: "https://tiles.openfreemap.org/styles/liberty",
         center: [90.4, 23.77],
         zoom: 11,
         attributionControl: { compact: true },
@@ -177,9 +177,9 @@ export function RouteDialog({
           source: "route",
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
-            "line-color": isDark ? "#0b1120" : "#ffffff",
+            "line-color": "#ffffff",
             "line-width": 8,
-            "line-opacity": 0.9,
+            "line-opacity": 0.92,
           },
         });
         map.addLayer({
@@ -188,7 +188,7 @@ export function RouteDialog({
           source: "route",
           layout: { "line-cap": "round", "line-join": "round" },
           paint: {
-            "line-color": isDark ? "#38bdf8" : "#2563eb",
+            "line-color": "#1d4ed8",
             "line-width": 4.5,
             ...(km ? {} : { "line-dasharray": [2, 2] }),
           },
@@ -207,11 +207,11 @@ export function RouteDialog({
   }, [info.from, info.to, isDark]);
 
   return (
-    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={640}>
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={720}>
       <DialogHeader title={`${info.from} → ${info.to}`} subtitle="Ride details" onOpenChange={onClose} />
-      <div className="slim-scroll max-h-[calc(75vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pr-1 pt-2">
-        <VStack gap={4}>
-          <div ref={box} role="img" aria-label={`Map of the route from ${info.from} to ${info.to}`} className="h-64 w-full shrink-0 overflow-hidden rounded-xl border border-border bg-wash sm:h-72" />
+      <div className="pt-2">
+        <VStack gap={3}>
+          <div ref={box} role="img" aria-label={`Map of the route from ${info.from} to ${info.to}`} className="h-52 w-full shrink-0 overflow-hidden rounded-xl border border-border bg-wash sm:h-56" />
           <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-secondary">
             <Text type="supporting" color="secondary" role="status">{status}</Text>
             <span className="inline-flex items-center gap-3">

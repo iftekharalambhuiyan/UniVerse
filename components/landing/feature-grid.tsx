@@ -2,13 +2,16 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   Briefcase,
   Bus,
+  CalendarClock,
   CalendarDays,
   Home,
+  MessageCircle,
   MessagesSquare,
   NotebookPen,
   PackageSearch,
   ShoppingBag,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,80 +21,95 @@ type Feature = {
   does: string;
 };
 
-// The core six
+// Ordered by everyday student importance across 3 balanced rows of 4 cards
 const features: Feature[] = [
   {
     icon: MessagesSquare,
     name: "Spaces",
-    does: "Your department and batch in one place: notices, class updates and shared notes.",
+    does: "Department and batch hubs for official notices, class updates, and clubs.",
   },
   {
-    icon: Bus,
-    name: "Commute groups",
-    does: "Find students on your route and share the ride to campus. Same-gender groups if you prefer.",
+    icon: MessageCircle,
+    name: "Messages",
+    does: "Direct messages and group chats with instant invites and live unread counts.",
   },
   {
-    icon: Home,
-    name: "Accommodation",
-    does: "List or find a seat, room or flat near campus, and choose which universities can see it.",
-  },
-  {
-    icon: Users,
-    name: "Find Peers",
-    does: "Find teammates for hackathons, projects and competitions, by skill, at any university.",
-  },
-  {
-    icon: ShoppingBag,
-    name: "Marketplace",
-    does: "Buy and sell books, calculators and lab gear with verified students. Deals happen in person.",
-  },
-  {
-    icon: Briefcase,
-    name: "Job Board",
-    does: "Browse full-time, part-time and remote roles from verified employers, and apply with your student profile.",
-  },
-  {
-    icon: PackageSearch,
-    name: "Lost & Found",
-    does: "Post lost or found items on your campus. Claimers describe the item first so it goes back to the real owner.",
-  },
-  {
-    icon: NotebookPen,
-    name: "Notes & Sharing",
-    does: "Organize course notes and PDFs in workspaces, and share folders or notes directly with your connections.",
+    icon: CalendarClock,
+    name: "Deadlines",
+    does: "Track assignments, quizzes, and exam countdowns with custom date and time.",
   },
   {
     icon: CalendarDays,
     name: "My Routine",
-    does: "Track your weekly class schedule and see which of your friends are in class or free on campus right now.",
+    does: "Keep your weekly class timetable handy and see your next class live.",
+  },
+  {
+    icon: NotebookPen,
+    name: "Notes & Sharing",
+    does: "Write notes with photos, organize PDFs, and share folders with classmates.",
+  },
+  {
+    icon: Wrench,
+    name: "Tools",
+    does: "Built-in PDF Splitter, Presentation Recorder, Background Remover, and more.",
+  },
+  {
+    icon: Users,
+    name: "Find Peers",
+    does: "Connect with teammates by skill, interest, department, or university.",
+  },
+  {
+    icon: Bus,
+    name: "Commute Groups",
+    does: "Share rides on your route with verified students and same-gender options.",
+  },
+  {
+    icon: Home,
+    name: "Accommodation",
+    does: "Find or list seats, rooms, and flats near campus with photo galleries.",
+  },
+  {
+    icon: ShoppingBag,
+    name: "Marketplace",
+    does: "Buy and sell books, calculators, and lab gear with verified students.",
+  },
+  {
+    icon: PackageSearch,
+    name: "Lost & Found",
+    does: "Post lost or found items on campus so they return to the real owner.",
+  },
+  {
+    icon: Briefcase,
+    name: "Job Board",
+    does: "Internships, part-time, and graduate roles from verified employers.",
   },
 ];
 
 // One hue per card (degrees), fed to .feature-card as --h
-const HUES = [215, 160, 38, 280, 335, 190, 8, 255, 135];
+const HUES = [215, 200, 350, 265, 38, 160, 235, 145, 325, 285, 18, 220];
 
-/** Static 3 by 2 grid on the ink panel */
+/** Compact 3 × 4 grid on the liquid-glass Features band */
 export function FeatureGrid({ heading }: { heading: ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-5 sm:gap-14 sm:px-10 lg:px-16">
+    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-5 sm:gap-12 sm:px-10 lg:px-14">
       {heading}
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         {features.map((f, i) => (
           <li
             key={f.name}
             style={{ "--h": HUES[i % HUES.length] } as CSSProperties}
-            className="feature-card flex flex-col justify-start gap-8 rounded-[24px] p-6 sm:min-h-[15rem] sm:rounded-[28px] sm:p-7"
+            className="feature-card flex min-h-[11rem] flex-col justify-start gap-4 rounded-[20px] p-5 sm:rounded-[22px] sm:p-5"
           >
             <div>
-              <span className="feature-card-icon grid size-14 place-items-center">
-                <f.icon className="size-9" strokeWidth={1.6} aria-hidden />
+              <span className="feature-card-icon grid size-11 place-items-center">
+                <f.icon className="size-6" strokeWidth={1.7} aria-hidden />
               </span>
             </div>
-            <div className="flex flex-col gap-2">
-              <h3 className="text-[1.25rem] font-semibold leading-tight tracking-[-0.025em] text-on-ink sm:text-[1.5rem]">
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-[1.08rem] font-semibold leading-tight tracking-[-0.02em] text-on-ink sm:text-[1.15rem]">
                 {f.name}
               </h3>
-              <p className="text-pretty text-[15px] leading-relaxed text-on-ink-muted">
+              <p className="text-pretty text-[13.5px] leading-relaxed text-on-ink-muted">
                 {f.does}
               </p>
             </div>
