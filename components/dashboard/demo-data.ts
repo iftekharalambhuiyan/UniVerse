@@ -75,8 +75,8 @@ export const marketItems = [
     photo: "/marketplace/electronics.jpg",
   },
   {
-    title: "Engineering Mechanics, Hibbeler (14th ed.)",
-    price: "৳450",
+    title: "Thomas' Calculus (14th ed.)",
+    price: "৳550",
     where: "DU",
     time: "5 h ago",
     photo: "/marketplace/books.jpg",

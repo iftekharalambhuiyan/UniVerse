@@ -172,7 +172,8 @@ export function MarketplacePage() {
   };
 
   const [lo, hi] = PRICES.find((r) => r.value === price)?.range ?? [0, Infinity];
-  const scoped = tab === "mine" ? all.filter((p) => myIds.has(p.id)) : all;
+  // Browse is other people's listings; yours are under My items
+  const scoped = all.filter((p) => myIds.has(p.id) === (tab === "mine"));
   const search = scoped.filter(
     (p) =>
       (condition === "any" || p.condition === condition) &&
@@ -258,7 +259,7 @@ export function MarketplacePage() {
             value="browse"
             label="Browse"
             icon={<ShoppingBag className="size-4" />}
-            endContent={<Badge label={String(all.length)} />}
+            endContent={<Badge label={String(all.filter((p) => !myIds.has(p.id)).length)} />}
           />
           <Tab
             value="mine"
