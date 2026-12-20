@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+const STATIC_CACHE = [
+  { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+];
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -7,6 +11,19 @@ const nextConfig: NextConfig = {
   experimental: {
     inlineCss: true,
     optimizePackageImports: ["@astryxdesign/core", "motion", "lucide-react", "pdf-lib"],
+  },
+  async headers() {
+    return [
+      { source: "/people/:path*", headers: STATIC_CACHE },
+      { source: "/campus/:path*", headers: STATIC_CACHE },
+      { source: "/marketplace/:path*", headers: STATIC_CACHE },
+      { source: "/lost-found/:path*", headers: STATIC_CACHE },
+      { source: "/accommodation/:path*", headers: STATIC_CACHE },
+      { source: "/logos/:path*", headers: STATIC_CACHE },
+      { source: "/pets/:path*", headers: STATIC_CACHE },
+      { source: "/boopface/:path*", headers: STATIC_CACHE },
+      { source: "/maplibre/:path*", headers: STATIC_CACHE },
+    ];
   },
 };
 

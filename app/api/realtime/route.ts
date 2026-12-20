@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { withDbScope, withRealtimeDb } from "@/lib/server/db";
+import { q, withDbScope, withRealtimeDb } from "@/lib/server/db";
 import { me } from "@/lib/server/http";
 import { subscribeUserEvents } from "@/lib/server/realtime";
 
@@ -42,12 +42,53 @@ function groupConnections(rows: RawConnRow[] | null) {
   };
 }
 
+const SNAPSHOT_SQL = `SELECT
+  (SELECT count(*)::int FROM users WHERE verified_at IS NOT NULL AND suspended_at IS NULL AND id<>$1 AND username<>'universe_official') AS "peersCount",
+  (SELECT count(*)::int FROM note_nodes n JOIN workspaces w ON w.id=n.workspace_id WHERE w.owner_id=$1 AND n.kind IN ('note','pdf')) AS "noteCount",
+  (SELECT count(*)::int FROM messages WHERE recipient_id=$1 AND read_at IS NULL) AS "unreadChats",
+  (SELECT json_agg(t ORDER BY t.created_at DESC) FROM (
+    SELECT CASE WHEN c.status='accepted' THEN 'connections' WHEN c.addressee_id=$1 THEN 'incoming' ELSE 'sent' END AS rel,
+           p.username, p.name, p.university, p.department, p.year, p.profile->>'avatarV' AS "avatarV", c.created_at
+    FROM connections c JOIN users p ON p.id = CASE WHEN c.requester_id=$1 THEN c.addressee_id ELSE c.requester_id END
+    WHERE $1 IN (c.requester_id, c.addressee_id)
+  ) t) AS connections,
+  (SELECT json_agg(t ORDER BY t."createdAt" DESC) FROM (
+    SELECT id, kind, actor_username AS "actorUsername", title, href, read_at AS "readAt", created_at AS "createdAt"
+    FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 25
+  ) t) AS notifications,
+  (SELECT json_object_agg(kind, sig) FROM (
+    SELECT kind, count(*)::text || ':' || COALESCE(extract(epoch from max(created_at))::text, '0') AS sig
+    FROM items GROUP BY kind
+  ) s) AS "itemsSig"`;
+
+function toPayload(row: SnapshotRow) {
+  return {
+    peersCount: row.peersCount,
+    noteCount: row.noteCount,
+    unreadChats: row.unreadChats,
+    connections: groupConnections(row.connections),
+    notifications: row.notifications ?? [],
+    itemsSig: row.itemsSig ?? {},
+  };
+}
+
 export async function GET(req: NextRequest) {
   let user: Awaited<ReturnType<typeof me>>;
   try {
     user = await withDbScope(() => me(req));
   } catch {
     return Response.json({ detail: "Sign in first." }, { status: 401 });
+  }
+
+  // Lightweight one-shot poll mode: avoids holding serverless functions & DB connections open
+  if (req.nextUrl.searchParams.get("poll") === "1") {
+    const [row] = await withDbScope(() => q<SnapshotRow>(SNAPSHOT_SQL, [user.id]));
+    if (!row) {
+      return Response.json({ detail: "No data." }, { status: 204 });
+    }
+    return Response.json(toPayload(row), {
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 
   const encoder = new TextEncoder();
@@ -86,37 +127,10 @@ export async function GET(req: NextRequest) {
           const deadline = Date.now() + 50_000;
 
           while (!closed && Date.now() < deadline) {
-            const [row] = await run<SnapshotRow>(
-              `SELECT
-                (SELECT count(*)::int FROM users WHERE verified_at IS NOT NULL AND suspended_at IS NULL AND id<>$1 AND username<>'universe_official') AS "peersCount",
-                (SELECT count(*)::int FROM note_nodes n JOIN workspaces w ON w.id=n.workspace_id WHERE w.owner_id=$1 AND n.kind IN ('note','pdf')) AS "noteCount",
-                (SELECT count(*)::int FROM messages WHERE recipient_id=$1 AND read_at IS NULL) AS "unreadChats",
-                (SELECT json_agg(t ORDER BY t.created_at DESC) FROM (
-                  SELECT CASE WHEN c.status='accepted' THEN 'connections' WHEN c.addressee_id=$1 THEN 'incoming' ELSE 'sent' END AS rel,
-                         p.username, p.name, p.university, p.department, p.year, p.profile->>'avatarV' AS "avatarV", c.created_at
-                  FROM connections c JOIN users p ON p.id = CASE WHEN c.requester_id=$1 THEN c.addressee_id ELSE c.requester_id END
-                  WHERE $1 IN (c.requester_id, c.addressee_id)
-                ) t) AS connections,
-                (SELECT json_agg(t ORDER BY t."createdAt" DESC) FROM (
-                  SELECT id, kind, actor_username AS "actorUsername", title, href, read_at AS "readAt", created_at AS "createdAt"
-                  FROM notifications WHERE user_id=$1 ORDER BY created_at DESC LIMIT 25
-                ) t) AS notifications,
-                (SELECT json_object_agg(kind, sig) FROM (
-                  SELECT kind, count(*)::text || ':' || COALESCE(extract(epoch from max(created_at))::text, '0') AS sig
-                  FROM items GROUP BY kind
-                ) s) AS "itemsSig"`,
-              [user.id],
-            );
+            const [row] = await run<SnapshotRow>(SNAPSHOT_SQL, [user.id]);
 
             if (row) {
-              const payload = {
-                peersCount: row.peersCount,
-                noteCount: row.noteCount,
-                unreadChats: row.unreadChats,
-                connections: groupConnections(row.connections),
-                notifications: row.notifications ?? [],
-                itemsSig: row.itemsSig ?? {},
-              };
+              const payload = toPayload(row);
               const serialized = JSON.stringify(payload);
               if (serialized !== lastJson) {
                 lastJson = serialized;
@@ -137,7 +151,7 @@ export async function GET(req: NextRequest) {
               const timer = setTimeout(() => {
                 wake = null;
                 resolve();
-              }, 1500);
+              }, 10_000);
               wake = () => {
                 clearTimeout(timer);
                 resolve();

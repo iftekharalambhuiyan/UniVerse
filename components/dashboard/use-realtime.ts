@@ -36,15 +36,15 @@ export function useRealtimeSync(enabled: boolean) {
       return () => ch.close();
     }
 
-    let es: EventSource | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let lastPollAt = 0;
+    let lastJson = "";
+    let cancelled = false;
 
-    const onSync = (ev: MessageEvent<string>) => {
-      let data: SyncPayload;
-      try {
-        data = JSON.parse(ev.data) as SyncPayload;
-      } catch {
-        return;
-      }
+    const applySync = (data: SyncPayload) => {
+      const serialized = JSON.stringify(data);
+      if (serialized === lastJson) return;
+      lastJson = serialized;
 
       writeCache("connections", data.connections);
       writeCache("notifications", data.notifications);
@@ -93,23 +93,42 @@ export function useRealtimeSync(enabled: boolean) {
       prevItemsSig.current = data.itemsSig;
     };
 
-    // Hold the stream open only while the tab is visible
+    const poll = async () => {
+      if (cancelled || document.visibilityState !== "visible") return;
+      lastPollAt = Date.now();
+      try {
+        const res = await fetch("/api/realtime?poll=1", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as SyncPayload;
+        if (!cancelled) applySync(data);
+      } catch {
+        // Ignore transient network errors; next interval retries
+      }
+    };
+
+    // Poll every 30s only while the tab is visible to minimize serverless invocations & DB load
     const sync = () => {
       if (document.visibilityState === "visible") {
-        if (!es) {
-          es = new EventSource("/api/realtime");
-          es.addEventListener("sync", onSync as EventListener);
+        if (Date.now() - lastPollAt > 10_000) void poll();
+        if (!timer) {
+          timer = setInterval(() => {
+            void poll();
+          }, 30_000);
         }
-      } else {
-        es?.close();
-        es = null;
+      } else if (timer) {
+        clearInterval(timer);
+        timer = null;
       }
     };
     sync();
     document.addEventListener("visibilitychange", sync);
     return () => {
+      cancelled = true;
       document.removeEventListener("visibilitychange", sync);
-      es?.close();
+      if (timer) clearInterval(timer);
     };
   }, [enabled, showToast]);
 }
