@@ -193,7 +193,15 @@ export const POST = route(async (req: NextRequest) => {
   );
   // Lists (faculty, fees, dates) span several chunks of one page: give the model the whole of the top 2 pages,
   // so it can count, total and compare, then the other matches. Capped so the prompt stays small.
-  const pages = [...new Set(top.map((c) => c.url))].slice(0, 2);
+  // Faculty go by initials ("who is GRA?"), which embeddings match poorly: an exact initial puts that profile first
+  const words = [...new Set(question.match(/\b[A-Za-z]{2,4}\b/g) ?? [])].slice(0, 15).map((w) => `%(initial ${w.toUpperCase()})%`);
+  const byInitial = words.length
+    ? await q<{ url: string }>(
+        `SELECT DISTINCT url FROM doc_chunks WHERE university=$1 AND page=1 AND content LIKE ANY($2) LIMIT 2`,
+        [u.university, words],
+      )
+    : [];
+  const pages = [...new Set([...byInitial.map((r) => r.url), ...top.map((c) => c.url)])].slice(0, 2);
   const whole = await q<Chunk & { chunk_no: number }>(
     `SELECT doc, url, page, chunk_no, content, 0 AS sim FROM doc_chunks
      WHERE university=$1 AND url = ANY($2) ORDER BY array_position($2, url), page, chunk_no LIMIT 40`,
