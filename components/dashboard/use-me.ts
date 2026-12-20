@@ -17,6 +17,7 @@ export type Extra = {
 export type Me = {
   username: string; email: string; name: string; university: string; department: string; year: string;
   settings: Record<string, unknown>; profile: Extra;
+  isAdmin?: boolean;
 };
 
 // The last profile is kept in this browser, so the photo and name are already there when the next page opens

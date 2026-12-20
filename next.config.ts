@@ -14,15 +14,15 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/people/:path*", headers: STATIC_CACHE },
-      { source: "/campus/:path*", headers: STATIC_CACHE },
-      { source: "/marketplace/:path*", headers: STATIC_CACHE },
-      { source: "/lost-found/:path*", headers: STATIC_CACHE },
-      { source: "/accommodation/:path*", headers: STATIC_CACHE },
-      { source: "/logos/:path*", headers: STATIC_CACHE },
-      { source: "/pets/:path*", headers: STATIC_CACHE },
-      { source: "/boopface/:path*", headers: STATIC_CACHE },
-      { source: "/maplibre/:path*", headers: STATIC_CACHE },
+      { source: "/people/:path+", headers: STATIC_CACHE },
+      { source: "/campus/:path+", headers: STATIC_CACHE },
+      { source: "/marketplace/:path+", headers: STATIC_CACHE },
+      { source: "/lost-found/:path+", headers: STATIC_CACHE },
+      { source: "/accommodation/:path+", headers: STATIC_CACHE },
+      { source: "/logos/:path+", headers: STATIC_CACHE },
+      { source: "/pets/:path+", headers: STATIC_CACHE },
+      { source: "/boopface/:path+", headers: STATIC_CACHE },
+      { source: "/maplibre/:path+", headers: STATIC_CACHE },
     ];
   },
 };

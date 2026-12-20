@@ -353,19 +353,17 @@ CREATE INDEX IF NOT EXISTS tool_opens_time ON tool_opens (created_at DESC);
 CREATE INDEX IF NOT EXISTS doc_chunks_university ON doc_chunks (university);
 `;
 
+// Every table the schema creates: a missing one means the schema (idempotent) runs again
+const TABLES = [...SCHEMA.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((m) => m[1]);
+
 async function ensureReady(db: DbRunner) {
   let hasBaseData = false;
   try {
     const { rows } = await db.query<{ hasBase: boolean; hasAllTables: boolean }>(
       `SELECT
          (EXISTS (SELECT 1 FROM users WHERE username='tanvir_01') AND EXISTS (SELECT 1 FROM items)) AS "hasBase",
-         (to_regclass('public.notifications') IS NOT NULL
-           AND to_regclass('public.chat_groups') IS NOT NULL
-           AND to_regclass('public.chat_group_members') IS NOT NULL
-           AND to_regclass('public.chat_group_messages') IS NOT NULL
-           AND to_regclass('public.item_images') IS NOT NULL
-           AND to_regclass('public.post_poll_votes') IS NOT NULL
-           AND to_regclass('public.doc_chunks') IS NOT NULL) AS "hasAllTables"`,
+         NOT EXISTS (SELECT 1 FROM unnest($1::text[]) t WHERE to_regclass('public.' || t) IS NULL) AS "hasAllTables"`,
+      [TABLES],
     );
     hasBaseData = Boolean(rows[0]?.hasBase);
     if (rows[0]?.hasBase && rows[0]?.hasAllTables) {

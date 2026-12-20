@@ -34,7 +34,10 @@ async function newUsername(raw: unknown, current: string, userId: string) {
   return username;
 }
 
-export const GET = route(async (req: NextRequest) => me(req));
+export const GET = route(async (req: NextRequest) => {
+  const u = await me(req);
+  return { ...u, isAdmin: isAdminUsername(u.username) };
+});
 
 /** Update name, username, department, year, or merge preferences into settings */
 export const PATCH = route(async (req: NextRequest) => {

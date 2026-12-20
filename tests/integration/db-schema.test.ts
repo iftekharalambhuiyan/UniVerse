@@ -30,14 +30,10 @@ describe("database schema & API route integration", () => {
       );
     }
 
-    // Regression test: ensureReady must check chat_groups tables so existing DBs auto-migrate
+    // Regression test: ensureReady checks every table SCHEMA creates, so existing DBs auto-migrate when one is added
     const ensureReadyBlock = dbSource.slice(dbSource.indexOf("async function ensureReady"));
-    for (const table of ["notifications", "chat_groups", "chat_group_members", "chat_group_messages"]) {
-      assert.ok(
-        ensureReadyBlock.includes(`to_regclass('public.${table}') IS NOT NULL`),
-        `ensureReady() must check to_regclass('public.${table}')`,
-      );
-    }
+    assert.match(dbSource, /const TABLES = \[\.\.\.SCHEMA\.matchAll\(\/CREATE TABLE IF NOT EXISTS/);
+    assert.ok(ensureReadyBlock.includes("unnest($1::text[])") && ensureReadyBlock.includes("[TABLES]"), "ensureReady() must check every table in TABLES");
   });
 
   it("exports expected HTTP handlers for chat DMs and group routes", () => {

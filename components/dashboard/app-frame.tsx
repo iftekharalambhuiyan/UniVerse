@@ -6,7 +6,6 @@ import { forwardRef, useEffect, useState, useSyncExternalStore, type ReactNode }
 import { useRouter } from "next/navigation";
 import {
   Activity,
-  ArrowLeft,
   BadgeCheck,
   BedDouble,
   Briefcase,
@@ -58,7 +57,15 @@ import { signOut } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { useColorMode } from "@/components/theme-mode";
 import { useStored } from "@/components/dashboard/local-store";
-import { clearMe, refreshMe } from "@/components/dashboard/use-me";
+import { clearMe, refreshMe, type Me } from "@/components/dashboard/use-me";
+
+const readStoredMe = (): Me | null => {
+  try {
+    return JSON.parse(localStorage.getItem("universe:me") ?? "null") as Me | null;
+  } catch {
+    return null;
+  }
+};
 import { usePeers } from "@/components/dashboard/use-peers";
 import { useRealtimeSync } from "@/components/dashboard/use-realtime";
 
@@ -235,7 +242,6 @@ const ADMIN_COLORED = Object.fromEntries(
 const SUN = tint(Sun, "text-yellow-500");
 const MOON = tint(Moon, "text-indigo-400");
 const SETTINGS = tint(Settings, "text-slate-400");
-const BACK = tint(ArrowLeft, "text-red-600 dark:text-red-400");
 let lastMeCheckAt = 0;
 
 export function AppFrame({
@@ -278,6 +284,12 @@ export function AppFrame({
     () => null,
   );
 
+  // Admin accounts stay in the admin panel: student pages send them back to it
+  const adminOnStudentPage = mode !== "admin" && clientSession === true && !isDemo && Boolean(readStoredMe()?.isAdmin);
+  useEffect(() => {
+    if (adminOnStudentPage) router.replace("/admin");
+  }, [adminOnStudentPage, router]);
+
   useEffect(() => {
     if (isDemo) {
       if (clientSession === false) router.replace("/auth/sign-in");
@@ -292,8 +304,9 @@ export function AppFrame({
     }
     if (clientSession) void primeBootstrapCache();
     refreshMe().then(
-      () => {
+      (m) => {
         if (!live) return;
+        if (m.isAdmin && mode !== "admin") return router.replace("/admin");
         lastMeCheckAt = Date.now();
         setApiAuthed(true);
         void primeBootstrapCache();
@@ -309,9 +322,9 @@ export function AppFrame({
     return () => {
       live = false;
     };
-  }, [router, clientSession]);
+  }, [router, clientSession, mode]);
 
-  if (isDemo ? !clientSession : !clientSession && !apiAuthed) {
+  if (adminOnStudentPage || (isDemo ? !clientSession : !clientSession && !apiAuthed)) {
     return (
       <div
         role="status"
@@ -382,13 +395,7 @@ export function AppFrame({
               onClick={toggle}
             />
           )}
-          {mode === "admin" ? (
-            <SideNavItem
-              label="Student App"
-              icon={BACK}
-              href="/dashboard"
-            />
-          ) : (
+          {mode !== "admin" && (
             <>
               <SideNavItem
                 label="Support"
