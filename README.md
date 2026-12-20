@@ -220,23 +220,29 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 ## How It Works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Browser["Student's browser"]
         UI["Next.js + React UI"]
-        Tools["Study tools<br/>(files stay on device)"]
+        Tools["21 study tools<br/>files stay on the device"]
     end
-    subgraph Railway["Railway"]
+    subgraph Server["Railway"]
         API["Next.js server<br/>pages + /api routes"]
     end
-    subgraph Supabase["Supabase"]
-        DB[("PostgreSQL<br/>+ pgvector")]
+    subgraph Data["Supabase"]
+        DB[("PostgreSQL + pgvector")]
     end
-    UI -- "HTTPS, JWT cookie" --> API
+    subgraph Outside["Outside services"]
+        Mail["Resend / SMTP<br/>email codes"]
+        Gemini["Google Gemini<br/>embeddings"]
+        OR["OpenRouter<br/>AI answers"]
+    end
+    Maps["OpenFreeMap, Nominatim, OSRM<br/>maps, places, routes"]
+    UI -- "HTTPS + JWT cookie" --> API
     API -- "parameterised SQL" --> DB
-    API -- "email codes" --> Mail["Resend / SMTP"]
-    API -- "embeddings" --> Gemini["Google Gemini"]
-    API -- "answers" --> OR["OpenRouter models"]
-    UI -- "tiles, places, routes" --> Maps["OpenFreeMap, Nominatim, OSRM"]
+    API --> Mail
+    API --> Gemini
+    API --> OR
+    UI --> Maps
 ```
 
 - **Verified identity.** Sign-up accepts only the chosen university's email domain and confirms it with a 6-digit code. Passwords are hashed with scrypt.
