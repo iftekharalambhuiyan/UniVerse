@@ -122,7 +122,7 @@ export const GET = route(async (req: NextRequest) => {
              (SELECT option_index FROM post_poll_votes WHERE post_id=p.id AND user_id=$1) AS "myPollVote",
              (SELECT count(*)::int FROM post_comments WHERE post_id=p.id) AS comments
            FROM posts p JOIN users a ON a.id=p.author_id
-           WHERE (p.author_id=$1 OR ${connected("$1", "p.author_id")})
+           WHERE ${connected("$1", "p.author_id")}
            ORDER BY p.seq DESC LIMIT 11
          ) t
        ), '[]'::json),

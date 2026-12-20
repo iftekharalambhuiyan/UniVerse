@@ -25,7 +25,7 @@ export const GET = route(async (req: NextRequest) => {
        (SELECT option_index FROM post_poll_votes WHERE post_id=p.id AND user_id=$1) AS "myPollVote",
        (SELECT count(*)::int FROM post_comments WHERE post_id=p.id) AS comments
      FROM posts p JOIN users u ON u.id=p.author_id
-     WHERE (p.author_id=$1 OR ${connected("$1", "p.author_id")}) AND ($2::bigint IS NULL OR p.seq < $2::bigint)
+     WHERE ${connected("$1", "p.author_id")} AND ($2::bigint IS NULL OR p.seq < $2::bigint)
      ORDER BY p.seq DESC LIMIT ${PAGE + 1}`,
     [id, before],
   );
@@ -34,7 +34,7 @@ export const GET = route(async (req: NextRequest) => {
 });
 
 /**
- * A new post, shown to you and your connections. As JSON { body }, or as a form upload (fields body and up to 4 images,
+ * A new post, shown in your connections' feeds (not your own). As JSON { body }, or as a form upload (fields body and up to 4 images,
  * each at most 8 MB). It needs text or at least one picture.
  */
 export const POST = route(async (req: NextRequest) => {
