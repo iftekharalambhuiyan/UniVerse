@@ -19,8 +19,9 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
      LEFT JOIN space_members m ON m.space_id=$2 AND m.user_id=o.id
      LEFT JOIN space_mod_invites i ON i.space_id=$2 AND i.user_id=o.id
      WHERE $1 IN (c.requester_id, c.addressee_id) AND c.status='accepted' AND o.suspended_at IS NULL
+       AND ($3::text IS NULL OR o.university=$3)
      ORDER BY o.name`,
-    [u.id, s.id],
+    [u.id, s.id, s.scope === "university" ? s.university : null],
   );
 });
 
@@ -32,14 +33,15 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
   if (s.official) fail(400, "Official spaces don't take moderators from students.");
   limit(`mod-invite:${u.id}`, 30, 60 * 60_000);
   const username = str((await body(req)).username, "username", 40);
-  const [t] = await q<{ id: string; role: string | null; status: string | null }>(
-    `SELECT o.id, m.role, m.status FROM users o
+  const [t] = await q<{ id: string; university: string; role: string | null; status: string | null }>(
+    `SELECT o.id, o.university, m.role, m.status FROM users o
      JOIN connections c ON c.status='accepted' AND ((c.requester_id=$1 AND c.addressee_id=o.id) OR (c.addressee_id=$1 AND c.requester_id=o.id))
      LEFT JOIN space_members m ON m.space_id=$3 AND m.user_id=o.id
      WHERE LOWER(o.username)=LOWER($2) AND o.suspended_at IS NULL`,
     [u.id, username, s.id],
   );
   if (!t) fail(404, "You can only invite your connections.");
+  if (s.scope === "university" && t.university !== s.university) fail(400, `This space is only for ${s.university} students.`);
   if (t.status === "active" && t.role !== "member") fail(409, "They already moderate this space.");
   const [added] = await q(
     "INSERT INTO space_mod_invites (space_id, user_id, invited_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING 1",

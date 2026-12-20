@@ -24,6 +24,7 @@ export const PATCH = route(async (req: NextRequest, { params }: { params: Promis
     if (t.status !== "active" || t.id === u.id) fail(400, "You cannot remove that member.");
     if (t.role === "admin" || (t.role === "moderator" && s.role !== "admin")) fail(403, "Only an admin can remove a moderator or admin.");
     await q("DELETE FROM space_members WHERE space_id=$1 AND user_id=$2", where);
+    await q("DELETE FROM space_mod_invites WHERE space_id=$1 AND user_id=$2", where);
   } else if (action === "demote") {
     if (s.role !== "admin") fail(403, "Only an admin can change roles.");
     if (t.status !== "active" || t.role !== "moderator") fail(400, "You cannot change that role.");
