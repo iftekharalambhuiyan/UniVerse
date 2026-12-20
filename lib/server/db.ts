@@ -300,6 +300,14 @@ CREATE TABLE IF NOT EXISTS item_reports (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (item_id, reporter_id)
 );
+CREATE TABLE IF NOT EXISTS post_reports (
+  post_id uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  reporter_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reason text NOT NULL,
+  details text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (post_id, reporter_id)
+);
 CREATE TABLE IF NOT EXISTS audit_logs (
   id text PRIMARY KEY,
   actor text NOT NULL,

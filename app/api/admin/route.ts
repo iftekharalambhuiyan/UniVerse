@@ -89,7 +89,7 @@ async function insights() {
 /** Platform-wide Admin metrics, queues, spaces, users, and audit logs from PostgreSQL */
 export const GET = route(async (req: NextRequest) => {
   const actor = await admin(req);
-  const [verifications, moderation, audit, spaces, users, itemCounts, [counts], [userStats], analytics, reports] = await Promise.all([
+  const [verifications, moderation, audit, spaces, users, itemCounts, [counts], [userStats], analytics, reports, postReports] = await Promise.all([
     q(
       `SELECT id, name, username, university, department, year,
               student_id_no AS "studentIdNo", submitted_at AS "submittedAt", note, status
@@ -158,6 +158,15 @@ export const GET = route(async (req: NextRequest) => {
        FROM item_reports r JOIN items i ON i.id = r.item_id JOIN users o ON o.id = i.owner_id JOIN users u ON u.id = r.reporter_id
        GROUP BY i.id, o.username, o.name ORDER BY "lastReportedAt" DESC LIMIT 500`,
     ),
+    // feed posts, in the same shape: the post text and first picture stand in for the listing data
+    q(
+      `SELECT p.id, 'feed' AS kind, o.university, p.created_at AS "createdAt", o.username AS owner, o.name AS "ownerName",
+              json_build_object('body', p.body, 'imageId', (SELECT pi.id FROM post_images pi WHERE pi.post_id=p.id ORDER BY pi.position LIMIT 1)) AS data,
+              max(r.created_at) AS "lastReportedAt",
+              json_agg(json_build_object('reason', r.reason, 'details', r.details, 'by', u.username, 'byName', u.name, 'at', r.created_at) ORDER BY r.created_at DESC) AS reports
+       FROM post_reports r JOIN posts p ON p.id = r.post_id JOIN users o ON o.id = p.author_id JOIN users u ON u.id = r.reporter_id
+       GROUP BY p.id, o.username, o.name, o.university ORDER BY "lastReportedAt" DESC LIMIT 500`,
+    ),
   ]);
 
   const byKind = Object.fromEntries(itemCounts.map((r) => [r.kind, r.n]));
@@ -177,7 +186,7 @@ export const GET = route(async (req: NextRequest) => {
     counts,
     userStats,
     analytics,
-    reports,
+    reports: [...reports, ...postReports].sort((a, b) => +new Date(String(b.lastReportedAt)) - +new Date(String(a.lastReportedAt))),
   };
 });
 
@@ -270,18 +279,21 @@ export const POST = route(async (req: NextRequest) => {
 
   if (action === "delete_reported_item" || action === "dismiss_reports") {
     const id = str(b.id, "id", 80);
+    const feed = b.kind === "feed";
     return tx(async (run) => {
       const [row] = await run<{ kind: string; title: string }>(
-        `SELECT i.kind, i.data->>'title' AS title FROM items i WHERE i.id=$1::uuid AND EXISTS (SELECT 1 FROM item_reports r WHERE r.item_id=i.id)`,
+        feed
+          ? `SELECT 'feed' AS kind, left(p.body, 60) AS title FROM posts p WHERE p.id=$1::uuid AND EXISTS (SELECT 1 FROM post_reports r WHERE r.post_id=p.id)`
+          : `SELECT i.kind, i.data->>'title' AS title FROM items i WHERE i.id=$1::uuid AND EXISTS (SELECT 1 FROM item_reports r WHERE r.item_id=i.id)`,
         [id],
       );
       if (!row) fail(404, "Reported post not found.");
-      const label = `${row.kind}: ${row.title ?? "Untitled"}`;
+      const label = `${row.kind}: ${row.title || "Untitled"}`;
       if (action === "delete_reported_item") {
-        await run(`DELETE FROM items WHERE id=$1::uuid`, [id]);
+        await run(feed ? `DELETE FROM posts WHERE id=$1::uuid` : `DELETE FROM items WHERE id=$1::uuid`, [id]);
         await addAudit(run, actorLabel, "Took down reported post", label);
       } else {
-        await run(`DELETE FROM item_reports WHERE item_id=$1::uuid`, [id]);
+        await run(feed ? `DELETE FROM post_reports WHERE post_id=$1::uuid` : `DELETE FROM item_reports WHERE item_id=$1::uuid`, [id]);
         await addAudit(run, actorLabel, "Dismissed reports", label);
       }
       return { ok: true };

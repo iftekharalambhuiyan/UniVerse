@@ -810,12 +810,12 @@ export function AdminPage() {
       confirmLabel: "Delete post",
       variant: "destructive",
       run: async () => {
-        const ok = await runMutation(`report:${r.id}`, { action: "delete_reported_item", id: r.id }, () => setReports((l) => l.filter((x) => x.id !== r.id)), `Deleted ${title || "the post"}.`);
+        const ok = await runMutation(`report:${r.id}`, { action: "delete_reported_item", id: r.id, kind: r.kind }, () => setReports((l) => l.filter((x) => x.id !== r.id)), `Deleted ${title || "the post"}.`);
         if (ok) setConfirmAction(null);
       },
     });
   const dismissReports = (r: ReportedItem, title: string) =>
-    void runMutation(`report:${r.id}`, { action: "dismiss_reports", id: r.id }, () => setReports((l) => l.filter((x) => x.id !== r.id)), `Dismissed reports on ${title || "the post"}.`);
+    void runMutation(`report:${r.id}`, { action: "dismiss_reports", id: r.id, kind: r.kind }, () => setReports((l) => l.filter((x) => x.id !== r.id)), `Dismissed reports on ${title || "the post"}.`);
 
   const removeJob = (job: AdminItem) => {
     const title = String(job.data.title ?? "this job post");

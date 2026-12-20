@@ -489,7 +489,7 @@ export function MarketplacePage() {
                   </>
                 ) : (
                   <>
-                    {open._owner && <ReportButton kind="marketplace" id={open.id} title={open.title} size="md" />}
+                    {open._owner && <ReportButton path={`/items/marketplace/${open.id}`} title={open.title} size="md" />}
                     <Button
                       label="Message seller"
                       variant="primary"

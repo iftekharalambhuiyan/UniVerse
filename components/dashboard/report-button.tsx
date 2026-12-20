@@ -13,8 +13,8 @@ import { api } from "@/lib/api";
 import { isDemo } from "@/lib/auth";
 import { REPORT_REASONS } from "@/lib/report-options";
 
-/** Report someone else's post to the admins: a reason and optional details */
-export function ReportButton({ kind, id, title, size = "sm" }: { kind: string; id: string; title: string; size?: "sm" | "md" }) {
+/** Report someone else's post to the admins: a reason and optional details. `path` is the post's API path, e.g. /items/marketplace/<id> or /feed/<id> */
+export function ReportButton({ path, title, size = "sm" }: { path: string; title: string; size?: "sm" | "md" }) {
   const showToast = useToast();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>(REPORT_REASONS[0]);
@@ -28,7 +28,7 @@ export function ReportButton({ kind, id, title, size = "sm" }: { kind: string; i
       return;
     }
     setBusy(true);
-    api(`/items/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/report`, { method: "POST", body: { reason, details } })
+    api(`${path}/report`, { method: "POST", body: { reason, details } })
       .then(
         () => {
           setOpen(false);

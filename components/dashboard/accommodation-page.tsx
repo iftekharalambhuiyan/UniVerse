@@ -439,7 +439,7 @@ export function AccommodationPage() {
                           </HStack>
                         ) : (
                           <HStack gap={1.5} wrap="wrap">
-                          {l._owner && <ReportButton kind="listings" id={l.id} title={l.title} />}
+                          {l._owner && <ReportButton path={`/items/listings/${l.id}`} title={l.title} />}
                           <AskButton
                             label="Ask about it"
                             by={l.by}
@@ -528,7 +528,7 @@ export function AccommodationPage() {
                         />
                       ) : (
                         <HStack gap={1.5} wrap="wrap">
-                        {w._owner && <ReportButton kind="wanted" id={w.id} title={`Looking for a ${w.type.toLowerCase()} in ${w.areas}`} />}
+                        {w._owner && <ReportButton path={`/items/wanted/${w.id}`} title={`Looking for a ${w.type.toLowerCase()} in ${w.areas}`} />}
                         <AskButton
                           label="I have a place"
                           by={w.by}

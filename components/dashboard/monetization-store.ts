@@ -124,7 +124,7 @@ export function makeSeedProduct(ownerName: string, ownerUsername: string, univer
     posted: 3,
     description: "Clean screen, USB charging cable included. Great for calculus, linear algebra and circuits labs.",
     negotiable: true,
-    image: "/marketplace/calculator.jpg",
+    image: "/marketplace/ti84-plus-ce.jpg",
     _seedBoost: true,
   };
 }

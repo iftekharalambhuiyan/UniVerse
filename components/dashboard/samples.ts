@@ -523,7 +523,7 @@ export const productsAll: Product[] = [
     2,
     "Used for one term. Comes with the cover. Allowed in BUET exams.",
     false,
-    "/marketplace/calculator.jpg",
+    "/marketplace/casio-fx991ex.jpg",
   ),
   p(
     "m2",
@@ -536,7 +536,7 @@ export const productsAll: Product[] = [
     5,
     "Some highlighting in the first four chapters.",
     true,
-    "/marketplace/books.jpg",
+    "/marketplace/hibbeler.jpg",
   ),
   p(
     "m3",
@@ -575,7 +575,7 @@ export const productsAll: Product[] = [
     30,
     "Worn twice for the chemistry practical.",
     false,
-    "/marketplace/panjabi.jpg",
+    "/marketplace/lab-coat.jpg",
   ),
   p(
     "m6",
@@ -601,7 +601,7 @@ export const productsAll: Product[] = [
     48,
     "Gear shifter serviced last month. Lock included.",
     true,
-    "/marketplace/sports-cycles.jpg",
+    "/marketplace/mountain-bike.jpg",
   ),
   p(
     "m8",
@@ -640,7 +640,7 @@ export const productsAll: Product[] = [
     72,
     "For the first-year drawing sessional.",
     false,
-    "/marketplace/stationery.jpg",
+    "/marketplace/drafting-set.jpg",
   ),
   p(
     "m11",
@@ -653,7 +653,7 @@ export const productsAll: Product[] = [
     12,
     "Bought extra, still sealed.",
     false,
-    "/marketplace/stationery.jpg",
+    "/marketplace/graph-paper.jpg",
   ),
   p(
     "m12",
@@ -679,7 +679,7 @@ export const productsAll: Product[] = [
     30,
     "Worn for two presentations.",
     true,
-    "/marketplace/fashion.jpg",
+    "/marketplace/blazer.jpg",
   ),
   p(
     "m14",

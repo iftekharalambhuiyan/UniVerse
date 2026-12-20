@@ -22,6 +22,7 @@ import { api, apiUpload } from "@/lib/api";
 import { fetchCached, readCache, writeCache } from "@/lib/api-cache";
 import { isDemo } from "@/lib/auth";
 import { REACTIONS } from "@/lib/feed-options";
+import { ReportButton } from "@/components/dashboard/report-button";
 
 const MAX_IMAGES = 4;
 const MAX_IMAGE_MB = 8;
@@ -915,9 +916,61 @@ function InteractivePoll({
   );
 }
 
+/** Who reacted to a post, like Facebook: an All tab and one per reaction, each person with the reaction they gave */
+function ReactionsDialog({ post, onClose }: { post: Post; onClose: () => void }) {
+  const [people, setPeople] = useState<(Who & { kind: string })[] | null>(isDemo ? [] : null);
+  const [tab, setTab] = useState<string>("all");
+  useEffect(() => {
+    if (!isDemo) api<(Who & { kind: string })[]>(`/feed/${post.id}/reaction`).then(setPeople, () => setPeople([]));
+  }, [post.id]);
+  const counts = REACTIONS.map((r) => ({ ...r, n: people ? people.filter((p) => p.kind === r.kind).length : (post.reactions?.[r.kind] ?? 0) })).filter((r) => r.n > 0);
+  const shown = (people ?? []).filter((p) => tab === "all" || p.kind === tab);
+  const emoji = (k: string) => REACTIONS.find((r) => r.kind === k)?.emoji ?? "";
+  return (
+    <Dialog isOpen onOpenChange={(o) => !o && onClose()} width={420}>
+      <DialogHeader title="Reactions" onOpenChange={onClose} />
+      <div className="flex flex-wrap gap-1.5 border-b border-border pb-2" role="tablist">
+        {[{ kind: "all", label: `All ${people?.length ?? Object.values(post.reactions ?? {}).reduce((a, b) => a + b, 0)}` }, ...counts.map((r) => ({ kind: r.kind, label: `${r.emoji} ${r.n}` }))].map((t) => (
+          <button
+            key={t.kind}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.kind}
+            onClick={() => setTab(t.kind)}
+            className={`rounded-full px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${tab === t.kind ? "bg-accent/20 text-accent" : "text-secondary hover:bg-wash"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="max-h-[calc(60vh/var(--ui-zoom,1))] overflow-y-auto overscroll-contain pt-2">
+        {people === null ? (
+          <InlineLoader label="Loading reactions…" />
+        ) : shown.length === 0 ? (
+          <p className="py-4 text-center text-[13px] text-secondary">{isDemo ? "Names show up once you're signed in." : "No reactions here."}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {shown.map((p) => (
+              <li key={p.username} className="flex items-center gap-3 rounded-lg px-1 py-1.5">
+                <span className="relative">
+                  <Avatar name={p.name} src={photo(p)} size="md" />
+                  <span aria-hidden className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-surface text-[12px]">{emoji(p.kind)}</span>
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-primary">{p.name}</span>
+                <span className="sr-only">{REACTIONS.find((r) => r.kind === p.kind)?.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
 function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolean; onChange: (p: Partial<Post>) => void; onDelete: () => void }) {
   const showToast = useToast();
   const [open, setOpen] = useState(false);
+  const [showReactions, setShowReactions] = useState(false);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [text, setText] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -1108,14 +1161,19 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
         <div className="flex items-center justify-between px-4 pt-3 text-[13px] text-secondary">
           <span className="flex items-center gap-2">
             {total > 0 && (
-              <>
+              <button
+                type="button"
+                onClick={() => setShowReactions(true)}
+                aria-label={`See who reacted (${total})`}
+                className="flex items-center gap-2 rounded-full hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+              >
                 <span className="flex -space-x-1.5" aria-hidden>
                   {top.map((r) => (
                     <span key={r.kind} className="grid size-6 place-items-center rounded-full border border-surface bg-body text-[13px]">{r.emoji}</span>
                   ))}
                 </span>
                 <span>{total}</span>
-              </>
+              </button>
             )}
           </span>
           {post.comments > 0 && (
@@ -1145,8 +1203,12 @@ function PostCard({ post, mine, onChange, onDelete }: { post: Post; mine: boolea
             );
           })}
         </HStack>
-        <Button label="Comment" size="sm" variant="ghost" icon={<MessageCircle className="size-4" />} onClick={toggle} />
+        <HStack gap={0.5}>
+          <Button label="Comment" size="sm" variant="ghost" icon={<MessageCircle className="size-4" />} onClick={toggle} />
+          {!mine && <ReportButton path={`/feed/${post.id}`} title={`${post.name}'s post`} />}
+        </HStack>
       </div>
+      {showReactions && <ReactionsDialog post={post} onClose={() => setShowReactions(false)} />}
 
       {open && (
         <div className="flex flex-col gap-3 border-t border-border/60 px-5 py-4">
