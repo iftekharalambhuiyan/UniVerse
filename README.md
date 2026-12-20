@@ -23,9 +23,9 @@
 
 ---
 
-## ✨ Why UniVerse BD?
+## Why UniVerse BD?
 
-Students in Bangladesh coordinate daily campus life across fragmented Facebook groups, Messenger threads, and hard-to-find university PDFs. **UniVerse BD** replaces that chaos with **one verified student identity** and **one unified network** across **49 public, private, and international universities**.
+University life in Bangladesh is scattered: announcements get lost in Facebook groups, plans live in Messenger threads, buy-and-sell posts invite scams, and the rules students need are buried in long university PDFs. **UniVerse BD** brings it all into **one platform** where every account is a **verified student**, confirmed through their university email. Students sign up from **183+ public, private and international universities** across Bangladesh and share one network for classes, campus life, jobs and answers about their own university.
 
 ---
 
@@ -147,7 +147,7 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 ### 🏛️ Campus, Academics & AI
 | Feature | Route | Description |
 |---|---|---|
-| **Interactive Campus Network** | `/` | Live MapLibre GL map of **49 Bangladeshi universities**, logo wall, compact 3×4 Features showcase, Plans & Pricing, interactive Dishari demo, and updated FAQ. |
+| **Interactive Campus Network** | `/` | Live MapLibre GL map of **183+ Bangladeshi universities**, logo wall, compact 3×4 Features showcase, Plans & Pricing, interactive Dishari demo, and updated FAQ. |
 | **Student Dashboard** | `/dashboard` | Unified home with live clock, quick stats, incoming connection requests & notification badges, focus music player (vocal CC tracks + ambient synth), optional pets, and quick links. |
 | **Campus Feed** | `/feed` | Posts, reactions, comments, polls, and image sharing across verified campus communities. |
 | **Campus Spaces** | `/spaces` | Official university, department, and club spaces alongside student-created groups with notices, events, and shared resources. |
