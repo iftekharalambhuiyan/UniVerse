@@ -471,9 +471,40 @@ export function AuthForm({ mode }: { mode: Mode }) {
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.18)_1px,transparent_1px)] bg-[size:22px_22px] [mask-image:linear-gradient(200deg,black,transparent_65%)]"
         />
         <NetworkMotif />
-        <Link href="/" aria-label="UniVerse BD home">
-          <Wordmark inverse className="relative text-[24px]" />
-        </Link>
+        <div className="relative flex items-center justify-between gap-3">
+          <Link href="/" aria-label="UniVerse BD home">
+            <Wordmark inverse className="relative text-[24px]" />
+          </Link>
+          {step === "form" && (
+            <nav
+              aria-label="Account mode"
+              className="inline-flex rounded-full border border-white/25 bg-white/12 p-1 backdrop-blur-md"
+            >
+              <Link
+                href="/auth/sign-in"
+                aria-current={mode === "sign-in" ? "page" : undefined}
+                className={`rounded-full px-3.5 py-1 text-[12px] font-semibold transition-all ${
+                  mode === "sign-in"
+                    ? "bg-white text-blue-700 shadow-sm"
+                    : "text-white/85 hover:text-white"
+                }`}
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/auth/sign-up"
+                aria-current={mode === "sign-up" ? "page" : undefined}
+                className={`rounded-full px-3.5 py-1 text-[12px] font-semibold transition-all ${
+                  mode === "sign-up"
+                    ? "bg-white text-blue-700 shadow-sm"
+                    : "text-white/85 hover:text-white"
+                }`}
+              >
+                Sign up
+              </Link>
+            </nav>
+          )}
+        </div>
 
         <div className="relative flex flex-col gap-10">
           <div className="flex flex-col gap-3">
@@ -555,11 +586,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
             key={step}
             className={`flex w-full flex-col gap-3.5 px-2 py-2 motion-safe:animate-[reveal_480ms_var(--ease-out)_both] sm:px-4 ${mode === "sign-up" && step === "form" ? "max-w-[600px]" : "max-w-[400px]"}`}
           >
-            {/* Segmented Sign In / Sign Up pill switcher */}
+            {/* Mobile-only Sign In / Sign Up pill switcher (desktop lives in the left brand panel) */}
             {step === "form" && (
               <nav
                 aria-label="Account mode"
-                className="mx-auto inline-flex rounded-full border border-black/10 bg-black/[0.05] p-1 dark:border-white/15 dark:bg-white/[0.08]"
+                className="mx-auto inline-flex rounded-full border border-black/10 bg-black/[0.05] p-1 lg:hidden dark:border-white/15 dark:bg-white/[0.08]"
               >
                 <Link
                   href="/auth/sign-in"
@@ -1098,33 +1129,22 @@ export function AuthForm({ mode }: { mode: Mode }) {
                       </button>
                     )}
                     {hasDemoLogin && mode === "sign-in" && !adminMode && !reset && (
-                      <>
-                        <span className="flex items-center gap-3 text-[12px] text-secondary">
-                          <span aria-hidden className="h-px flex-1 bg-border" />
-                          or try it out
-                          <span aria-hidden className="h-px flex-1 bg-border" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setF((p) => ({ ...p, ...DEMO_LOGIN }));
+                          setErrors({});
+                        }}
+                        className="group flex w-full items-center justify-between gap-2 rounded-full border border-blue-500/20 bg-blue-500/[0.06] py-1 pl-3.5 pr-1 text-left transition-colors hover:border-blue-500/40 hover:bg-blue-500/[0.1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-blue-400/25 dark:bg-blue-400/[0.08]"
+                      >
+                        <span className="truncate font-mono text-[12px] text-secondary">
+                          <span className="font-sans font-semibold text-primary">Demo:</span>{" "}
+                          {DEMO_LOGIN.identifier} · {DEMO_LOGIN.password}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setF((p) => ({ ...p, ...DEMO_LOGIN }));
-                            setErrors({});
-                          }}
-                          className="glass-pill group flex w-full items-center justify-between gap-4 rounded-2xl border border-dashed px-4 py-3 text-left transition-all hover:border-accent-bg/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          <span className="flex flex-col gap-0.5">
-                            <span className="text-[13px] font-semibold text-primary">
-                              Demo account
-                            </span>
-                            <span className="font-mono text-[13px] text-secondary">
-                              {DEMO_LOGIN.identifier} · {DEMO_LOGIN.password}
-                            </span>
-                          </span>
-                          <span className="rounded-full bg-accent-bg px-3 py-1 text-[12px] font-semibold text-on-accent transition-transform group-active:scale-95">
-                            Fill in
-                          </span>
-                        </button>
-                      </>
+                        <span className="shrink-0 rounded-full bg-accent-bg px-3 py-1 text-[11.5px] font-semibold text-on-accent transition-transform group-active:scale-95">
+                          Fill in
+                        </span>
+                      </button>
                     )}
                     {isDemo && mode === "sign-up" && (
                       <Text
