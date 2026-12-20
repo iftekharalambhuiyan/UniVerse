@@ -164,6 +164,7 @@ function RideCard(props: {
   /** departure time; days for a regular group */
   departs: string;
   days?: string;
+  topRight?: ReactNode;
   badges: ReactNode;
   from: string;
   to: string;
@@ -176,16 +177,19 @@ function RideCard(props: {
     <Card padding={5} width="100%" height="100%" className="flex flex-col">
       <div className="@container flex h-full flex-1 flex-col justify-between gap-4">
         <div className="flex flex-col gap-4">
-          <span className="flex flex-col gap-0.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              <Clock className="size-3" aria-hidden />
-              Departs
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex flex-col gap-0.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                <Clock className="size-3" aria-hidden />
+                Departs
+              </span>
+              <span className="text-[20px] font-semibold leading-tight text-primary">
+                {props.departs}
+                {props.days && <span className="text-[14px] font-medium text-secondary"> · {props.days}</span>}
+              </span>
             </span>
-            <span className="text-[20px] font-semibold leading-tight text-primary">
-              {props.departs}
-              {props.days && <span className="text-[14px] font-medium text-secondary"> · {props.days}</span>}
-            </span>
-          </span>
+            {props.topRight}
+          </div>
           <Route from={props.from} to={props.to} />
           <div className="flex flex-wrap gap-2">
             {props.badges}
@@ -526,6 +530,7 @@ export function CommutePage() {
                     key={g.id}
                     departs={ensureAmPm(g.time)}
                     days={g.days}
+                    topRight={myIds.has(g.id) && <Tag label="Your post" tone="blue" />}
                     badges={genderBadge(g.gender)}
                     from={g.from}
                     to={g.to}
@@ -553,6 +558,7 @@ export function CommutePage() {
                 <RideCard
                   key={r.id}
                   departs={ensureAmPm(r.when)}
+                  topRight={myIds.has(r.id) && <Tag label="Your post" tone="blue" />}
                   badges={genderBadge(r.gender)}
                   from={r.from}
                   to={r.to}
@@ -580,6 +586,7 @@ export function CommutePage() {
                     key={g.id}
                     departs={ensureAmPm(g.time)}
                     days={g.days}
+                    topRight={myIds.has(g.id) && <Tag label="Your post" tone="blue" />}
                     badges={genderBadge(g.gender)}
                     from={g.from}
                     to={g.to}

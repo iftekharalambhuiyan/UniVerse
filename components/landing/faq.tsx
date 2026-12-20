@@ -12,35 +12,19 @@ import {
 const faqs = [
   [
     "Who can join UniVerse?",
-    "Any student at 49+ public, private, and international universities in Bangladesh can join as a student. Employers and advertisers also have their own dedicated tabs inside Sign in and Sign up.",
+    "Students at 49+ universities in Bangladesh, plus employers and advertisers via dedicated Sign in / Sign up tabs.",
   ],
   [
-    "How does student verification work?",
-    "Sign up with your official university email for instant OTP verification, or upload the front and back of your student ID if your university doesn't issue one. Both sides stay strictly private and are only used for verification.",
-  ],
-  [
-    "What can I do on UniVerse besides posting?",
-    "Use Spaces for class and club updates, real-time Messages for DMs and group chats, Deadlines with a calendar view and time reminders, My Routine, Notes & Shared Notes, 21+ in-browser Student Tools, Find Peers, Commute Groups with interactive maps, Accommodation with photo galleries, Marketplace, Lost & Found, and the Job Board.",
-  ],
-  [
-    "Who can see my housing listing or profile details?",
-    "Accommodation listings are visible only to students of the 1–3 universities you choose when posting. Your student ID, phone number, and private settings stay hidden—and you can use Profile Preview to see exactly how peers and recruiters view your profile.",
+    "How do I verify my student account?",
+    "Verify with your university email OTP, or upload both sides of your student ID. Your ID stays strictly private.",
   ],
   [
     "What is Dishari AI?",
-    "Dishari, Bangla for \"the one who shows the way\", answers questions from your university's official handbooks, notices, and fee schedules in plain words—and tells you when the documents don't cover an answer.",
+    "Dishari answers questions from your university's official handbooks and notices in plain words—and never guesses when info is missing.",
   ],
   [
     "Is UniVerse free for students?",
-    "Yes. Student Basic is free forever and includes every core campus feature. Student Pro is an optional upgrade with extended Dishari AI credits, extra storage, and added perks (with bKash, Nagad, and Rocket checkout). Employers and advertisers use separate Recruiter and Advertiser plans.",
-  ],
-  [
-    "Can employers and advertisers use UniVerse?",
-    "Yes. Switch to the Employer or Advertiser tab on Sign in / Sign up to access a dedicated dashboard for posting student jobs, reviewing applicants, or running capped campus promotions.",
-  ],
-  [
-    "Does it work on mobile and in light mode?",
-    "Yes. UniVerse is fully responsive across phones, tablets, and desktops with both light and dark liquid-glass themes, real-time message/request/notification badges, a built-in focus music player, and optional dashboard pets.",
+    "Yes. Student Basic is free forever. Optional Student Pro adds more AI credits and storage via bKash, Nagad, or Rocket.",
   ],
 ];
 
