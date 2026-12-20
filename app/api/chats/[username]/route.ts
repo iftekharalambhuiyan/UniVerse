@@ -59,7 +59,9 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
 export const PUT = route(async (req: NextRequest, { params }: Ctx) => {
   const viewer = await me(req);
   limit(`typing:${viewer.id}`, 60, 60_000);
-  const { id: to } = await person((await params).username, viewer);
+  const { id: to, open } = await person((await params).username, viewer);
+  if (to === viewer.id) fail(400, "That's you.");
+  if (!open) fail(403, "This student isn't accepting messages.");
   setTyping(viewer.id, to);
   return { ok: true };
 });
