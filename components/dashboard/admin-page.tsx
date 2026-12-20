@@ -96,9 +96,10 @@ import {
   type ModerationItem,
 } from "@/lib/data/platform-data";
 import { canonicalDept, deptName } from "@/components/auth/departments";
+import { UserReports, type ReportedItem } from "@/components/dashboard/admin-reports";
 import { genderOfName } from "@/lib/data/gender";
 
-type AdminTab = "overview" | "students" | "spaces" | "users" | "marketplace" | "accommodation" | "commute" | "lostfound" | "tools" | "jobs" | "ads";
+type AdminTab = "overview" | "students" | "spaces" | "users" | "marketplace" | "accommodation" | "commute" | "lostfound" | "tools" | "jobs" | "ads" | "reports";
 
 type AdminUser = {
   id: string;
@@ -132,6 +133,7 @@ type AdminApiResponse = {
   currentAdmin?: { username: string; name: string };
   verifications: IdVerification[];
   moderation: ModerationItem[];
+  reports?: ReportedItem[];
   audit: AuditEntry[];
   spaces: Space[];
   users: {
@@ -190,6 +192,7 @@ const ADMIN_TABS: readonly AdminTab[] = [
   "tools",
   "jobs",
   "ads",
+  "reports",
 ];
 
 type VerifyFilter = (typeof VERIFY_FILTERS)[number];
@@ -269,6 +272,7 @@ const ADMIN_NAMES: Record<AdminTab, string> = {
   tools: "Tools Insights",
   jobs: "Job Posts Management",
   ads: "Advertisement Management",
+  reports: "User Reports",
 };
 
 type DetailRow = { key: string; title: string; sub: string; keywords?: string; avatar?: string; logo?: string; facets?: Record<string, string> };
@@ -358,6 +362,7 @@ const ADMIN_TITLES: Record<AdminTab, string> = {
   tools: "Which student tools get used.",
   jobs: "Approve recruiter posts before payment and publication.",
   ads: "Approve advertiser campaigns before payment and feed launch.",
+  reports: "Posts students reported. Delete the post or dismiss the reports.",
 };
 
 export function AdminPage() {
@@ -411,6 +416,7 @@ export function AdminPage() {
   const [activity, setActivity] = useState<AdminApiResponse["counts"]>(() => cachedAdmin?.counts);
   const [userStats, setUserStats] = useState<AdminUserStats | undefined>(() => cachedAdmin?.userStats);
   const [analytics, setAnalytics] = useState<AdminAnalytics | undefined>(() => cachedAdmin?.analytics);
+  const [reports, setReports] = useState<ReportedItem[]>(() => cachedAdmin?.reports ?? []);
   const [contentStatus, setContentStatus] = useState<ContentStatusFilter>(initialRoute.contentStatus);
   const [contentModule, setContentModule] = useState<ContentModuleFilter>(initialRoute.contentModule);
   const [contentQ, setContentQ] = useState("");
@@ -449,6 +455,7 @@ export function AdminPage() {
       setActivity(d.counts);
       setUserStats(d.userStats);
       setAnalytics(d.analytics);
+      setReports(d.reports ?? []);
       setApiUsers(
         d.users.map((u) => ({
           id: u.username,
@@ -796,6 +803,20 @@ export function AdminPage() {
     });
   };
 
+  const takeDownReported = (r: ReportedItem, title: string) =>
+    setConfirmAction({
+      title: `Delete "${title || "this post"}"?`,
+      body: "This permanently deletes the post for everyone and clears its reports. It cannot be undone.",
+      confirmLabel: "Delete post",
+      variant: "destructive",
+      run: async () => {
+        const ok = await runMutation(`report:${r.id}`, { action: "delete_reported_item", id: r.id }, () => setReports((l) => l.filter((x) => x.id !== r.id)), `Deleted ${title || "the post"}.`);
+        if (ok) setConfirmAction(null);
+      },
+    });
+  const dismissReports = (r: ReportedItem, title: string) =>
+    void runMutation(`report:${r.id}`, { action: "dismiss_reports", id: r.id }, () => setReports((l) => l.filter((x) => x.id !== r.id)), `Dismissed reports on ${title || "the post"}.`);
+
   const removeJob = (job: AdminItem) => {
     const title = String(job.data.title ?? "this job post");
     setConfirmAction({
@@ -1052,6 +1073,7 @@ export function AdminPage() {
                 {tab === "tools" && <Wrench className="size-4" />}
                 {tab === "jobs" && <Briefcase className="size-4" />}
                 {tab === "ads" && <Megaphone className="size-4" />}
+                {tab === "reports" && <Flag className="size-4" />}
               </span>
               <span>{ADMIN_NAMES[tab]}</span>
             </h1>
@@ -1153,6 +1175,7 @@ export function AdminPage() {
         {tab === "tools" && <ToolsInsights a={analytics} />}
         {tab === "jobs" && <JobModeration items={analytics?.items ?? []} onRemove={removeJob} busyKey={busyKey} />}
         {tab === "ads" && <AdModeration />}
+        {tab === "reports" && <UserReports reports={reports} busyKey={busyKey} onDelete={takeDownReported} onDismiss={dismissReports} />}
 
         {tab === "students" && <StudentInsights users={studentUsers} />}
 
@@ -1216,7 +1239,7 @@ export function AdminPage() {
                             />
                             {s.university && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-1.5 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-300">
-                                <UniMark short={s.university} className="size-3 shrink-0 rounded-full" />
+                                <UniMark short={s.university} className="size-3 shrink-0 rounded-full" hideMissing />
                                 <span>{s.university}</span>
                               </span>
                             )}
@@ -1312,7 +1335,7 @@ export function AdminPage() {
                               {s.name}
                             </span>
                             <span className="inline-flex items-center gap-1 rounded-full bg-red-500/12 px-1.5 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-300">
-                              <UniMark short={s.university} className="size-3 shrink-0 rounded-full" />
+                              <UniMark short={s.university} className="size-3 shrink-0 rounded-full" hideMissing />
                               <span>{s.university}</span>
                             </span>
                             {isProtected && <Badge label="Admin" variant="blue" />}

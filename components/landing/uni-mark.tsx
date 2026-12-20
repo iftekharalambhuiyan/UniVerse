@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 
-/** University logo, or its initials when no logo file exists (most UGC-listed universities have none yet) */
-export function UniMark({ short, className }: { short: string; className: string }) {
+/** University logo, or its initials when no logo file exists (most UGC-listed universities have none yet).
+ * hideMissing: show nothing instead, for places that already print the short name beside it */
+export function UniMark({ short, className, hideMissing }: { short: string; className: string; hideMissing?: boolean }) {
   const [missing, setMissing] = useState(false);
+  if (missing && hideMissing) return null;
   if (missing)
     return (
       <span aria-hidden className={`${className} grid place-items-center bg-wash text-[9px] font-semibold text-secondary`}>

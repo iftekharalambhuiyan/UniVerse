@@ -291,6 +291,15 @@ CREATE TABLE IF NOT EXISTS moderation_items (
   created_label text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- A student flagging a marketplace or accommodation post for the admins; deleting the post clears its reports
+CREATE TABLE IF NOT EXISTS item_reports (
+  item_id uuid NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  reporter_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reason text NOT NULL,
+  details text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (item_id, reporter_id)
+);
 CREATE TABLE IF NOT EXISTS audit_logs (
   id text PRIMARY KEY,
   actor text NOT NULL,

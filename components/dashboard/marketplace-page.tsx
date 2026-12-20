@@ -16,6 +16,7 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { ReportButton } from "@/components/dashboard/report-button";
 import { useToast } from "@astryxdesign/core/Toast";
 import {
   Chips,
@@ -487,11 +488,14 @@ export function MarketplacePage() {
                     />
                   </>
                 ) : (
-                  <Button
-                    label="Message seller"
-                    variant="primary"
-                    onClick={() => messageSeller(open)}
-                  />
+                  <>
+                    {open._owner && <ReportButton kind="marketplace" id={open.id} title={open.title} size="md" />}
+                    <Button
+                      label="Message seller"
+                      variant="primary"
+                      onClick={() => messageSeller(open)}
+                    />
+                  </>
                 )}
               </HStack>
             </VStack>

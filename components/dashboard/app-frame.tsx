@@ -210,6 +210,7 @@ const ADMIN_COLORS: Record<string, string> = {
   tools: "text-rose-400",
   jobs: "text-red-600 dark:text-red-400",
   ads: "text-amber-500",
+  reports: "text-red-500",
 };
 
 const adminNav: { id: string; label: string; icon: LucideIcon; section: string }[] = [
@@ -224,6 +225,7 @@ const adminNav: { id: string; label: string; icon: LucideIcon; section: string }
   { id: "ads", label: "Advertisement Management", icon: Megaphone, section: "Management" },
   { id: "spaces", label: "Space Management", icon: LayoutGrid, section: "Management" },
   { id: "users", label: "User Management", icon: UserCog, section: "Management" },
+  { id: "reports", label: "User Reports", icon: Flag, section: "Management" },
 ];
 
 const ADMIN_COLORED = Object.fromEntries(

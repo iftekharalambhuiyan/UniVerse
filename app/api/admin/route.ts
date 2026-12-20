@@ -35,18 +35,18 @@ const RECENT = `recent AS (SELECT uid, t FROM (${EVENTS}) ev WHERE t > now() - i
 
 /** Charts for the admin Overview and the Insights tabs, all from PostgreSQL in Dhaka time */
 async function insights() {
-  const [registrations, hours, weekdays, [sessions], daily, items, tools, toolDays] = await Promise.all([
+  const [registrations, heat, [sessions], daily, items, tools, toolDays] = await Promise.all([
     q<{ day: string; n: number }>(
       `SELECT to_char(d, 'YYYY-MM-DD') AS day, count(u.id)::int AS n
        FROM generate_series(${DAY} - 29, ${DAY}, interval '1 day') d
        LEFT JOIN users u ON (u.created_at AT TIME ZONE 'Asia/Dhaka')::date = d AND u.username <> 'universe_official'
        GROUP BY d ORDER BY d`,
     ),
-    q<{ h: number; n: number }>(
-      `WITH ${RECENT} SELECT extract(hour FROM t AT TIME ZONE 'Asia/Dhaka')::int AS h, count(*)::int AS n FROM recent GROUP BY h`,
-    ),
-    q<{ d: number; n: number }>(
-      `WITH ${RECENT} SELECT extract(dow FROM t AT TIME ZONE 'Asia/Dhaka')::int AS d, count(*)::int AS n FROM recent GROUP BY d`,
+    // weekday (0 = Sunday) × hour; the hour and weekday totals are sums of this
+    q<{ d: number; h: number; n: number }>(
+      `WITH ${RECENT}
+       SELECT extract(dow FROM t AT TIME ZONE 'Asia/Dhaka')::int AS d, extract(hour FROM t AT TIME ZONE 'Asia/Dhaka')::int AS h, count(*)::int AS n
+       FROM recent GROUP BY d, h`,
     ),
     // a session is a run of actions with no gap over 30 minutes; each counts at least 2 minutes
     q<{ sessions: number; users: number; avgMin: number; medianMin: number }>(
@@ -83,13 +83,13 @@ async function insights() {
        GROUP BY d ORDER BY d`,
     ),
   ]);
-  return { registrations, hours, weekdays, sessions, daily, items, tools, toolDays };
+  return { registrations, heat, sessions, daily, items, tools, toolDays };
 }
 
 /** Platform-wide Admin metrics, queues, spaces, users, and audit logs from PostgreSQL */
 export const GET = route(async (req: NextRequest) => {
   const actor = await admin(req);
-  const [verifications, moderation, audit, spaces, users, itemCounts, [counts], [userStats], analytics] = await Promise.all([
+  const [verifications, moderation, audit, spaces, users, itemCounts, [counts], [userStats], analytics, reports] = await Promise.all([
     q(
       `SELECT id, name, username, university, department, year,
               student_id_no AS "studentIdNo", submitted_at AS "submittedAt", note, status
@@ -150,6 +150,14 @@ export const GET = route(async (req: NextRequest) => {
        WHERE username <> 'universe_official'`,
     ),
     insights(),
+    // one row per reported post, newest report first, with every report on it
+    q(
+      `SELECT i.id, i.kind, i.university, i.data, i.created_at AS "createdAt", o.username AS owner, o.name AS "ownerName",
+              max(r.created_at) AS "lastReportedAt",
+              json_agg(json_build_object('reason', r.reason, 'details', r.details, 'by', u.username, 'byName', u.name, 'at', r.created_at) ORDER BY r.created_at DESC) AS reports
+       FROM item_reports r JOIN items i ON i.id = r.item_id JOIN users o ON o.id = i.owner_id JOIN users u ON u.id = r.reporter_id
+       GROUP BY i.id, o.username, o.name ORDER BY "lastReportedAt" DESC LIMIT 500`,
+    ),
   ]);
 
   const byKind = Object.fromEntries(itemCounts.map((r) => [r.kind, r.n]));
@@ -169,6 +177,7 @@ export const GET = route(async (req: NextRequest) => {
     counts,
     userStats,
     analytics,
+    reports,
   };
 });
 
@@ -255,6 +264,26 @@ export const POST = route(async (req: NextRequest) => {
       );
       if (!row) fail(404, "Job post not found.");
       await addAudit(run, actorLabel, "Removed job post", `${row.title} (${row.company})`);
+      return { ok: true };
+    });
+  }
+
+  if (action === "delete_reported_item" || action === "dismiss_reports") {
+    const id = str(b.id, "id", 80);
+    return tx(async (run) => {
+      const [row] = await run<{ kind: string; title: string }>(
+        `SELECT i.kind, i.data->>'title' AS title FROM items i WHERE i.id=$1::uuid AND EXISTS (SELECT 1 FROM item_reports r WHERE r.item_id=i.id)`,
+        [id],
+      );
+      if (!row) fail(404, "Reported post not found.");
+      const label = `${row.kind}: ${row.title ?? "Untitled"}`;
+      if (action === "delete_reported_item") {
+        await run(`DELETE FROM items WHERE id=$1::uuid`, [id]);
+        await addAudit(run, actorLabel, "Took down reported post", label);
+      } else {
+        await run(`DELETE FROM item_reports WHERE item_id=$1::uuid`, [id]);
+        await addAudit(run, actorLabel, "Dismissed reports", label);
+      }
       return { ok: true };
     });
   }

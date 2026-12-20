@@ -62,6 +62,7 @@ import {
   type DemoBoost,
 } from "@/components/dashboard/monetization-store";
 import { useItemKind } from "@/components/dashboard/use-items";
+import { ReportButton } from "@/components/dashboard/report-button";
 import { isDemo } from "@/lib/auth";
 import { useProfile } from "@/components/dashboard/profile-store";
 import {
@@ -437,6 +438,8 @@ export function AccommodationPage() {
                             />
                           </HStack>
                         ) : (
+                          <HStack gap={1.5} wrap="wrap">
+                          {l._owner && <ReportButton kind="listings" id={l.id} title={l.title} />}
                           <AskButton
                             label="Ask about it"
                             by={l.by}
@@ -448,6 +451,7 @@ export function AccommodationPage() {
                               }
                             }}
                           />
+                          </HStack>
                         )}
                       </HStack>
                     </div>
@@ -523,12 +527,15 @@ export function AccommodationPage() {
                           }}
                         />
                       ) : (
+                        <HStack gap={1.5} wrap="wrap">
+                        {w._owner && <ReportButton kind="wanted" id={w.id} title={`Looking for a ${w.type.toLowerCase()} in ${w.areas}`} />}
                         <AskButton
                           label="I have a place"
                           by={w.by}
                           owner={w._owner}
                           about={`Hi ${w.by.split(" ")[0]}, I saw your post looking for a ${w.type.toLowerCase()} in ${w.areas} (budget ৳${w.budget.toLocaleString()}/month, from ${w.moveIn}). I may have a place that suits you.`}
                         />
+                        </HStack>
                       )}
                     </HStack>
                   </VStack>
