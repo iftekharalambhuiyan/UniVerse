@@ -280,34 +280,37 @@ function Conversation({
   const p = thread.person;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+      <div className="flex items-center gap-3.5 border-b border-border px-5 py-3.5">
         <button type="button" onClick={onBack} aria-label="Back to all chats" className="md:hidden">
-          <ArrowLeft className="size-5" aria-hidden />
+          <ArrowLeft className="size-6" aria-hidden />
         </button>
-        <Avatar name={p.name} src={photoOf(p.name)} size="sm" />
+        <Avatar name={p.name} src={photoOf(p.name)} size="md" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-semibold text-primary">{p.name}</div>
-          <div className="truncate text-[12px] text-secondary">{p.university} · {deptName(p.department)} · {p.year}</div>
+          <div className="truncate text-[16px] font-semibold text-primary">{p.name}</div>
+          <div className="truncate text-[13px] text-secondary">{p.university} · {deptName(p.department)} · {p.year}</div>
         </div>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div
+        className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        aria-live="polite"
+      >
         {thread.messages.length === 0 && (
-          <Text type="supporting" color="secondary">No messages yet. Say hello to {p.name.split(" ")[0]}.</Text>
+          <p className="text-[14px] text-secondary">No messages yet. Say hello to {p.name.split(" ")[0]}.</p>
         )}
         {thread.messages.map((m) => (
           <div
             key={m.id}
-            className={`group flex items-end gap-2 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
+            className={`group flex items-end gap-2.5 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
           >
             <Avatar
               name={m.mine ? (me?.name ?? profile.name) : p.name}
               src={m.mine ? avatarUrl(me) : photoOf(p.name)}
-              size="sm"
+              size="md"
             />
             <div className="flex flex-col">
               <div className={`flex items-center gap-1.5 ${m.mine ? "flex-row-reverse" : ""}`}>
                 <div
-                  className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-[14px] leading-snug ${
+                  className={`max-w-[36rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-[15.5px] leading-relaxed ${
                     m.mine
                       ? "rounded-br-md bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(29,78,216,0.45)]"
                       : "glass-pill rounded-bl-md border border-border text-primary"
@@ -317,7 +320,7 @@ function Conversation({
                 </div>
                 {m.mine &&
                   (confirmUnsendId === m.id ? (
-                    <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface/90 px-2 py-1 text-[11px] shadow-sm backdrop-blur-md">
+                    <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-[12px] shadow-sm backdrop-blur-md">
                       <button
                         type="button"
                         disabled={unsendingId === m.id}
@@ -341,13 +344,13 @@ function Conversation({
                       onClick={() => setConfirmUnsendId(m.id)}
                       aria-label="Unsend message"
                       title="Unsend message"
-                      className="grid size-7 shrink-0 place-items-center rounded-full text-secondary opacity-50 transition-opacity hover:bg-wash hover:text-red-500 hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100"
+                      className="grid size-8 shrink-0 place-items-center rounded-full text-secondary opacity-50 transition-opacity hover:bg-wash hover:text-red-500 hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100"
                     >
-                      <Undo2 className="size-3.5" aria-hidden />
+                      <Undo2 className="size-4" aria-hidden />
                     </button>
                   ))}
               </div>
-              <div className={`mt-0.5 text-[11px] text-secondary ${m.mine ? "pr-1 text-right" : "pl-1"}`}>
+              <div className={`mt-1 text-[12px] text-secondary ${m.mine ? "pr-1 text-right" : "pl-1"}`}>
                 {clock(m.createdAt)}
               </div>
             </div>
@@ -355,13 +358,13 @@ function Conversation({
         ))}
         <div ref={end} />
       </div>
-      <form onSubmit={send} className="flex items-end gap-2 border-t border-border p-3">
+      <form onSubmit={send} className="flex items-end gap-2.5 border-t border-border p-3.5">
         <div className="flex-1">
           <TextInput label="Message" isLabelHidden placeholder="Write a message" value={text} onChange={setText} width="100%" />
         </div>
-        <Button label="Send" type="submit" variant="primary" icon={<Send className="size-4" />} isDisabled={!text.trim() || sending} />
+        <Button label="Send" type="submit" variant="primary" icon={<Send className="size-[18px]" />} isDisabled={!text.trim() || sending} />
       </form>
-      {error && <div role="alert" className="px-4 pb-3 text-[12px] text-danger">{error}</div>}
+      {error && <div role="alert" className="px-5 pb-3 text-[13px] text-danger">{error}</div>}
     </div>
   );
 }
@@ -433,20 +436,20 @@ export function ChatPage() {
         {!isDemo && signedOut ? (
           <Empty title="Sign in to see your messages" body="Your chats are saved to your account." />
         ) : (
-          <div className="glass-card flex h-[calc(70vh/var(--ui-zoom,1))] min-h-[28rem] overflow-hidden rounded-[1.5rem] border border-border">
-            <aside className={`${hasSelection ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-80 md:border-r`}>
-              <div className="overflow-y-auto">
+          <div className="glass-card flex h-[calc(82vh/var(--ui-zoom,1))] min-h-[38rem] overflow-hidden rounded-[1.5rem] border border-border">
+            <aside className={`${hasSelection ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-border md:w-[22rem] md:border-r`}>
+              <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {invites.length > 0 && (
-                  <div className="border-b border-border p-3">
-                    <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">
+                  <div className="border-b border-border p-3.5">
+                    <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">
                       Group invites ({invites.length})
                     </div>
                     <div className="flex flex-col gap-2">
                       {invites.map((inv) => (
-                        <div key={inv.groupId} className="glass-pill flex flex-col gap-2 rounded-xl border border-border p-2.5">
+                        <div key={inv.groupId} className="glass-pill flex flex-col gap-2 rounded-xl border border-border p-3">
                           <div className="min-w-0">
-                            <div className="truncate text-[13px] font-semibold text-primary">{inv.groupName}</div>
-                            <div className="truncate text-[11px] text-secondary">
+                            <div className="truncate text-[14.5px] font-semibold text-primary">{inv.groupName}</div>
+                            <div className="truncate text-[12.5px] text-secondary">
                               Invited by {inv.invitedByName || inv.invitedByUsername || "a student"}
                             </div>
                           </div>
@@ -472,7 +475,7 @@ export function ChatPage() {
 
                 {groups.length > 0 && (
                   <div className="border-b border-border">
-                    <div className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-secondary">
+                    <div className="px-4 pt-3.5 pb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-secondary">
                       Groups
                     </div>
                     {groups.map((g) => (
@@ -481,17 +484,17 @@ export function ChatPage() {
                         type="button"
                         onClick={() => chooseGroup(g.id)}
                         aria-current={openGroupId === g.id}
-                        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-wash ${openGroupId === g.id ? "bg-wash" : ""}`}
+                        className={`flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-wash ${openGroupId === g.id ? "bg-wash" : ""}`}
                       >
-                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-bg/15 text-accent">
-                          <Users className="size-4" aria-hidden />
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-bg/15 text-accent">
+                          <Users className="size-5" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
-                            <span className="truncate text-[13px] font-semibold text-primary">{g.name}</span>
-                            <span className="shrink-0 text-[11px] text-secondary">{g.lastAt ? clock(g.lastAt) : `${g.memberCount}`}</span>
+                            <span className="truncate text-[15px] font-semibold text-primary">{g.name}</span>
+                            <span className="shrink-0 text-[12px] text-secondary">{g.lastAt ? clock(g.lastAt) : `${g.memberCount}`}</span>
                           </span>
-                          <span className="truncate text-[12px] text-secondary">
+                          <span className="truncate text-[13.5px] text-secondary">
                             {g.lastBody ? `${g.lastSender ? `${g.lastSender.split(" ")[0]}: ` : ""}${g.lastBody}` : `${g.memberCount} ${g.memberCount === 1 ? "member" : "members"}`}
                           </span>
                         </span>
@@ -506,7 +509,7 @@ export function ChatPage() {
                   </div>
                 )}
                 {chats?.length === 0 && groups.length === 0 && invites.length === 0 && (
-                  <div className="p-4"><Text type="supporting" color="secondary">No chats yet. Click New chat to message a connection, or create a group.</Text></div>
+                  <div className="p-5 text-[14px] text-secondary">No chats yet. Click New chat to message a connection, or create a group.</div>
                 )}
                 {chats?.map((c) => (
                   <button
@@ -514,18 +517,18 @@ export function ChatPage() {
                     type="button"
                     onClick={() => choose(c.username)}
                     aria-current={open === c.username}
-                    className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-wash ${open === c.username ? "bg-wash" : ""}`}
+                    className={`flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-wash ${open === c.username ? "bg-wash" : ""}`}
                   >
-                    <Avatar name={c.name} src={photoOf(c.name)} size="sm" />
+                    <Avatar name={c.name} src={photoOf(c.name)} size="md" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-[13px] font-semibold text-primary">{c.name}</span>
-                        <span className="shrink-0 text-[11px] text-secondary">{clock(c.lastAt)}</span>
+                        <span className="truncate text-[15px] font-semibold text-primary">{c.name}</span>
+                        <span className="shrink-0 text-[12px] text-secondary">{clock(c.lastAt)}</span>
                       </span>
                       <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[12px] text-secondary">{c.lastMine ? "You: " : ""}{c.lastBody}</span>
+                        <span className="truncate text-[13.5px] text-secondary">{c.lastMine ? "You: " : ""}{c.lastBody}</span>
                         {c.unread > 0 && (
-                          <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent-bg px-1 text-[11px] font-semibold text-on-accent">{c.unread}</span>
+                          <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-accent-bg px-1.5 text-[12px] font-semibold text-on-accent">{c.unread}</span>
                         )}
                       </span>
                     </span>

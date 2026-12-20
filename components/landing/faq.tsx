@@ -12,11 +12,15 @@ import {
 const faqs = [
   [
     "Who can join UniVerse?",
-    "Students at 49+ universities in Bangladesh, plus employers and advertisers via dedicated Sign in / Sign up tabs.",
+    "Students at 183+ universities in Bangladesh, plus employers and advertisers via dedicated Sign in / Sign up tabs.",
   ],
   [
     "How do I verify my student account?",
     "Verify with your university email OTP, or upload both sides of your student ID. Your ID stays strictly private.",
+  ],
+  [
+    "Who can see my listings and profile?",
+    "Housing listings only show to the universities you pick. Use Profile Preview to see what peers and recruiters see.",
   ],
   [
     "What is Dishari AI?",

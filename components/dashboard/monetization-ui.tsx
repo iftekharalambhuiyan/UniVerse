@@ -107,10 +107,12 @@ export function SponsoredAdCard({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
-          <span className="text-[12px] text-secondary">
-            {note ?? `${ad.packageLabel} · No personal tracking`}
-          </span>
+        <div
+          className={`flex flex-wrap items-center gap-3 border-t border-border/60 pt-3 ${
+            note ? "justify-between" : "justify-end"
+          }`}
+        >
+          {note && <span className="text-[12px] text-secondary">{note}</span>}
           <HStack gap={2}>
             {onManage && (
               <Button

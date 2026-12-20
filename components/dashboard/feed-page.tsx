@@ -185,10 +185,9 @@ export function FeedPage() {
                 ? "All campuses"
                 : matchingPortalAd.audience.university,
             ctaLabel: matchingPortalAd.ctaLabel,
-            packageLabel: `Sponsored · ${matchingPortalAd.audience.university}`,
+            packageLabel: matchingPortalAd.audience.university,
           }}
           note={note}
-          onManage={() => router.push("/advertise")}
           onAction={() => {
             portal.recordAdClick(matchingPortalAd.id);
             showToast({ body: `Opened "${matchingPortalAd.sponsor}" campus offer.` });
@@ -201,7 +200,6 @@ export function FeedPage() {
         <SponsoredAdCard
           ad={matchingLegacyAd}
           note={note}
-          onManage={() => router.push("/advertise")}
           onAction={() =>
             showToast({ body: `Opened "${matchingLegacyAd.sponsor}" campus offer.` })
           }
@@ -322,11 +320,7 @@ export function FeedPage() {
         ) : posts.length === 0 ? (
           <>
             <Blank title="Nothing here yet" body="Posts by you and your connections show up here. Connect with students in Find Peers, or share the first post." />
-            {renderSponsoredAd(
-              matchingPortalAd || matchingLegacyAd
-                ? "Shown after the 2nd post when posts load"
-                : undefined,
-            )}
+            {renderSponsoredAd()}
           </>
         ) : (
           <>
@@ -364,12 +358,7 @@ export function FeedPage() {
                 {idx === 1 && renderSponsoredAd()}
               </Fragment>
             ))}
-            {posts.length === 1 &&
-              renderSponsoredAd(
-                matchingPortalAd || matchingLegacyAd
-                  ? "Appears after the 2nd post as feed grows"
-                  : undefined,
-              )}
+            {posts.length === 1 && renderSponsoredAd()}
           </>
         )}
         <div ref={end} className="py-6 text-center">

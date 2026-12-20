@@ -680,16 +680,16 @@ export function GroupConversation({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3.5 border-b border-border px-5 py-3.5">
         <button type="button" onClick={onBack} aria-label="Back to all chats" className="md:hidden">
-          <ArrowLeft className="size-5" aria-hidden />
+          <ArrowLeft className="size-6" aria-hidden />
         </button>
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-bg/15 text-accent">
-          <Users className="size-4" aria-hidden />
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-bg/15 text-accent">
+          <Users className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-semibold text-primary">{group.name}</div>
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-secondary">
+          <div className="truncate text-[16px] font-semibold text-primary">{group.name}</div>
+          <div className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-secondary">
             <span className="font-medium text-emerald-600 dark:text-emerald-400">
               {counts.accepted} accepted
             </span>
@@ -733,33 +733,36 @@ export function GroupConversation({
         }}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div
+        className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 py-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        aria-live="polite"
+      >
         {messages === null ? (
           <InlineLoader label="Loading group chat…" />
         ) : messages.length === 0 ? (
-          <Text type="supporting" color="secondary">
+          <p className="text-[14px] text-secondary">
             No messages yet. Say hello to {group.name}.
-          </Text>
+          </p>
         ) : (
           messages.map((m) => (
             <div
               key={m.id}
-              className={`group flex items-end gap-2 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
+              className={`group flex items-end gap-2.5 ${m.mine ? "flex-row-reverse self-end" : "self-start"}`}
             >
               <Avatar
                 name={m.mine ? (me?.name ?? profile.name) : m.senderName}
                 src={m.mine ? avatarUrl(me) : photoOf(m.senderName)}
-                size="sm"
+                size="md"
               />
               <div className="flex flex-col">
                 {!m.mine && (
-                  <span className="mb-0.5 pl-1 text-[11px] font-medium text-secondary">
+                  <span className="mb-0.5 pl-1 text-[12px] font-medium text-secondary">
                     {m.senderName}
                   </span>
                 )}
                 <div className={`flex items-center gap-1.5 ${m.mine ? "flex-row-reverse" : ""}`}>
                   <div
-                    className={`max-w-[34rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2 text-[14px] leading-snug ${
+                    className={`max-w-[36rem] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-[15.5px] leading-relaxed ${
                       m.mine
                         ? "rounded-br-md bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_-4px_rgba(29,78,216,0.45)]"
                         : "glass-pill rounded-bl-md border border-border text-primary"
@@ -769,7 +772,7 @@ export function GroupConversation({
                   </div>
                   {m.mine &&
                     (confirmUnsendId === m.id ? (
-                      <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface/90 px-2 py-1 text-[11px] shadow-sm backdrop-blur-md">
+                      <div className="flex shrink-0 items-center gap-1 rounded-full border border-border bg-surface/90 px-2.5 py-1 text-[12px] shadow-sm backdrop-blur-md">
                         <button
                           type="button"
                           disabled={unsendingId === m.id}
@@ -793,13 +796,13 @@ export function GroupConversation({
                         onClick={() => setConfirmUnsendId(m.id)}
                         aria-label="Unsend message"
                         title="Unsend message"
-                        className="grid size-7 shrink-0 place-items-center rounded-full text-secondary opacity-50 transition-opacity hover:bg-wash hover:text-red-500 hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100"
+                        className="grid size-8 shrink-0 place-items-center rounded-full text-secondary opacity-50 transition-opacity hover:bg-wash hover:text-red-500 hover:opacity-100 focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100"
                       >
-                        <Undo2 className="size-3.5" aria-hidden />
+                        <Undo2 className="size-4" aria-hidden />
                       </button>
                     ))}
                 </div>
-                <div className={`mt-0.5 text-[11px] text-secondary ${m.mine ? "pr-1 text-right" : "pl-1"}`}>
+                <div className={`mt-1 text-[12px] text-secondary ${m.mine ? "pr-1 text-right" : "pl-1"}`}>
                   {clockTime(m.createdAt)}
                 </div>
               </div>
@@ -809,13 +812,13 @@ export function GroupConversation({
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={send} className="flex items-end gap-2 border-t border-border p-3">
+      <form onSubmit={send} className="flex items-end gap-2.5 border-t border-border p-3.5">
         <div className="flex-1">
           <TextInput label="Message" isLabelHidden placeholder={`Message ${group.name}`} value={text} onChange={setText} width="100%" />
         </div>
-        <Button label="Send" type="submit" variant="primary" icon={<Send className="size-4" />} isDisabled={!text.trim() || sending} />
+        <Button label="Send" type="submit" variant="primary" icon={<Send className="size-[18px]" />} isDisabled={!text.trim() || sending} />
       </form>
-      {error && <div role="alert" className="px-4 pb-3 text-[12px] text-danger">{error}</div>}
+      {error && <div role="alert" className="px-5 pb-3 text-[13px] text-danger">{error}</div>}
     </div>
   );
 }
