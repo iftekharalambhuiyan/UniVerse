@@ -305,7 +305,7 @@ export function FeedPage() {
   };
 
   return (
-    <FeaturePage id="feed" title="Feed" description="What you and your connections are sharing.">
+    <FeaturePage id="feed" title="Feed" description="What your connections are sharing.">
       <div ref={topRef} className="mx-auto flex w-full max-w-[1080px] flex-col gap-5">
         <Composer
           me={me}

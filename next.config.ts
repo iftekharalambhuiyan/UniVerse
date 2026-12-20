@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Pages were once sent with the image rule above (cached a year); browsers without this cookie clear their cache once
+      {
+        source: "/:path*",
+        missing: [{ type: "cookie", key: "uv-cache", value: "2" }],
+        headers: [
+          { key: "Clear-Site-Data", value: "\"cache\"" },
+          { key: "Set-Cookie", value: "uv-cache=2; Path=/; Max-Age=31536000; SameSite=Lax; Secure" },
+        ],
+      },
       { source: "/people/:path+", headers: STATIC_CACHE },
       { source: "/campus/:path+", headers: STATIC_CACHE },
       { source: "/marketplace/:path+", headers: STATIC_CACHE },
