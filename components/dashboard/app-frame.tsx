@@ -233,6 +233,7 @@ const SUN = tint(Sun, "text-yellow-500");
 const MOON = tint(Moon, "text-indigo-400");
 const SETTINGS = tint(Settings, "text-slate-400");
 const BACK = tint(ArrowLeft, "text-red-600 dark:text-red-400");
+let lastMeCheckAt = 0;
 
 export function AppFrame({
   selected,
@@ -275,32 +276,28 @@ export function AppFrame({
   );
 
   useEffect(() => {
-    if (isDemo || mode !== "student") return;
-    // Prefetch primary sidebar routes during browser idle time so tab switches feel instant
-    const routes = nav.map((n) => n.page).filter((p): p is string => Boolean(p));
-    const id = window.setTimeout(() => {
-      for (const r of routes) router.prefetch(r);
-      router.prefetch("/dashboard");
-    }, 300);
-    return () => window.clearTimeout(id);
-  }, [mode, router]);
-
-  useEffect(() => {
     if (isDemo) {
       if (clientSession === false) router.replace("/auth/sign-in");
       return;
     }
     let live = true;
-    // Start bootstrap concurrently when a cached session already exists so data arrives alongside /me
+    // Avoid re-verifying /api/me on every single tab switch when already verified recently
+    if (clientSession && Date.now() - lastMeCheckAt < 60_000) {
+      setApiAuthed(true);
+      void primeBootstrapCache();
+      return;
+    }
     if (clientSession) void primeBootstrapCache();
     refreshMe().then(
       () => {
         if (!live) return;
+        lastMeCheckAt = Date.now();
         setApiAuthed(true);
         void primeBootstrapCache();
       },
       () => {
         if (!live) return;
+        lastMeCheckAt = 0;
         clearMe();
         clearProfile();
         router.replace("/auth/sign-in");
@@ -409,6 +406,7 @@ export function AppFrame({
             icon={LogOut}
             href="/auth/sign-in"
             onClick={() => {
+              lastMeCheckAt = 0;
               clearProfile();
               clearMe();
               signOut();

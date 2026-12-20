@@ -109,30 +109,35 @@ export function useRealtimeSync(enabled: boolean) {
       }
     };
 
-    // Poll every 4s only while the tab is visible so request, notification, and message badges update nearly instantly
+    // Wait briefly on mount so initial login/navigation requests finish first, then poll every 10s while visible
+    let firstTimer: ReturnType<typeof setTimeout> | null = null;
     const onRefresh = () => {
       if (document.visibilityState === "visible") void poll();
     };
-    const sync = () => {
+    const sync = (immediate = false) => {
       if (document.visibilityState === "visible") {
-        if (Date.now() - lastPollAt > 2_000) void poll();
+        if (immediate && Date.now() - lastPollAt > 5_000) void poll();
         if (!timer) {
           timer = setInterval(() => {
             void poll();
-          }, 4_000);
+          }, 10_000);
         }
       } else if (timer) {
         clearInterval(timer);
         timer = null;
       }
     };
-    sync();
-    document.addEventListener("visibilitychange", sync);
+    firstTimer = setTimeout(() => {
+      if (!cancelled) sync(true);
+    }, 2_500);
+    const onVis = () => sync(true);
+    document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", onRefresh);
     window.addEventListener("universe:realtime-refresh", onRefresh);
     return () => {
       cancelled = true;
-      document.removeEventListener("visibilitychange", sync);
+      if (firstTimer) clearTimeout(firstTimer);
+      document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("focus", onRefresh);
       window.removeEventListener("universe:realtime-refresh", onRefresh);
       if (timer) clearInterval(timer);
