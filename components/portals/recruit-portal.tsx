@@ -8,6 +8,8 @@ import {
   Briefcase,
   Building2,
   CheckCircle2,
+  Eye,
+  GraduationCap,
   Plus,
   Users,
 } from "lucide-react";
@@ -15,6 +17,7 @@ import { Avatar } from "@astryxdesign/core/Avatar";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import {
   SegmentedControl,
@@ -33,18 +36,21 @@ import { Chips, Empty, Meta, errorOf, formatRelativeTime, taka } from "@/compone
 import { DemoConfirmDialog } from "@/components/dashboard/monetization-ui";
 import { useProfile } from "@/components/dashboard/profile-store";
 import { allUniversities } from "@/components/landing/universities";
+import { UniMark } from "@/components/landing/uni-mark";
+import { photoOf } from "@/lib/people";
 import { Wordmark } from "@/components/landing/wordmark";
 import { PortalShell, type PortalNavItem } from "@/components/portals/portal-shell";
 import {
   RECRUIT_DURATIONS,
   usePortalStore,
+  type RecruitApplication,
   type RecruitApplicationStatus,
   type RecruitJob,
 } from "@/components/portals/portal-store";
 import type { JobType } from "@/lib/data/platform-data";
 
 type RecruitTab = "overview" | "post" | "applications";
-const APP_STATUS_FILTERS = ["All", "Applied", "Shortlisted", "Hired", "Declined"] as const;
+const APP_STATUS_FILTERS = ["All", "Applied", "Shortlisted"] as const;
 
 const JOB_TYPES: { value: JobType; label: string }[] = [
   { value: "Part-time", label: "Part-time" },
@@ -68,6 +74,7 @@ export function RecruitPortal() {
 
   const [tab, setTab] = useState<RecruitTab>("overview");
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [viewingApp, setViewingApp] = useState<RecruitApplication | null>(null);
 
   // Auth form states
   const [authRole, setAuthRole] = useState<"student" | "recruiter">("student");
@@ -199,7 +206,7 @@ export function RecruitPortal() {
             </span>
           </h1>
           <Meta>
-            {recruiterAccount.organization} · {recruiterAccount.name}
+            {""}
           </Meta>
         </VStack>
         {tab === "overview" && !selectedJob && (
@@ -457,7 +464,7 @@ export function RecruitPortal() {
                 return (
                   <ListRow key={a.id}>
                     <HStack gap={3} vAlign="start">
-                      <Avatar name={a.name} size="md" />
+                      <Avatar name={a.name} src={photoOf(a.name)} size="md" />
                       <VStack gap={1}>
                         <HStack gap={2} vAlign="center" wrap="wrap">
                           <span className="text-[15px] font-semibold text-primary">
@@ -483,7 +490,7 @@ export function RecruitPortal() {
                       </VStack>
                     </HStack>
 
-                    <HStack gap={2} wrap="wrap">
+                    <HStack gap={2} wrap="wrap"><Button label="View profile" size="sm" variant="secondary" icon={<Eye className="size-3.5" />} onClick={() => setViewingApp(a)} />
                       {a.status === "applied" && (
                         <>
                           <Button
@@ -595,6 +602,108 @@ export function RecruitPortal() {
           </VStack>
         </div>
       </DemoConfirmDialog>
+      <Dialog isOpen={Boolean(viewingApp)} onOpenChange={(o) => !o && setViewingApp(null)} width={520}>
+        {viewingApp && (() => {
+          const appliedJob = jobs.find((j) => j.id === viewingApp.jobId);
+          return (
+            <>
+              <DialogHeader
+                title="Applicant Profile"
+                subtitle={appliedJob ? `Applied for ${appliedJob.title}` : "Candidate details"}
+                onOpenChange={() => setViewingApp(null)}
+              />
+              <div className="mt-3 flex flex-col gap-4 rounded-2xl border border-blue-500/20 bg-gradient-to-br from-white/75 via-blue-50/45 to-white/60 p-5 shadow-sm backdrop-blur-xl dark:border-white/15 dark:from-white/[0.07] dark:via-blue-950/25 dark:to-white/[0.03]">
+                <div className="flex items-center gap-4">
+                  <Avatar name={viewingApp.name} src={photoOf(viewingApp.name)} size="lg" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="truncate text-[18px] font-semibold text-primary">
+                        {viewingApp.name}
+                      </h3>
+                      <Badge
+                        label={viewingApp.status.charAt(0).toUpperCase() + viewingApp.status.slice(1)}
+                        variant={
+                          viewingApp.status === "hired"
+                            ? "green"
+                            : viewingApp.status === "shortlisted"
+                              ? "blue"
+                              : "neutral"
+                        }
+                      />
+                    </div>
+                    <p className="text-[13px] text-secondary">@{viewingApp.username}</p>
+                    <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-blue-500/12 px-2.5 py-0.5 text-[12px] font-medium text-blue-700 dark:text-blue-300">
+                      <UniMark short={viewingApp.university} className="size-3.5 shrink-0 rounded-full" />
+                      <span>{viewingApp.university}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid gap-2.5 rounded-xl border border-border/60 bg-white/50 p-3.5 sm:grid-cols-2 dark:bg-white/[0.04]">
+                  <div className="flex items-center gap-2 text-[13px]">
+                    <GraduationCap className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+                    <div>
+                      <p className="text-[11px] text-secondary">Department</p>
+                      <p className="font-medium text-primary">{viewingApp.department}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 text-[13px]">
+                    <Users className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+                    <div>
+                      <p className="text-[11px] text-secondary">Year of study</p>
+                      <p className="font-medium text-primary">{viewingApp.year}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {viewingApp.skills.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                      Skills
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {viewingApp.skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 text-[12px] font-medium text-blue-700 dark:text-blue-300"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                    Cover note
+                  </span>
+                  <p className="text-[13.5px] leading-relaxed text-primary">
+                    {viewingApp.note}
+                  </p>
+                  <Meta>Applied {formatRelativeTime(viewingApp.appliedAt)}</Meta>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-3">
+                  {viewingApp.status === "applied" && (
+                    <Button
+                      label="Shortlist"
+                      size="sm"
+                      variant="primary"
+                      onClick={() => {
+                        portal.setApplicationStatus(viewingApp.id, "shortlisted");
+                        setViewingApp({ ...viewingApp, status: "shortlisted" });
+                        showToast({ body: `${viewingApp.name} shortlisted.` });
+                      }}
+                    />
+                  )}
+                  <Button label="Close" size="sm" variant="secondary" onClick={() => setViewingApp(null)} />
+                </div>
+              </div>
+            </>
+          );
+        })()}
+      </Dialog>
     </PortalShell>
   );
 }
