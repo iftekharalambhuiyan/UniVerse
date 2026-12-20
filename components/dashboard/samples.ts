@@ -614,7 +614,7 @@ export const productsAll: Product[] = [
     8,
     "Local print, clean pages.",
     false,
-    "/marketplace/books-clrs.jpg",
+    "/marketplace/clrs-3rd-ed.jpg",
   ),
   p(
     "m9",
@@ -627,7 +627,7 @@ export const productsAll: Product[] = [
     50,
     "Runs about four hours on battery during load shedding.",
     false,
-    "/marketplace/table-fan.jpg",
+    "/marketplace/rechargeable-fan.jpg",
   ),
   p(
     "m10",
@@ -718,7 +718,7 @@ export const productsAll: Product[] = [
     60,
     "Pick up from Azimpur. Clean, no stains.",
     false,
-    "/marketplace/mattress.jpg",
+    "/marketplace/foam-mattress.jpg",
   ),
   p(
     "m17",
@@ -744,7 +744,7 @@ export const productsAll: Product[] = [
     40,
     "Tags still on. Wrong size for me.",
     false,
-    "/marketplace/panjabi.jpg",
+    "/marketplace/panjabi-white.jpg",
   ),
   p(
     "m19",
@@ -757,7 +757,7 @@ export const productsAll: Product[] = [
     18,
     "BBA first year text. Some notes in pencil.",
     true,
-    "/marketplace/books-acct.jpg",
+    "/marketplace/weygandt-accounting.jpg",
   ),
   p(
     "m20",
@@ -770,7 +770,7 @@ export const productsAll: Product[] = [
     4,
     "Six months old, box and warranty card included.",
     true,
-    "/marketplace/monitor.jpg",
+    "/marketplace/monitor-27in.jpg",
   ),
 ];
 
