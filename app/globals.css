@@ -32,9 +32,10 @@
   --color-logo-plate: #f5f5f5;
   /* Feature band: neutral near-black in both modes, darker than the dark-mode page so it still reads as a band */
   --color-ink: light-dark(#141414, #111111);
-  --color-on-ink: #f5f5f5;
-  --color-on-ink-muted: #a3a3a3;
-  --color-ink-accent: #5a8dfa;
+  /* Text on the open landing sections: navy on the light page, near-white on the dark one */
+  --color-on-ink: light-dark(#0f1f3d, #f5f5f5);
+  --color-on-ink-muted: light-dark(#334766, #a3a3a3);
+  --color-ink-accent: light-dark(#1d4ed8, #5a8dfa);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1259,32 +1260,6 @@ html[data-resolved-theme="light"] .features-glass .feature-card p {
 html[data-resolved-theme="light"] .features-glass p,
 html[data-resolved-theme="light"] .features-glass .astryx-text {
   color: #3d5170;
-}
-
-/* Why UniVerse in light mode: same frosted white glass, navy text. Utility colours are compiled values, so target their classes */
-html[data-resolved-theme="light"] .why-glass {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.88), rgba(235, 243, 255, 0.78)) !important;
-  border-color: rgba(30, 64, 175, 0.14) !important;
-}
-html[data-resolved-theme="light"] .why-glass [class*="text-on-ink-muted"] {
-  color: #1e293b;
-}
-html[data-resolved-theme="light"] .why-glass [class*="text-on-ink"]:not([class*="text-on-ink-muted"]),
-html[data-resolved-theme="light"] .why-glass .astryx-text {
-  color: #0b1730;
-}
-html[data-resolved-theme="light"] .why-glass [class*="border-on-ink"],
-html[data-resolved-theme="light"] .why-glass [class*="ring-on-ink"] {
-  border-color: rgba(30, 64, 175, 0.14);
-  --tw-ring-color: rgba(30, 64, 175, 0.14);
-}
-html[data-resolved-theme="light"] .why-glass table {
-  background: rgba(255, 255, 255, 0.84);
-}
-html[data-resolved-theme="light"] .why-glass td:first-child,
-html[data-resolved-theme="light"] .why-glass td:first-child span {
-  color: #0f1f3d;
-  opacity: 1;
 }
 
 /* Footer in light mode: frosted white glass instead of black, with the light colour scheme so tokens turn dark */
