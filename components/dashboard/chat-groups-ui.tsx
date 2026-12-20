@@ -1,6 +1,6 @@
 "use client";
 
-import { photoOf } from "@/lib/people";
+import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ArrowLeft, Check, Send, Undo2, UserPlus, Users } from "lucide-react";
 import { Avatar } from "@astryxdesign/core/Avatar";
@@ -46,6 +46,7 @@ export type GroupMessage = {
   createdAt: string;
   senderUsername: string;
   senderName: string;
+  senderAvatarV?: string | null;
   mine: boolean;
 };
 
@@ -757,7 +758,7 @@ export function GroupConversation({
             >
               <Avatar
                 name={m.mine ? (me?.name ?? profile.name) : m.senderName}
-                src={m.mine ? avatarUrl(me) : photoOf(m.senderName)}
+                src={m.mine ? avatarUrl(me) : (fileAvatarUrl(m.senderUsername, m.senderAvatarV) ?? photoOf(m.senderName))}
                 size="md"
               />
               <div className="flex flex-col">

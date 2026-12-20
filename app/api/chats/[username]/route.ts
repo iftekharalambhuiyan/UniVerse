@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { q } from "@/lib/server/db";
 import { body, fail, limit, me, route, str, type User } from "@/lib/server/http";
-import { emitUserUpdate } from "@/lib/server/realtime";
+import { emitUserUpdate, isTyping, setTyping } from "@/lib/server/realtime";
 
 type Ctx = { params: Promise<{ username: string }> };
 
@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ username: string }> };
 async function person(username: string, _viewer: User) {
   void _viewer;
   const [p] = await q<{ id: string; open: boolean }>(
-    `SELECT id, username, name, university, department, year, COALESCE(settings->>'allowMessages','true') <> 'false' AS open
+    `SELECT id, username, name, university, department, year, profile->>'avatarV' AS "avatarV", COALESCE(settings->>'allowMessages','true') <> 'false' AS open
      FROM users u WHERE LOWER(username)=LOWER($1) AND verified_at IS NOT NULL AND suspended_at IS NULL`,
     [username],
   );
@@ -31,7 +31,7 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
        ORDER BY id DESC LIMIT 100) m ORDER BY id`,
     [id, other, after],
   );
-  return { person: who, messages };
+  return { person: who, messages, typing: isTyping(other, id) };
 });
 
 // shortcut: any verified student can message any other; once connections are stored on the server (they are still
@@ -49,9 +49,19 @@ export const POST = route(async (req: NextRequest, { params }: Ctx) => {
      RETURNING id, true AS mine, body, created_at AS "createdAt"`,
     [id, to, str((await body(req)).body, "message", 2000)],
   );
+  setTyping(id, to, false);
   emitUserUpdate(id);
   emitUserUpdate(to);
   return Response.json(m, { status: 201 });
+});
+
+/** I'm typing to this person: they see "typing…" for a few seconds */
+export const PUT = route(async (req: NextRequest, { params }: Ctx) => {
+  const viewer = await me(req);
+  limit(`typing:${viewer.id}`, 60, 60_000);
+  const { id: to } = await person((await params).username, viewer);
+  setTyping(viewer.id, to);
+  return { ok: true };
 });
 
 /** Deletes (unsends) one of your own messages in this conversation: ?id=<messageId> */

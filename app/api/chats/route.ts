@@ -6,7 +6,7 @@ import { me, route } from "@/lib/server/http";
 export const GET = route(async (req: NextRequest) => {
   const { id } = await me(req);
   return q(
-    `SELECT p.username, p.name, p.university, p.department, p.year,
+    `SELECT p.username, p.name, p.university, p.department, p.year, p.profile->>'avatarV' AS "avatarV",
             l.body AS "lastBody", l.created_at AS "lastAt", l.sender_id = $1 AS "lastMine",
             (SELECT count(*)::int FROM messages m WHERE m.sender_id=p.id AND m.recipient_id=$1 AND m.read_at IS NULL) AS unread
      FROM (SELECT DISTINCT CASE WHEN sender_id=$1 THEN recipient_id ELSE sender_id END AS other

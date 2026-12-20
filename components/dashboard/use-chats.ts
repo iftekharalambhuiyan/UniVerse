@@ -14,6 +14,7 @@ export type Chat = {
   university: string;
   department: string;
   year: string;
+  avatarV?: string | null;
   lastBody: string;
   lastAt: string;
   lastMine: boolean;

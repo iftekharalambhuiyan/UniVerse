@@ -26,7 +26,7 @@ export const GET = route(async (req: NextRequest, { params }: Ctx) => {
   const group = await requireMember(id, u.id);
   const messages = await q(
     `SELECT m.id, m.body, m.created_at AS "createdAt",
-            su.username AS "senderUsername", su.name AS "senderName",
+            su.username AS "senderUsername", su.name AS "senderName", su.profile->>'avatarV' AS "senderAvatarV",
             m.sender_id = $2 AS mine
      FROM chat_group_messages m
      JOIN users su ON su.id=m.sender_id

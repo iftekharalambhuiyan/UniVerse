@@ -1,7 +1,7 @@
 "use client";
 
 // Messages: your conversations on the left, the open one on the right. Everything is saved on the server.
-import { photoOf } from "@/lib/people";
+import { fileAvatarUrl, photoOf } from "@/lib/people";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MessageCircle, Plus, Send, Undo2, Users } from "lucide-react";
@@ -35,7 +35,10 @@ import { deptName } from "@/components/auth/departments";
 import { visibleInterval } from "@/lib/visible-interval";
 
 type Message = { id: number; mine: boolean; body: string; createdAt: string };
-type Thread = { person: Omit<Chat, "lastBody" | "lastAt" | "lastMine" | "unread">; messages: Message[] };
+type Thread = { person: Omit<Chat, "lastBody" | "lastAt" | "lastMine" | "unread">; messages: Message[]; typing?: boolean };
+
+/** Their uploaded photo, else the sample photo for their name */
+const personPhoto = (p: { username: string; name: string; avatarV?: string | null }) => fileAvatarUrl(p.username, p.avatarV) ?? photoOf(p.name);
 
 const clock = (iso: string) => {
   const d = new Date(iso);
@@ -70,6 +73,15 @@ function Conversation({
   const wsRef = useRef<WebSocket | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const lastId = useRef(0);
+  const lastTypingPing = useRef(0);
+
+  // Tell the other person we're typing, at most every 2 seconds
+  const onType = (v: string) => {
+    setText(v);
+    if (isDemo || !v.trim() || Date.now() - lastTypingPing.current < 2000) return;
+    lastTypingPing.current = Date.now();
+    api(`/chats/${encodeURIComponent(username)}`, { method: "PUT" }).catch(() => {});
+  };
 
   const demoMsgRaw = useSyncExternalStore(
     (cb) => {
@@ -200,7 +212,7 @@ function Conversation({
       );
     };
     load(true);
-    const stop = visibleInterval(() => load(false), 3000);
+    const stop = visibleInterval(() => load(false), 2000);
     return () => {
       live = false;
       stop();
@@ -209,7 +221,7 @@ function Conversation({
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [thread?.messages.length]);
+  }, [thread?.messages.length, thread?.typing]);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -299,10 +311,12 @@ function Conversation({
         <button type="button" onClick={onBack} aria-label="Back to all chats" className="md:hidden">
           <ArrowLeft className="size-6" aria-hidden />
         </button>
-        <Avatar name={p.name} src={photoOf(p.name)} size="md" />
+        <Avatar name={p.name} src={personPhoto(p)} size="md" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[16px] font-semibold text-primary">{p.name}</div>
-          <div className="truncate text-[13px] text-secondary">{p.university} · {deptName(p.department)} · {p.year}</div>
+          <div className="truncate text-[13px] text-secondary">
+            {thread.typing ? "typing…" : `${p.university} · ${deptName(p.department)} · ${p.year}`}
+          </div>
         </div>
       </div>
       <div
@@ -319,7 +333,7 @@ function Conversation({
           >
             <Avatar
               name={m.mine ? (me?.name ?? profile.name) : p.name}
-              src={m.mine ? avatarUrl(me) : photoOf(p.name)}
+              src={m.mine ? avatarUrl(me) : personPhoto(p)}
               size="md"
             />
             <div className="flex flex-col">
@@ -371,11 +385,28 @@ function Conversation({
             </div>
           </div>
         ))}
+        {thread.typing && (
+          <div className="flex items-end gap-2.5 self-start">
+            <Avatar name={p.name} src={personPhoto(p)} size="md" />
+            <span
+              className="glass-pill flex items-center gap-1 rounded-2xl rounded-bl-md border border-border px-4 py-3.5"
+              aria-label={`${p.name.split(" ")[0]} is typing`}
+            >
+              {[0, 1, 2].map((d) => (
+                <span
+                  key={d}
+                  className="size-1.5 rounded-full bg-secondary motion-safe:animate-bounce"
+                  style={{ animationDelay: `${d * 150}ms` }}
+                />
+              ))}
+            </span>
+          </div>
+        )}
         <div ref={end} />
       </div>
       <form onSubmit={send} className="flex items-end gap-2.5 border-t border-border p-3.5">
         <div className="flex-1">
-          <TextInput label="Message" isLabelHidden placeholder="Write a message" value={text} onChange={setText} width="100%" />
+          <TextInput label="Message" isLabelHidden placeholder="Write a message" value={text} onChange={onType} width="100%" />
         </div>
         <Button label="Send" type="submit" variant="primary" icon={<Send className="size-[18px]" />} isDisabled={!text.trim() || sending} />
       </form>
@@ -534,7 +565,7 @@ export function ChatPage() {
                     aria-current={open === c.username}
                     className={`flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors hover:bg-wash ${open === c.username ? "bg-wash" : ""}`}
                   >
-                    <Avatar name={c.name} src={photoOf(c.name)} size="md" />
+                    <Avatar name={c.name} src={personPhoto(c)} size="md" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="truncate text-[15px] font-semibold text-primary">{c.name}</span>
