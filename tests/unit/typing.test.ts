@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isTyping, setTyping } from "../../lib/server/realtime.ts";
+import { createJiti } from "jiti";
+
+const jiti = createJiti(import.meta.url);
+const { isTyping, setTyping } = await jiti.import<typeof import("../../lib/server/realtime")>("../../lib/server/realtime");
 
 test("typing shows only for the person typed to, and clears on send", () => {
   setTyping("a", "b");
