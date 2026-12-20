@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/MapLibre_GL-6.21-396CB2?style=for-the-badge&logo=maplibre&logoColor=white" alt="MapLibre GL" />
 </p>
 
-[Product Tour](#-product-tour) · [Features](#-features) · [Tech Stack](#-tech-stack) · [Quick Start](#-quick-start) · [Project Structure](#-project-structure) · [System Design](./UniVerse_BD_System_Design.md)
+[Product Tour](#-product-tour) · [Features](#-features) · [Tech Stack](#-tech-stack) · [Quick Start](#-quick-start) · [Project Structure](#-project-structure) · [System Architecture](./system_architecure.pdf)
 
 </div>
 
@@ -335,11 +335,11 @@ universe/
 ├── public/                       # University logos, campus photos, people, companies, MapLibre workers
 ├── src/                          # Astryx campus-blue theme tokens
 ├── docker-compose.yml            # Local PostgreSQL 17 service
-└── UniVerse_BD_System_Design.md  # Detailed system architecture & specification
+└── system_architecure.pdf        # System architecture (diagrams, data model, scaling)
 ```
 
 ---
 
 ## 📐 System Design
 
-For the full product architecture, database schema, RAG pipeline design, university scoping rules, and moderation model, see **[UniVerse_BD_System_Design.md](./UniVerse_BD_System_Design.md)**.
+For the system overview, request lifecycle, authentication, live updates, the Dishari RAG pipeline, data model, deployment and scaling roadmap, see **[system_architecure.pdf](./system_architecure.pdf)**.

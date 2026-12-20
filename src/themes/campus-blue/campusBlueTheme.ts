@@ -1,4 +1,4 @@
-// Campus Blue: Astryx neutral with the Campus Blue accents from UniVerse_BD_System_Design.md §6.2. Edit here, then `npx astryx theme build src/themes/campus-blue/campusBlueTheme.ts`.
+// Campus Blue: Astryx neutral with the Campus Blue brand accents. Edit here, then `npx astryx theme build src/themes/campus-blue/campusBlueTheme.ts`.
 import {defineTheme} from '@astryxdesign/core/theme';
 import {neutralTheme} from '@astryxdesign/theme-neutral';
 
