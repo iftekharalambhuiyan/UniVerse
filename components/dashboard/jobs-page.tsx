@@ -76,7 +76,7 @@ export function JobsPage() {
   const showToast = useToast();
   const demo = useMonetizationDemo();
   const portal = usePortalStore();
-  const [tab, setTab] = useState<"browse" | "applied" | "mine">("browse");
+  const [tab, setTab] = useState<"browse" | "applied">("browse");
   const [type, setType] = useState<(typeof JOB_TYPES)[number]>("All");
   const [q, setQ] = useState("");
   const [postedJobs, setPostedJobs] = useStored<JobListing[]>("jobs-posted", []);
@@ -148,7 +148,6 @@ export function JobsPage() {
   const filtered = sortWithBoost(
     allJobs.filter((j) => {
       if (tab === "applied" && !isApplied(j.id)) return false;
-      if (tab === "mine" && !myIds.has(j.id)) return false;
       if (type !== "All" && j.type !== type) return false;
       if (
         q.trim() &&
@@ -197,19 +196,11 @@ export function JobsPage() {
       id="jobs"
       title="Job Board"
       description="Full-time, part-time, and remote roles for verified university students."
-      action={
-        <Button
-          label="For employers"
-          variant="secondary"
-          icon={<Building2 className="size-4" />}
-          onClick={() => router.push("/recruit")}
-        />
-      }
     >
       <VStack gap={4}>
         <TabList
           value={tab}
-          onChange={(v) => setTab(v as "browse" | "applied" | "mine")}
+          onChange={(v) => setTab(v as "browse" | "applied")}
           hasDivider
         >
           <Tab
@@ -223,12 +214,6 @@ export function JobsPage() {
             label="My applications"
             icon={<CheckCircle2 className="size-4" />}
             endContent={<Badge label={String(appliedCount)} />}
-          />
-          <Tab
-            value="mine"
-            label="My listings"
-            icon={<User className="size-4" />}
-            endContent={<Badge label={String(allJobs.filter((j) => myIds.has(j.id)).length)} />}
           />
         </TabList>
 

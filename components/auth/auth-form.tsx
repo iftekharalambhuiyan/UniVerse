@@ -557,70 +557,33 @@ export function AuthForm({ mode }: { mode: Mode }) {
           >
             {/* Segmented Sign In / Sign Up pill switcher */}
             {step === "form" && (
-              <div className="flex flex-col items-center gap-2">
-                <nav
-                  aria-label="Account mode"
-                  className="mx-auto inline-flex rounded-full border border-black/10 bg-black/[0.05] p-1 dark:border-white/15 dark:bg-white/[0.08]"
+              <nav
+                aria-label="Account mode"
+                className="mx-auto inline-flex rounded-full border border-black/10 bg-black/[0.05] p-1 dark:border-white/15 dark:bg-white/[0.08]"
+              >
+                <Link
+                  href="/auth/sign-in"
+                  aria-current={mode === "sign-in" ? "page" : undefined}
+                  className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
+                    mode === "sign-in"
+                      ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
+                      : "text-primary/75 hover:text-primary"
+                  }`}
                 >
-                  <Link
-                    href="/auth/sign-in"
-                    aria-current={mode === "sign-in" ? "page" : undefined}
-                    className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
-                      mode === "sign-in"
-                        ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
-                        : "text-primary/75 hover:text-primary"
-                    }`}
-                  >
-                    Sign in
-                  </Link>
-                  <Link
-                    href="/auth/sign-up"
-                    aria-current={mode === "sign-up" ? "page" : undefined}
-                    className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
-                      mode === "sign-up"
-                        ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
-                        : "text-primary/75 hover:text-primary"
-                    }`}
-                  >
-                    Sign up
-                  </Link>
-                </nav>
-
-                {!adminMode && !reset && (
-                  <div
-                    role="group"
-                    aria-label="Account type"
-                    className="inline-flex rounded-full border border-black/10 bg-black/[0.04] p-0.5 dark:border-white/12 dark:bg-white/[0.05]"
-                  >
-                    {(
-                      [
-                        ["student", "Student", GraduationCap],
-                        ["employer", "Employer", Briefcase],
-                        ["advertiser", "Advertiser", Megaphone],
-                      ] as const
-                    ).map(([id, label, RoleIcon]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={role === id}
-                        onClick={() => {
-                          setRole(id);
-                          setOrgError("");
-                          setErrors({});
-                        }}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition-all ${
-                          role === id
-                            ? "bg-surface text-primary shadow-sm"
-                            : "text-secondary hover:text-primary"
-                        }`}
-                      >
-                        <RoleIcon className="size-3.5" aria-hidden />
-                        <span>{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                  Sign in
+                </Link>
+                <Link
+                  href="/auth/sign-up"
+                  aria-current={mode === "sign-up" ? "page" : undefined}
+                  className={`rounded-full px-5 py-1.5 text-[13px] font-semibold transition-all ${
+                    mode === "sign-up"
+                      ? "bg-gradient-to-b from-[#2b63f0] to-[#1d4ed8] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_12px_-4px_rgba(29,78,216,0.5)]"
+                      : "text-primary/75 hover:text-primary"
+                  }`}
+                >
+                  Sign up
+                </Link>
+              </nav>
             )}
 
             <VStack gap={1.5} hAlign="center">
@@ -662,16 +625,51 @@ export function AuthForm({ mode }: { mode: Mode }) {
             ) : (
               <form onSubmit={submit} noValidate>
                 <VStack gap={3} hAlign="stretch">
+                  {step === "form" && !adminMode && !reset && (
+                    <div
+                      role="group"
+                      aria-label="Account type"
+                      className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-blue-500/20 bg-blue-500/[0.05] p-1 backdrop-blur-sm dark:border-white/12 dark:bg-white/[0.04]"
+                    >
+                      {(
+                        [
+                          ["student", "Student", GraduationCap],
+                          ["employer", "Employer", Briefcase],
+                          ["advertiser", "Advertiser", Megaphone],
+                        ] as const
+                      ).map(([id, label, RoleIcon]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-pressed={role === id}
+                          onClick={() => {
+                            setRole(id);
+                            setOrgError("");
+                            setErrors({});
+                          }}
+                          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-[12.5px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-accent ${
+                            role === id
+                              ? "bg-blue-600/14 font-semibold text-blue-700 ring-1 ring-blue-500/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:bg-blue-500/22 dark:text-blue-200 dark:ring-blue-400/40"
+                              : "text-secondary hover:bg-black/[0.04] hover:text-primary dark:hover:bg-white/[0.05]"
+                          }`}
+                        >
+                          <RoleIcon className="size-3.5 shrink-0" aria-hidden />
+                          <span className="truncate">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {role !== "student" && !adminMode && !reset ? (
                     <VStack gap={3}>
                       {mode === "sign-up" && (
-                        <>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <TextInput
                             label={role === "employer" ? "Company name" : "Brand name"}
                             placeholder={role === "employer" ? "e.g. Pathao, Brain Station 23" : "e.g. Campus Brew Café"}
                             value={orgName}
                             onChange={setOrgName}
-                            size="lg"
+                            size="md"
                             isRequired
                           />
                           <TextInput
@@ -679,7 +677,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                             placeholder="Contact person"
                             value={orgContact}
                             onChange={setOrgContact}
-                            size="lg"
+                            size="md"
                           />
                           <TextInput
                             label={role === "employer" ? "Industry" : "Category"}
@@ -695,27 +693,29 @@ export function AuthForm({ mode }: { mode: Mode }) {
                             onChange={setOrgWebsite}
                             size="md"
                           />
-                        </>
+                        </div>
                       )}
-                      <TextInput
-                        label="Work email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder={role === "employer" ? "hr@company.com" : "marketing@brand.com"}
-                        value={orgEmail}
-                        onChange={setOrgEmail}
-                        size="lg"
-                        isRequired
-                      />
-                      <TextInput
-                        label="Password"
-                        type="password"
-                        autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
-                        value={orgPassword}
-                        onChange={setOrgPassword}
-                        size="lg"
-                        isRequired
-                      />
+                      <div className={mode === "sign-up" ? "grid grid-cols-1 gap-3 sm:grid-cols-2" : "flex flex-col gap-3"}>
+                        <TextInput
+                          label="Work email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder={role === "employer" ? "hr@company.com" : "marketing@brand.com"}
+                          value={orgEmail}
+                          onChange={setOrgEmail}
+                          size={mode === "sign-up" ? "md" : "lg"}
+                          isRequired
+                        />
+                        <TextInput
+                          label="Password"
+                          type="password"
+                          autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
+                          value={orgPassword}
+                          onChange={setOrgPassword}
+                          size={mode === "sign-up" ? "md" : "lg"}
+                          isRequired
+                        />
+                      </div>
                       {orgError && <Banner status="error" title={orgError} />}
                       <div className="mt-2 flex flex-col gap-3">
                         <Button

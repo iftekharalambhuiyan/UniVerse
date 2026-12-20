@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -26,7 +26,8 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { departments, YEARS } from "@/components/auth/departments";
-import { BarList, Donut, ListCard, ListRow, Panel } from "@/components/dashboard/admin-charts";
+import { ListCard, ListRow, Panel } from "@/components/dashboard/admin-charts";
+import { Donut, HBars } from "@/components/dashboard/admin-viz";
 import { Stat, Stats } from "@/components/dashboard/admin-insights";
 import { Chips, Empty, Meta, errorOf, formatRelativeTime, taka } from "@/components/dashboard/feature-ui";
 import { DemoConfirmDialog } from "@/components/dashboard/monetization-ui";
@@ -129,241 +130,14 @@ export function RecruitPortal() {
     [],
   );
 
+  useEffect(() => {
+    if (!recruiterAccount) router.replace("/auth/sign-in");
+  }, [recruiterAccount, router]);
+
   if (!recruiterAccount) {
     return (
-      <div className="landing-glass-shell grid min-h-svh place-items-center p-4 sm:p-6">
-        <Card padding={6} width="100%" className="max-w-[520px]">
-          <VStack gap={5}>
-            <VStack gap={1}>
-              <Wordmark className="text-[22px]" />
-              <h1 className="pt-1 text-[22px] font-semibold text-primary">
-                Recruiter Portal
-              </h1>
-              <Text type="supporting" color="secondary">
-                Sign in as a student or with a recruiter account.
-              </Text>
-            </VStack>
-
-            <SegmentedControl
-              label="Account type"
-              value={authRole}
-              onChange={(v) => {
-                setAuthRole(v as "student" | "recruiter");
-                setAuthErr("");
-              }}
-            >
-              <SegmentedControlItem value="student" label="Student" />
-              <SegmentedControlItem value="recruiter" label="Recruiter" />
-            </SegmentedControl>
-
-            {authRole === "student" ? (
-              <VStack gap={4}>
-                <div className="rounded-xl border border-border bg-black/[0.02] p-4 dark:bg-white/[0.03]">
-                  <VStack gap={1}>
-                    <span className="text-[15px] font-semibold text-primary">
-                      {profile.name}
-                    </span>
-                    <Meta>
-                      @{profile.username} · {profile.university}
-                    </Meta>
-                  </VStack>
-                </div>
-                <HStack gap={2} wrap="wrap">
-                  <Button
-                    label={`Continue as ${profile.name.split(" ")[0]}`}
-                    variant="primary"
-                    onClick={() => {
-                      portal.setRecruiterAccount({
-                        mode: "student",
-                        name: profile.name,
-                        email: `${profile.username}@${profile.university.toLowerCase()}.ac.bd`,
-                        organization: `${profile.university} Student Team`,
-                        industryOrCategory: "Campus & Tech",
-                        website: "",
-                        location: "Dhaka",
-                      });
-                    }}
-                  />
-                  <Button
-                    label="Use another student account"
-                    variant="ghost"
-                    onClick={() => router.push("/auth/sign-in")}
-                  />
-                </HStack>
-              </VStack>
-            ) : (
-              <VStack gap={4}>
-                <HStack gap={2}>
-                  <Button
-                    label="Sign in"
-                    size="sm"
-                    variant={recruiterMode === "signin" ? "primary" : "secondary"}
-                    onClick={() => {
-                      setRecruiterMode("signin");
-                      setAuthErr("");
-                    }}
-                  />
-                  <Button
-                    label="Sign up"
-                    size="sm"
-                    variant={recruiterMode === "signup" ? "primary" : "secondary"}
-                    onClick={() => {
-                      setRecruiterMode("signup");
-                      setAuthErr("");
-                    }}
-                  />
-                </HStack>
-
-                {recruiterMode === "signin" ? (
-                  <VStack gap={3}>
-                    <TextInput
-                      label="Work email"
-                      type="email"
-                      placeholder="hiring@company.com"
-                      value={email}
-                      onChange={(v) => {
-                        setEmail(v);
-                        setAuthErr("");
-                      }}
-                      width="100%"
-                    />
-                    <TextInput
-                      label="Password"
-                      type="password"
-                      value={password}
-                      onChange={(v) => {
-                        setPassword(v);
-                        setAuthErr("");
-                      }}
-                      status={errorOf(authErr)}
-                      width="100%"
-                    />
-                    <Button
-                      label="Sign in to Recruiter Portal"
-                      variant="primary"
-                      onClick={() => {
-                        if (!email.trim() || !password.trim()) {
-                          setAuthErr("Enter your work email and password.");
-                          return;
-                        }
-                        portal.setRecruiterAccount({
-                          mode: "recruiter",
-                          name: email.split("@")[0],
-                          email: email.trim(),
-                          organization: company.trim() || "Partner Company",
-                          industryOrCategory: "Technology",
-                          website: "",
-                          location: "Dhaka",
-                        });
-                      }}
-                    />
-                  </VStack>
-                ) : (
-                  <VStack gap={3}>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextInput
-                        label="Company name"
-                        placeholder="e.g. DhakaLab Systems"
-                        value={company}
-                        onChange={(v) => {
-                          setCompany(v);
-                          setAuthErr("");
-                        }}
-                        width="100%"
-                      />
-                      <TextInput
-                        label="Industry"
-                        placeholder="e.g. Software, EdTech"
-                        value={industry}
-                        onChange={setIndustry}
-                        width="100%"
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextInput
-                        label="Contact person"
-                        placeholder="Full name"
-                        value={contactName}
-                        onChange={(v) => {
-                          setContactName(v);
-                          setAuthErr("");
-                        }}
-                        width="100%"
-                      />
-                      <TextInput
-                        label="Work email"
-                        type="email"
-                        placeholder="hr@company.com"
-                        value={email}
-                        onChange={(v) => {
-                          setEmail(v);
-                          setAuthErr("");
-                        }}
-                        width="100%"
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextInput
-                        label="Website"
-                        placeholder="https://company.com"
-                        value={website}
-                        onChange={setWebsite}
-                        width="100%"
-                      />
-                      <TextInput
-                        label="Location"
-                        placeholder="e.g. Banani, Dhaka"
-                        value={location}
-                        onChange={setLocation}
-                        width="100%"
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Selector
-                        label="Company size"
-                        options={COMPANY_SIZES}
-                        value={companySize}
-                        onChange={(v) => setCompanySize(v ?? "11–50")}
-                        width="100%"
-                      />
-                      <TextInput
-                        label="Password"
-                        type="password"
-                        value={password}
-                        onChange={(v) => {
-                          setPassword(v);
-                          setAuthErr("");
-                        }}
-                        status={errorOf(authErr)}
-                        width="100%"
-                      />
-                    </div>
-                    <Button
-                      label="Create recruiter account"
-                      variant="primary"
-                      onClick={() => {
-                        if (!company.trim() || !contactName.trim() || !email.trim() || !password.trim()) {
-                          setAuthErr("Complete company name, contact person, email, and password.");
-                          return;
-                        }
-                        portal.setRecruiterAccount({
-                          mode: "recruiter",
-                          name: contactName.trim(),
-                          email: email.trim(),
-                          organization: company.trim(),
-                          industryOrCategory: industry.trim() || "Technology",
-                          website: website.trim(),
-                          location: location.trim() || "Dhaka",
-                          size: companySize,
-                        });
-                      }}
-                    />
-                  </VStack>
-                )}
-              </VStack>
-            )}
-          </VStack>
-        </Card>
+      <div className="landing-glass-shell grid min-h-svh place-items-center p-4">
+        <Text type="supporting" color="secondary">Redirecting to employer sign in…</Text>
       </div>
     );
   }
@@ -889,16 +663,16 @@ function SinglePostAnalytics({
           />
         </Panel>
         <Panel title="Views by university">
-          <BarList rows={job.viewsByUni} />
+          <div className="h-44"><HBars data={(job.viewsByUni).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>
         </Panel>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Views by department">
-          <BarList rows={job.viewsByDept} />
+          <div className="h-44"><HBars data={(job.viewsByDept).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>
         </Panel>
         <Panel title="Views by year of study">
-          <BarList rows={job.viewsByYear} />
+          <div className="h-44"><HBars data={(job.viewsByYear).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>
         </Panel>
       </div>
     </VStack>

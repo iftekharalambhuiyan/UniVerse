@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -24,7 +24,8 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import { departments, YEARS } from "@/components/auth/departments";
-import { BarList, Donut, ListCard, ListRow, Panel } from "@/components/dashboard/admin-charts";
+import { ListCard, ListRow, Panel } from "@/components/dashboard/admin-charts";
+import { Donut, HBars } from "@/components/dashboard/admin-viz";
 import { Stat, Stats } from "@/components/dashboard/admin-insights";
 import { Empty, Meta, errorOf, taka } from "@/components/dashboard/feature-ui";
 import { DemoConfirmDialog, SponsoredAdCard } from "@/components/dashboard/monetization-ui";
@@ -112,231 +113,14 @@ export function AdvertisePortal() {
   const isValidCap = Number.isFinite(resolvedCap) && Math.round(resolvedCap) >= 10;
   const maxClickSpend = isValidCap ? Math.round(resolvedCap) * AD_CPC : 0;
 
+  useEffect(() => {
+    if (!advertiserAccount) router.replace("/auth/sign-in");
+  }, [advertiserAccount, router]);
+
   if (!advertiserAccount) {
     return (
-      <div className="landing-glass-shell grid min-h-svh place-items-center p-4 sm:p-6">
-        <Card padding={6} width="100%" className="max-w-[520px]">
-          <VStack gap={5}>
-            <VStack gap={1}>
-              <Wordmark className="text-[22px]" />
-              <h1 className="pt-1 text-[22px] font-semibold text-primary">
-                Advertiser Portal
-              </h1>
-              <Text type="supporting" color="secondary">
-                Sign in as a student or with an advertiser account.
-              </Text>
-            </VStack>
-
-            <SegmentedControl
-              label="Account type"
-              value={authRole}
-              onChange={(v) => {
-                setAuthRole(v as "student" | "advertiser");
-                setAuthErr("");
-              }}
-            >
-              <SegmentedControlItem value="student" label="Student" />
-              <SegmentedControlItem value="advertiser" label="Advertiser" />
-            </SegmentedControl>
-
-            {authRole === "student" ? (
-              <VStack gap={4}>
-                <div className="rounded-xl border border-border bg-black/[0.02] p-4 dark:bg-white/[0.03]">
-                  <VStack gap={1}>
-                    <span className="text-[15px] font-semibold text-primary">
-                      {profile.name}
-                    </span>
-                    <Meta>
-                      @{profile.username} · {profile.university}
-                    </Meta>
-                  </VStack>
-                </div>
-                <HStack gap={2} wrap="wrap">
-                  <Button
-                    label={`Continue as ${profile.name.split(" ")[0]}`}
-                    variant="primary"
-                    onClick={() => {
-                      portal.setAdvertiserAccount({
-                        mode: "student",
-                        name: profile.name,
-                        email: `${profile.username}@${profile.university.toLowerCase()}.ac.bd`,
-                        organization: `${profile.university} Student Club`,
-                        industryOrCategory: "Campus & Events",
-                        website: "",
-                        location: "Dhaka",
-                      });
-                    }}
-                  />
-                  <Button
-                    label="Use another student account"
-                    variant="ghost"
-                    onClick={() => router.push("/auth/sign-in")}
-                  />
-                </HStack>
-              </VStack>
-            ) : (
-              <VStack gap={4}>
-                <HStack gap={2}>
-                  <Button
-                    label="Sign in"
-                    size="sm"
-                    variant={adAuthMode === "signin" ? "primary" : "secondary"}
-                    onClick={() => {
-                      setAdAuthMode("signin");
-                      setAuthErr("");
-                    }}
-                  />
-                  <Button
-                    label="Sign up"
-                    size="sm"
-                    variant={adAuthMode === "signup" ? "primary" : "secondary"}
-                    onClick={() => {
-                      setAdAuthMode("signup");
-                      setAuthErr("");
-                    }}
-                  />
-                </HStack>
-
-                {adAuthMode === "signin" ? (
-                  <VStack gap={3}>
-                    <TextInput
-                      label="Business email"
-                      type="email"
-                      placeholder="hello@business.com"
-                      value={email}
-                      onChange={(v) => {
-                        setEmail(v);
-                        setAuthErr("");
-                      }}
-                      width="100%"
-                    />
-                    <TextInput
-                      label="Password"
-                      type="password"
-                      value={password}
-                      onChange={(v) => {
-                        setPassword(v);
-                        setAuthErr("");
-                      }}
-                      status={errorOf(authErr)}
-                      width="100%"
-                    />
-                    <Button
-                      label="Sign in to Advertiser Portal"
-                      variant="primary"
-                      onClick={() => {
-                        if (!email.trim() || !password.trim()) {
-                          setAuthErr("Enter your email and password.");
-                          return;
-                        }
-                        portal.setAdvertiserAccount({
-                          mode: "advertiser",
-                          name: email.split("@")[0],
-                          email: email.trim(),
-                          organization: brandName.trim() || "Campus Business",
-                          industryOrCategory: "Local business",
-                          website: "",
-                          location: "Dhaka",
-                        });
-                      }}
-                    />
-                  </VStack>
-                ) : (
-                  <VStack gap={3}>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextInput
-                        label="Business or brand name"
-                        placeholder="e.g. Chayer Adda Café"
-                        value={brandName}
-                        onChange={(v) => {
-                          setBrandName(v);
-                          setAuthErr("");
-                        }}
-                        width="100%"
-                      />
-                      <TextInput
-                        label="Category"
-                        placeholder="e.g. Café, EdTech, Event"
-                        value={brandCat}
-                        onChange={setBrandCat}
-                        width="100%"
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextInput
-                        label="Contact person"
-                        placeholder="Full name"
-                        value={contactName}
-                        onChange={(v) => {
-                          setContactName(v);
-                          setAuthErr("");
-                        }}
-                        width="100%"
-                      />
-                      <TextInput
-                        label="Email"
-                        type="email"
-                        placeholder="owner@brand.com"
-                        value={email}
-                        onChange={(v) => {
-                          setEmail(v);
-                          setAuthErr("");
-                        }}
-                        width="100%"
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <TextInput
-                        label="Website or page"
-                        placeholder="https://"
-                        value={website}
-                        onChange={setWebsite}
-                        width="100%"
-                      />
-                      <TextInput
-                        label="Campus area"
-                        placeholder="e.g. Palashi, Dhaka"
-                        value={campusArea}
-                        onChange={setCampusArea}
-                        width="100%"
-                      />
-                    </div>
-                    <TextInput
-                      label="Password"
-                      type="password"
-                      value={password}
-                      onChange={(v) => {
-                        setPassword(v);
-                        setAuthErr("");
-                      }}
-                      status={errorOf(authErr)}
-                      width="100%"
-                    />
-                    <Button
-                      label="Create advertiser account"
-                      variant="primary"
-                      onClick={() => {
-                        if (!brandName.trim() || !contactName.trim() || !email.trim() || !password.trim()) {
-                          setAuthErr("Complete brand name, contact person, email, and password.");
-                          return;
-                        }
-                        portal.setAdvertiserAccount({
-                          mode: "advertiser",
-                          name: contactName.trim(),
-                          email: email.trim(),
-                          organization: brandName.trim(),
-                          industryOrCategory: brandCat.trim() || "Local business",
-                          website: website.trim(),
-                          location: campusArea.trim() || "Dhaka",
-                        });
-                      }}
-                    />
-                  </VStack>
-                )}
-              </VStack>
-            )}
-          </VStack>
-        </Card>
+      <div className="landing-glass-shell grid min-h-svh place-items-center p-4">
+        <Text type="supporting" color="secondary">Redirecting to advertiser sign in…</Text>
       </div>
     );
   }
@@ -848,16 +632,16 @@ function SingleAdAnalytics({
           />
         </Panel>
         <Panel title="Impressions by university">
-          <BarList rows={ad.viewsByUni} />
+          <div className="h-44"><HBars data={(ad.viewsByUni).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>
         </Panel>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Impressions by department">
-          <BarList rows={ad.viewsByDept} />
+          <div className="h-44"><HBars data={(ad.viewsByDept).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>
         </Panel>
         <Panel title="Impressions by year of study">
-          <BarList rows={ad.viewsByYear} />
+          <div className="h-44"><HBars data={(ad.viewsByYear).map(([name, value]: [string, number]) => ({ name, value }))} unit="views" /></div>
         </Panel>
       </div>
     </VStack>
