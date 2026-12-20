@@ -283,16 +283,21 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Plans & Pricing: Students, Recruiters & Promoters */}
-        <Section className="flex flex-col gap-10 pt-24 lg:pt-32">
-          <SectionHead
-            center
-            id="pricing"
-            title="Plans & Pricing"
-            intro="Free for every student, always. Transparent, capped pricing for recruiters and campus promoters."
-          />
-          <PlansSection />
-        </Section>
+        {/* Plans & Pricing: outer liquid-glass band with generous spacing */}
+        <section
+          data-grow
+          className="mx-3 my-28 overflow-hidden rounded-[2rem] border border-[var(--lg-border)] [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)] sm:mx-8 lg:mx-20 lg:my-40 xl:mx-32"
+        >
+          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-12 px-6 py-16 sm:px-10 lg:px-16 lg:py-24">
+            <SectionHead
+              center
+              id="pricing"
+              title="Plans & Pricing"
+              intro="Start free with Student Basic, unlock more AI & storage with Student Pro, or reach campuses as a Recruiter or Promoter."
+            />
+            <PlansSection />
+          </div>
+        </section>
 
         {/* FAQ: index */}
         <Section className="grid gap-10 pb-32 pt-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 lg:pb-44">

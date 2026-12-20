@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Briefcase, Check, GraduationCap, Megaphone } from "lucide-react";
+import { ArrowUpRight, Briefcase, Check, GraduationCap, Megaphone, Sparkles } from "lucide-react";
 import {
   AD_BASE_FEE,
   AD_CLICK_CAPS,
@@ -20,31 +20,31 @@ export function PlansSection() {
   const promoterMax = AD_BASE_FEE + clickCap * AD_CPC;
 
   return (
-    <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-3">
-      {/* Students */}
-      <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[2rem] border border-blue-500/35 bg-gradient-to-br from-blue-600/12 via-blue-500/[0.06] to-sky-400/10 p-7 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_20px_50px_-24px_rgba(37,99,235,0.45)] dark:border-blue-400/35 dark:from-blue-500/20 dark:via-blue-600/10 dark:to-slate-900/60 dark:shadow-[inset_0_1px_0_rgba(147,197,253,0.25),0_24px_60px_-24px_rgba(37,99,235,0.55)]">
+    <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2">
+      {/* Student Basic */}
+      <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] border border-[var(--lg-border)] p-7 [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)]">
         <div className="flex flex-col gap-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-primary">
-              <span className="grid size-9 place-items-center rounded-xl bg-blue-600 text-white shadow-sm">
+            <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-primary">
+              <span className="grid size-9 place-items-center rounded-xl bg-blue-500/15 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
                 <GraduationCap className="size-4.5" aria-hidden />
               </span>
-              Students
+              Student Basic
             </span>
-            <span className="rounded-full bg-blue-600/15 px-3 py-1 text-[11.5px] font-semibold text-blue-700 ring-1 ring-blue-500/30 dark:bg-blue-400/15 dark:text-blue-200 dark:ring-blue-400/35">
+            <span className="rounded-full border border-border px-3 py-1 text-[11.5px] font-medium text-secondary">
               Always Free
             </span>
           </div>
 
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-[42px] font-semibold leading-none tracking-[-0.03em] text-primary">
+              <span className="text-[40px] font-semibold leading-none tracking-[-0.03em] text-primary">
                 ৳0
               </span>
               <span className="text-[14px] font-medium text-secondary">forever</span>
             </div>
             <p className="mt-2 text-[14px] leading-relaxed text-secondary">
-              Every campus tool, community feature, and verified network access at zero cost.
+              Essential campus community, notes, commute, and student tools at zero cost.
             </p>
           </div>
 
@@ -54,7 +54,59 @@ export function PlansSection() {
               "Personal & Shared Notes with photo uploads",
               "All study tools (PDF Splitter, Recorder & more)",
               "Commute groups, Accommodation & Marketplace",
-              "Dishari AI & Student Job Board access",
+              "Standard Dishari AI daily credits & Job Board",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2.5">
+                <Check className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <Link
+          href="/auth/sign-up"
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-blue-500/35 bg-blue-500/10 px-5 text-[14px] font-semibold text-primary transition-colors hover:bg-blue-500/18 active:scale-[0.98]"
+        >
+          <span>Join Free</span>
+          <ArrowUpRight className="size-4" aria-hidden />
+        </Link>
+      </div>
+
+      {/* Student Pro */}
+      <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] border border-blue-500/45 bg-gradient-to-br from-blue-600/16 via-blue-500/[0.08] to-sky-400/12 p-7 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_20px_50px_-24px_rgba(37,99,235,0.45)] dark:border-blue-400/40 dark:from-blue-500/24 dark:via-blue-600/12 dark:to-slate-900/60 dark:shadow-[inset_0_1px_0_rgba(147,197,253,0.28),0_24px_60px_-24px_rgba(37,99,235,0.55)]">
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-primary">
+              <span className="grid size-9 place-items-center rounded-xl bg-blue-600 text-white shadow-sm">
+                <Sparkles className="size-4.5" aria-hidden />
+              </span>
+              Student Pro
+            </span>
+            <span className="rounded-full bg-blue-600/15 px-3 py-1 text-[11.5px] font-semibold text-blue-700 ring-1 ring-blue-500/35 dark:bg-blue-400/20 dark:text-blue-200 dark:ring-blue-400/40">
+              Recommended
+            </span>
+          </div>
+
+          <div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-primary">
+                ৳199
+              </span>
+              <span className="text-[14px] font-medium text-secondary">/ month</span>
+            </div>
+            <p className="mt-2 text-[14px] leading-relaxed text-secondary">
+              Built for power learners—extended AI credits, larger storage, and an ad-free campus experience.
+            </p>
+          </div>
+
+          <ul className="flex flex-col gap-2.5 border-t border-border/60 pt-4 text-[13.5px] text-primary/90">
+            {[
+              "Everything in Student Basic",
+              "Extended Dishari AI credits & priority answers",
+              "Ad-free Feed & clean distraction-free workspace",
+              "Expanded note attachments & cloud storage",
+              "Supporter profile badge & early access to new tools",
             ].map((item) => (
               <li key={item} className="flex items-start gap-2.5">
                 <Check className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
@@ -68,16 +120,16 @@ export function PlansSection() {
           href="/auth/sign-up"
           className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-accent-bg px-5 text-[14px] font-semibold text-on-accent transition-transform hover:brightness-110 active:scale-[0.98]"
         >
-          <span>Join Free</span>
+          <span>Get Student Pro</span>
           <ArrowUpRight className="size-4" aria-hidden />
         </Link>
       </div>
 
       {/* Recruiters */}
-      <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[2rem] border border-[var(--lg-border)] p-7 [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)]">
+      <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] border border-[var(--lg-border)] p-7 [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)]">
         <div className="flex flex-col gap-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-primary">
+            <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-primary">
               <span className="grid size-9 place-items-center rounded-xl bg-blue-500/15 text-blue-600 dark:bg-blue-400/15 dark:text-blue-300">
                 <Briefcase className="size-4.5" aria-hidden />
               </span>
@@ -90,7 +142,7 @@ export function PlansSection() {
 
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-[42px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-primary">
+              <span className="text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-primary">
                 {formatTaka(duration.fee)}
               </span>
               <span className="text-[14px] font-medium text-secondary">/ {duration.label}</span>
@@ -147,10 +199,10 @@ export function PlansSection() {
       </div>
 
       {/* Promoters */}
-      <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[2rem] border border-[var(--lg-border)] p-7 [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)]">
+      <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[1.75rem] border border-[var(--lg-border)] p-7 [background:var(--lg-surface)] [backdrop-filter:var(--lg-blur)] [box-shadow:var(--lg-specular),var(--lg-shadow)]">
         <div className="flex flex-col gap-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 text-[15px] font-semibold text-primary">
+            <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-primary">
               <span className="grid size-9 place-items-center rounded-xl bg-sky-500/15 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300">
                 <Megaphone className="size-4.5" aria-hidden />
               </span>
@@ -163,7 +215,7 @@ export function PlansSection() {
 
           <div>
             <div className="flex items-baseline gap-2">
-              <span className="text-[42px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-primary">
+              <span className="text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-primary">
                 {formatTaka(AD_BASE_FEE)}
               </span>
               <span className="text-[14px] font-medium text-secondary">
@@ -171,7 +223,7 @@ export function PlansSection() {
               </span>
             </div>
             <p className="mt-2 text-[14px] leading-relaxed text-secondary">
-              Promote nearby cafés, events, and workshops with a hard budget cap ({formatTaka(promoterMax)} max for {clickCap} clicks).
+              Promote cafés, events, and workshops with a hard budget cap ({formatTaka(promoterMax)} max for {clickCap} clicks).
             </p>
           </div>
 

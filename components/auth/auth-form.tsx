@@ -655,12 +655,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
               />
             ) : (
               <form onSubmit={submit} noValidate>
-                <VStack gap={3} hAlign="stretch">
+                <VStack gap={4} hAlign="stretch">
                   {step === "form" && !adminMode && !reset && (
                     <div
                       role="group"
                       aria-label="Account type"
-                      className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-blue-500/20 bg-blue-500/[0.05] p-1 backdrop-blur-sm dark:border-white/12 dark:bg-white/[0.04]"
+                      className="mx-auto grid w-full max-w-[320px] grid-cols-3 gap-0.5 rounded-xl border border-blue-500/20 bg-blue-500/[0.05] p-0.5 backdrop-blur-sm dark:border-white/12 dark:bg-white/[0.04]"
                     >
                       {(
                         [
@@ -678,13 +678,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
                             setOrgError("");
                             setErrors({});
                           }}
-                          className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-2 text-[12.5px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-accent ${
+                          className={`inline-flex h-7 items-center justify-center gap-1 rounded-[10px] px-2 text-[11.5px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-accent ${
                             role === id
-                              ? "bg-blue-600/14 font-semibold text-blue-700 ring-1 ring-blue-500/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)] dark:bg-blue-500/22 dark:text-blue-200 dark:ring-blue-400/40"
+                              ? "bg-blue-600/14 font-semibold text-blue-700 ring-1 ring-blue-500/35 dark:bg-blue-500/22 dark:text-blue-200 dark:ring-blue-400/40"
                               : "text-secondary hover:bg-black/[0.04] hover:text-primary dark:hover:bg-white/[0.05]"
                           }`}
                         >
-                          <RoleIcon className="size-3.5 shrink-0" aria-hidden />
+                          <RoleIcon className="size-3 shrink-0" aria-hidden />
                           <span className="truncate">{label}</span>
                         </button>
                       ))}
@@ -692,7 +692,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
                   )}
 
                   {role !== "student" && !adminMode && !reset ? (
-                    <VStack gap={3}>
+                    <VStack gap={4}>
                       {mode === "sign-up" && (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           <TextInput
@@ -1129,22 +1129,24 @@ export function AuthForm({ mode }: { mode: Mode }) {
                       </button>
                     )}
                     {hasDemoLogin && mode === "sign-in" && !adminMode && !reset && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setF((p) => ({ ...p, ...DEMO_LOGIN }));
-                          setErrors({});
-                        }}
-                        className="group flex w-full items-center justify-between gap-2 rounded-full border border-blue-500/20 bg-blue-500/[0.06] py-1 pl-3.5 pr-1 text-left transition-colors hover:border-blue-500/40 hover:bg-blue-500/[0.1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:border-blue-400/25 dark:bg-blue-400/[0.08]"
-                      >
-                        <span className="truncate font-mono text-[12px] text-secondary">
-                          <span className="font-sans font-semibold text-primary">Demo:</span>{" "}
-                          {DEMO_LOGIN.identifier} · {DEMO_LOGIN.password}
+                      <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3 text-[12.5px]">
+                        <span className="text-secondary">
+                          Demo student:{" "}
+                          <span className="font-mono font-medium text-primary">
+                            {DEMO_LOGIN.identifier}
+                          </span>
                         </span>
-                        <span className="shrink-0 rounded-full bg-accent-bg px-3 py-1 text-[11.5px] font-semibold text-on-accent transition-transform group-active:scale-95">
-                          Fill in
-                        </span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setF((p) => ({ ...p, ...DEMO_LOGIN }));
+                            setErrors({});
+                          }}
+                          className="font-semibold text-accent underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          Use demo
+                        </button>
+                      </div>
                     )}
                     {isDemo && mode === "sign-up" && (
                       <Text

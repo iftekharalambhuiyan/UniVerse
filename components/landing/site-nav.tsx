@@ -15,6 +15,7 @@ const links = [
   ["How it works", "#how-it-works"],
   ["Dishari AI", "#dishari"],
   ["Why UniVerse", "#why"],
+  ["Pricing", "#pricing"],
   ["FAQ", "#faq"],
 ] as const;
 
@@ -69,7 +70,7 @@ export function SiteNav() {
         <div
           className={`mx-auto transition-[max-width,background-color,box-shadow,border-color,border-radius] duration-500 ease-(--ease-out) ${
             floating
-              ? "landing-nav-pill max-w-[960px] rounded-[1.75rem]"
+              ? "landing-nav-pill max-w-[1080px] rounded-[1.75rem]"
               : "max-w-[1200px] rounded-[1.75rem] border border-transparent bg-transparent"
           }`}
         >
@@ -102,7 +103,7 @@ export function SiteNav() {
                   <a
                     href={href}
                     aria-current={active === href ? "location" : undefined}
-                    className={`relative block rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200 ${active === href ? "text-on-accent" : "text-secondary hover:text-primary"} ${focus}`}
+                    className={`relative block whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition-colors duration-200 ${active === href ? "text-on-accent" : "text-secondary hover:text-primary"} ${focus}`}
                   >
                     {label}
                   </a>
@@ -120,7 +121,7 @@ export function SiteNav() {
                 <>
                   <a
                     href="/auth/sign-in"
-                    className={`hidden rounded-full border border-primary/70 px-4 py-2 text-sm font-medium text-primary transition-colors duration-200 hover:bg-muted sm:block ${focus}`}
+                    className={`hidden shrink-0 whitespace-nowrap rounded-full border border-primary/70 px-4 py-2 text-sm font-medium text-primary transition-colors duration-200 hover:bg-muted sm:block ${focus}`}
                   >
                     Sign in
                   </a>
