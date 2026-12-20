@@ -114,17 +114,13 @@ export type CrossFilter = ReturnType<typeof useCrossFilter>;
 /** Active selections as removable chips, kept in view while scrolling */
 export function FilterBar({ f, total, noun, labels }: { f: CrossFilter; total: number; noun: string; labels: Record<string, string> }) {
   const entries = Object.entries(f.sel);
+  if (entries.length === 0) return null;
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-[12.5px]">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-0.5 font-medium text-blue-700 dark:border-blue-400/25 dark:bg-blue-400/12 dark:text-blue-300">
-          {entries.length
-            ? `Showing ${fmt(f.filtered.length)} of ${fmt(total)} ${noun}`
-            : `${fmt(total)} ${noun}`}
+        <span className="inline-flex items-center rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-0.5 font-medium text-red-700 dark:border-red-400/25 dark:bg-red-400/12 dark:text-red-300">
+          {`Showing ${fmt(f.filtered.length)} of ${fmt(total)} ${noun}`}
         </span>
-        {entries.length === 0 && (
-          <span className="text-secondary/80">Click any chart to filter</span>
-        )}
         {entries.map(([k, v]) => (
           <button
             key={k}
@@ -210,7 +206,7 @@ export function ChartCard({
 export function ChartGrid({ children, cols = 3 }: { children: ReactNode; cols?: 3 | 4 }) {
   return (
     <div
-      className={`grid grid-cols-1 items-stretch gap-2.5 md:grid-cols-2 ${
+      className={`grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 ${
         cols === 4 ? "xl:grid-cols-4" : "xl:grid-cols-3"
       }`}
     >

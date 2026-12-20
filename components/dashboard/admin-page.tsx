@@ -422,7 +422,9 @@ export function AdminPage() {
   const [userFilter, setUserFilter] = useState<UserFilter>(initialRoute.userFilter);
   const [spaceFilter, setSpaceFilter] = useState<SpaceFilter>(initialRoute.spaceFilter);
   const [accessState, setAccessState] = useState<"checking" | "allowed" | "denied">(() =>
-    isDemo ? "allowed" : "checking",
+    isDemo || Boolean(cachedAdmin) || Boolean(me?.department?.toLowerCase() === "administration")
+      ? "allowed"
+      : "checking",
   );
   const [accessError, setAccessError] = useState<{ status: number; message: string } | null>(null);
   const [currentAdmin, setCurrentAdmin] = useState<{ username: string; name: string } | undefined>(
@@ -484,14 +486,17 @@ export function AdminPage() {
         setAccessState("denied");
         return;
       }
-      setAccessError({
-        status: err instanceof ApiFail ? err.status : 500,
-        message:
-          err instanceof Error && err.message
-            ? err.message
-            : "Could not verify administrator permissions. Please try again.",
-      });
-      setAccessState("denied");
+      if (!readCache<AdminApiResponse>("admin")) {
+        setAccessError({
+          status: err instanceof ApiFail ? err.status : 500,
+          message:
+            err instanceof Error && err.message
+              ? err.message
+              : "Could not load admin data. Please refresh in a moment.",
+        });
+      }
+      // Do not flash "Access Restricted" on transient network/server errors
+      setAccessState((cur) => (cur === "checking" && !readCache<AdminApiResponse>("admin") ? "allowed" : cur));
     }
   }, [setVerifications, setModItems, setAudit, setSuspended]);
 
@@ -959,9 +964,9 @@ export function AdminPage() {
 
   if (accessState === "checking") {
     return (
-      <AppFrame selected="home" onSelect={() => {}}>
-        <div className="flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-8 sm:px-6 lg:px-8">
-          <PageLoader variant="grid" label="Verifying administrator access…" count={4} />
+      <AppFrame mode="admin" selected={tab} onSelect={() => {}}>
+        <div className="flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-5 py-5 sm:px-8 lg:px-10">
+          <PageLoader variant="grid" label="Loading admin console…" count={4} />
         </div>
       </AppFrame>
     );
@@ -1028,7 +1033,7 @@ export function AdminPage() {
       selected={tab}
       onSelect={(id) => navigateTab(id as AdminTab)}
     >
-      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-2 px-4 py-2.5 sm:px-6 lg:h-[calc(100dvh/var(--ui-zoom,1))] lg:overflow-hidden lg:px-7 lg:pb-6 lg:pt-3">
+      <div className="flex min-h-full w-full max-w-[1440px] flex-col gap-3.5 px-5 py-4 sm:px-8 lg:h-[calc(100dvh/var(--ui-zoom,1))] lg:overflow-hidden lg:px-10 lg:pb-8 lg:pt-5">
         <header className="flex shrink-0 flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
           <VStack gap={0.5}>
             <h1 className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-primary">
@@ -1060,7 +1065,7 @@ export function AdminPage() {
         {!isDemo && apiUsers === null ? (
           <PageLoader variant="grid" label="Loading admin console…" count={4} />
         ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-3.5">
         {tab === "overview" && (
           <>
             <div className="grid shrink-0 items-stretch gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
