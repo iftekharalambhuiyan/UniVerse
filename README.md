@@ -197,6 +197,57 @@ The app ships in **light and dark** liquid-glass themes. Screenshots below are t
 
 ---
 
+## 🤖 AI Use, Outside APIs & Open-Source Tools
+
+In line with the competition rules, this section lists every AI tool, outside API and open-source tool used in this project.
+
+### AI-generated media
+
+| What | Tool | Label |
+|---|---|---|
+| Portraits of the demo student accounts (`public/people/<username>.jpg`) | Pollinations.ai (FLUX model) | These are AI-generated faces of people who do not exist. They are listed in [`public/people/CREDITS.md`](public/people/CREDITS.md). Real accounts never get one; they upload their own photo. |
+
+No video or audio in the project is AI-generated. All other photos are real photographs (see below).
+
+### AI used to build the project
+
+| What | Tool |
+|---|---|
+| Writing and reviewing code, tests and documentation | Claude Code (Anthropic) |
+| Demo data: sample posts, listings, lost & found items, chats and other seed content | Claude Code (Anthropic) |
+
+### AI used inside the app
+
+| Feature | Service |
+|---|---|
+| Dishari campus assistant (`app/api/dishari`) | OpenRouter API (open models such as Google Gemma and Z.ai GLM), Google Gemini API |
+| Background Remover tool | `@imgly/background-removal` (open-source model that runs in the browser) |
+
+### Outside APIs and services
+
+| Service | Used for |
+|---|---|
+| Railway | Hosting |
+| Supabase (PostgreSQL) | Database |
+| Resend / SMTP via Nodemailer | Sign-up and password-reset emails |
+| OpenFreeMap | Map tiles |
+| OpenStreetMap Nominatim | Turning place names into map locations |
+| OSRM (`router.project-osrm.org`) | Route directions on the map |
+
+### Photos
+
+| Source | Licence |
+|---|---|
+| Pexels (marketplace, lost & found, accommodation, feed photos, some portraits) | Pexels licence |
+| Wikimedia Commons (campus photos) | Creative Commons, as listed on each file's Commons page |
+| University and news websites (some campus photos and logos) | Used for identification only; rights stay with their owners |
+
+### Open-source libraries
+
+Next.js, React, TypeScript, Astryx design system, StyleX, Tailwind CSS, Radix UI, Lucide icons, Recharts, Motion, GSAP, Lenis, MapLibre GL, BoopFace, `pg`, `jose`, `sharp`, `pdf-lib`, `fflate`, `react-markdown`, `remark-gfm`, `clsx`, `tailwind-merge`, ESLint and `jiti`. Each is used under its own open-source licence (see `package.json`).
+
+---
+
 ## ⚡ Quick Start
 
 ### Prerequisites
