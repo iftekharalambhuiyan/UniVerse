@@ -320,6 +320,31 @@ npm run dev
 
 Open **[http://localhost:3000](http://localhost:3000)**.
 
+### Swagger UI
+
+Browse the [public API reference on Vercel](https://universe-bd-api.vercel.app/) or download the [OpenAPI 3.0.3 document](https://universe-bd-api.vercel.app/openapi.json).
+The reference covers all 62 route files and their 96 exported operations. Open [GET /api/notes/count](https://universe-bd-api.vercel.app/#/Notes/countNotes), select **Try it out**, then **Execute** to see a sample response.
+
+The hosted viewer serves fixed, fictional GET examples from its own domain and disables writes. The downloadable specification describes the live Railway API, including its authentication requirements. Importing that file into an API client targets the real service.
+
+Run the standalone docs locally from the repository root with Node.js 22.
+
+```bash
+npm --prefix api-docs ci
+npm --prefix api-docs start
+```
+
+Open [localhost:4173](http://127.0.0.1:4173/). No database or running Next.js app is required.
+
+Edit [api-docs/openapi.mjs](api-docs/openapi.mjs) when routes change. The build validates the specification and JSON examples and checks the documented methods against [app/api](app/api). The demo returns one fixed response per GET operation, including a sample JPEG for file downloads and a JSON snapshot for realtime updates.
+
+To update the standalone deployment, sign in to the Vercel CLI with access to the `all-nighters1` team. Run these commands from the repository root. Only the generated static site is deployed. Railway runs the main application independently.
+
+```bash
+npm --prefix api-docs run build
+npx vercel deploy api-docs/dist --prod --project universe-bd-api --scope all-nighters1
+```
+
 ### Scripts
 
 | Command | What it does |

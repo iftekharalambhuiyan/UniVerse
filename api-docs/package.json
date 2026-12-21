@@ -1,0 +1,16 @@
+{
+  "name": "universe-api-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && http-server dist -a 127.0.0.1 -p 4173 -c-1"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^12.1.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "http-server": "^14.1.1",
+    "swagger-ui-dist": "5.36.0"
+  }
+}
