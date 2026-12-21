@@ -5,7 +5,7 @@ import { universityName } from "@/components/landing/universities";
 
 export const maxDuration = 60;
 
-const MODELS = (process.env.DISHARI_MODELS ?? "google/gemma-4-31b-it:free,z-ai/glm-5.3:free")
+const MODELS = (process.env.DISHARI_MODELS?.trim() || "google/gemma-4-31b-it:free,z-ai/glm-5.3:free,nvidia/nemotron-3.5-lightning:free")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
@@ -76,6 +76,7 @@ ${passages}`;
 
 /** The question as a vector, or null when Gemini refuses (quota, outage): the caller then searches by keywords */
 async function embedQuestion(text: string): Promise<number[] | null> {
+  if (!process.env.GEMINI_API_KEY) return null;
   const r = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent",
     {
@@ -123,14 +124,19 @@ const smallTalk = (question: string, uni: string) => {
   return SMALL_TALK.find(([re]) => re.test(q))?.[1](uni) ?? null;
 };
 
-async function generate(system: string, history: Turn[], question: string): Promise<string | null> {
-  // Free models are often rate-limited upstream for a few seconds: one more pass after a short wait
-  for (const [i, model] of [...MODELS, ...MODELS].entries()) {
-    if (i === MODELS.length) await new Promise((ok) => setTimeout(ok, 4_000));
+async function generate(system: string, history: Turn[], question: string, deadline: number): Promise<string | null> {
+  const apiKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!apiKey) {
+    console.error("Dishari: OPENROUTER_API_KEY is missing");
+    return null;
+  }
+  for (const model of MODELS) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1000) break;
     const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "X-Title": "UniVerse Dishari",
       },
@@ -145,11 +151,17 @@ async function generate(system: string, history: Turn[], question: string): Prom
           { role: "user", content: question },
         ],
       }),
-      signal: AbortSignal.timeout(25_000),
+      signal: AbortSignal.timeout(Math.min(18_000, remaining)),
     }).catch(() => null);
-    if (!r?.ok) continue; // 429 / 5xx / timeout: try the next model
-    const text = ((await r.json()) as { choices?: { message?: { content?: string } }[] }).choices?.[0]?.message?.content?.trim();
-    if (text) return text;
+    if (!r?.ok) {
+      console.warn("Dishari: OpenRouter request failed", model, r?.status ?? "network or timeout");
+      if (r?.status === 401 || r?.status === 402) break;
+      continue;
+    }
+    const data = await r.json().catch(() => null);
+    const text = data?.choices?.[0]?.message?.content;
+    if (typeof text === "string" && text.trim()) return text.trim();
+    console.warn("Dishari: OpenRouter returned no answer", model);
   }
   return null;
 }
@@ -168,6 +180,8 @@ function splitSources(text: string, chunks: Chunk[]): { text: string; sources: D
 }
 
 export const POST = route(async (req: NextRequest) => {
+  // Reserve time for a document lookup and response before the 60s function limit.
+  const deadline = Date.now() + 50_000;
   const u = await me(req);
   limit(`dishari:${u.id}`, 12, 60_000); // free models have small quotas
   const b = await body(req);
@@ -226,7 +240,18 @@ export const POST = route(async (req: NextRequest) => {
   const chunks: Chunk[] = [...whole, ...top.filter((c) => !have.has(key(c)))];
   const passages = chunks.map((c, i) => `[${i + 1}] ${c.doc} | p. ${c.page}\n${c.content}`).join("\n\n");
 
-  const answer = await generate(SYSTEM(uni, passages), history, question);
-  if (!answer) fail(503, "Dishari is busy right now. Try again in a minute.");
-  return splitSources(answer!, chunks);
+  const answer = await generate(SYSTEM(uni, passages), history, question, deadline);
+  if (answer) return splitSources(answer, chunks);
+
+  // Require all non-stopwords from the current question. The expanded pages
+  // above can contain unrelated passages, especially for short follow-ups.
+  const sources = await q<DishariSource>(
+    `SELECT doc, url, page, content AS quote
+     FROM doc_chunks, plainto_tsquery('english', $2) query
+     WHERE university=$1 AND to_tsvector('english', content) @@ query
+     ORDER BY ts_rank_cd(to_tsvector('english', content), query) DESC LIMIT 1`,
+    [u.university, question],
+  );
+  if (!sources.length) fail(503, "I couldn't generate an answer or find a matching passage. Try rephrasing your question or ask again later.");
+  return { text: "I couldn't generate an answer. Here's a matching passage from your university's documents.", sources };
 });
