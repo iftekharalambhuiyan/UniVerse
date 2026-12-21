@@ -17,8 +17,8 @@ export const hasDemoLogin = isDemo || process.env.NEXT_PUBLIC_DEMO_LOGIN === "1"
 /** Shown on the sign-in page in demo mode, one click fills them. A test account only: demo sign-in accepts any
  *  details, and with an API connected the box is hidden. It matches the dashboard's sample profile. */
 export const DEMO_LOGIN = {
-  identifier: "tanvir_01",
-  password: "universe-demo",
+  identifier: "faisal_uv",
+  password: "12345678",
 };
 
 export const GENDERS = ["Male", "Female", "Other", "Prefer not to say"] as const;

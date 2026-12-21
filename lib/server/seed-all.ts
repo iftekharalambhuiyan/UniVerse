@@ -62,7 +62,7 @@ export async function seedAllData(pool: Pool) {
   // 1. Users (primary demo user + official desk + all students + referenced creators)
   await pool.query(
     `INSERT INTO users (email, username, name, university, department, year, password_hash, verified_at, settings, profile)
-     VALUES ($1, $2, 'Tanvir Ahmed', 'BUET', 'Computer Science and Engineering (CSE)', '2nd year', $3, now(),
+     VALUES ($1, $2, 'Faisal Rahman', 'BUET', 'Computer Science and Engineering (CSE)', '2nd year', $3, now(),
              '{"visibility":"everyone"}',
              '{"gender":"Male","headline":"CSE sophomore at BUET","bio":"Interested in algorithms, systems, and campus rideshares.","skills":["C++","TypeScript","React","PostgreSQL"],"lookingFor":["Hackathon team","Study group"]}')
      ON CONFLICT (username) DO UPDATE SET

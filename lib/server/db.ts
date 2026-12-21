@@ -361,7 +361,7 @@ async function ensureReady(db: DbRunner) {
   try {
     const { rows } = await db.query<{ hasBase: boolean; hasAllTables: boolean }>(
       `SELECT
-         (EXISTS (SELECT 1 FROM users WHERE username='tanvir_01') AND EXISTS (SELECT 1 FROM items)) AS "hasBase",
+         (EXISTS (SELECT 1 FROM users WHERE username IN ('tanvir_01', 'faisal_uv')) AND EXISTS (SELECT 1 FROM items)) AS "hasBase",
          NOT EXISTS (SELECT 1 FROM unnest($1::text[]) t WHERE to_regclass('public.' || t) IS NULL) AS "hasAllTables"`,
       [TABLES],
     );

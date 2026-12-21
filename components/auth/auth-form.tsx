@@ -101,7 +101,17 @@ function resolveDemoSignIn(identifier: string): StoredDemoProfile {
     };
   }
 
-  if (id === DEMO_LOGIN.identifier.toLowerCase() || localPart === "tanvir" || localPart === "tanvir_01") {
+  if (id === DEMO_LOGIN.identifier.toLowerCase() || localPart === "faisal_uv") {
+    return {
+      name: "Faisal Rahman",
+      username: "faisal_uv",
+      university: "BUET",
+      department: "Computer Science and Engineering (CSE)",
+      year: "2nd year",
+    };
+  }
+
+  if (localPart === "tanvir" || localPart === "tanvir_01") {
     return {
       name: "Tanvir Ahmed",
       username: "tanvir_01",
